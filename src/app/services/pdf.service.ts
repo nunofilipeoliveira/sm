@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -96,7 +96,6 @@ export interface AttendanceExportData {
   escalao: string;
   periodo: string;
   modoResumo: boolean;
-  geradoEm: string;
   dataFicheiro: string;
   treinos: AttendanceTreinoPdf[];
   contagensPorTreino: number[];
@@ -574,7 +573,6 @@ export class PdfService {
     const chips: string[] = [];
     chips.push(chip('Período: ' + d.periodo, '#eef2ff', '#4338ca', '#c7d2fe'));
     chips.push(chip(d.modoResumo ? 'Modo resumo' : 'Modo detalhe', '#ecfdf5', '#047857', '#a7f3d0'));
-    chips.push(chip('Gerado em ' + d.geradoEm, '#f8fafc', '#475569', '#e2e8f0'));
 
     const taxas = d.atletas.map((a) => this.taxaPresenca(a)).filter((t): t is number => t !== null);
     const taxaMedia = taxas.length > 0 ? taxas.reduce((s, t) => s + t, 0) / taxas.length : null;
@@ -654,10 +652,9 @@ export class PdfService {
 
   /** Colunas do cabeçalho - modo resumo (totais por atleta) */
   private attendanceHeadResumo(d: AttendanceExportData): string {
-    const col = (sigla: string, texto: string): string => `
-      <th style="padding:7px 4px;text-align:center;font-size:12px;font-weight:800;border-left:1px solid #374151;line-height:1.2;">
+    const col = (sigla: string, bg: string): string => `
+      <th style="padding:7px 4px;text-align:center;font-size:12px;font-weight:800;background:${bg};color:#ffffff;line-height:1.2;">
         <div>${sigla}</div>
-        <div style="font-weight:500;font-size:8.5px;opacity:0.75;white-space:nowrap;">${texto}</div>
       </th>`;
 
     return `
@@ -666,11 +663,11 @@ export class PdfService {
         <thead>
           <tr style="background:#111827;color:#ffffff;">
             <th style="padding:8px 10px;text-align:left;font-size:10.5px;font-weight:800;letter-spacing:0.8px;">ATLETA</th>
-            ${col('P', 'Presença')}
-            ${col('FJ', 'Falta justif.')}
-            ${col('FI', 'Falta inj.')}
-            ${col('FL', 'Lesão')}
-            ${col('TP', 'Taxa')}
+            ${col('P', '#3730a3')}
+            ${col('FJ', '#854d0e')}
+            ${col('FI', '#9a3412')}
+            ${col('FL', '#075985')}
+            ${col('TP', '#1e3a8a')}
           </tr>
         </thead>
       </table>`;
@@ -755,13 +752,13 @@ export class PdfService {
       </td>`;
 
     const taxa = `<td style="padding:5px 4px;text-align:center;border-bottom:1px solid #eef2f7;background:${bg};">
-        <span style="display:inline-block;padding:3px 8px;border-radius:11px;background:#dbeafe;color:#1d4ed8;font-size:11.5px;font-weight:800;">${this.formatTaxa(this.taxaPresenca(row))}</span>
+        <span style="display:inline-block;padding:3px 8px;border-radius:11px;background:#1e3a8a;color:#ffffff;font-size:11.5px;font-weight:800;">${this.formatTaxa(this.taxaPresenca(row))}</span>
       </td>`;
 
-    return celula(row.presencas, '#dcfce7', '#15803d')
-      + celula(row.faltaJustificada, '#fef3c7', '#b45309')
-      + celula(row.faltaInjustificada, '#fee2e2', '#b91c1c')
-      + celula(row.faltaLesao, '#cffafe', '#0e7490')
+    return celula(row.presencas, '#e0e7ff', '#3730a3')
+      + celula(row.faltaJustificada, '#fef9c3', '#854d0e')
+      + celula(row.faltaInjustificada, '#ffedd5', '#9a3412')
+      + celula(row.faltaLesao, '#e0f2fe', '#075985')
       + taxa;
   }
 

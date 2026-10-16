@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { PresencaService } from '../../services/presenca.service';
@@ -605,7 +605,6 @@ export class PresencasComponent implements OnInit {
       escalao: escalao,
       periodo: this.periodoDescricao,
       modoResumo: this.modoResumo,
-      geradoEm: `${agora.toLocaleDateString('pt-PT')} ${agora.toLocaleTimeString('pt-PT')}`,
       dataFicheiro: this.formatarDataFicheiro(agora),
       treinos: treinos,
       contagensPorTreino: [...(this.count_presenca_por_treino || [])],
