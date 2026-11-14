@@ -15,7 +15,7 @@ type FiltroModo = 'epoca' | 'semana' | 'mes' | 'custom';
 
 /**
  * Página de análise de Performance dos atletas nos treinos da equipa.
- * Acesso restrito a ADMIN/TREINADOR (via AuthGuard + RoleGuard na rota /performance).
+ * Acesso restrito a ADMIN/TREINADOR (via AuthGuard + PerfilGuard, data.perfis na rota /performance).
  *
  * - Layout responsivo, preparado para mobile (lista de cartões expansível).
  * - Filtro por período: época completa, semana atual, mês atual ou datas específicas.

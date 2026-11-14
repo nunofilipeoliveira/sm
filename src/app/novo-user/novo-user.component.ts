@@ -97,11 +97,11 @@ export class NovoUserComponent implements OnInit {
         this.erroPWD_erradas = false;
 
         this.spinner = true;
-        this.loginService.createUser(this.novouser, this.password1).subscribe(
+        this.loginService.createUser(this.novouser.code, this.password1).subscribe(
           {
             next: data => {
-              this.novouser = data;
-              if (data != null) {
+              // O servidor responde true/false (false: código inválido ou já usado)
+              if (data === true) {
                 this.spinner = false;
                 this.success=true;
                 this.mensagem="User ativo com sucesso"

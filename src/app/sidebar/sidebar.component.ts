@@ -52,6 +52,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
   constructor(private loginws: LoginServiceService, private router: Router, private clubConfigService: ClubConfigService,
     private equipaService: EquipaService, private perfConfigService: PerformanceConfigService) { }
   ngOnInit() {
+    // O atleta só tem a própria ficha e o Sair
+    if (this.loginws.isAtleta()) {
+      const clubConfigAtleta = this.clubConfigService.getCurrentClubConfig();
+      this.logoPath = clubConfigAtleta.logoPath;
+      this.titleText = clubConfigAtleta.name;
+      this.menuItems = [
+        { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'nc-single-02', class: '' },
+        this.sairMenu
+      ];
+      return;
+    }
+
     this.menuItems = ROUTES.filter(menuItem => menuItem);
     this.tmpUser = this.loginws.getLoginData().user;
 
@@ -115,6 +127,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   ngDoCheck() {
+
+    if (this.loginws.isAtleta()) {
+      return; // o menu do atleta é fixo (ngOnInit)
+    }
 
     const user = this.loginws.getLoginData().user;
 

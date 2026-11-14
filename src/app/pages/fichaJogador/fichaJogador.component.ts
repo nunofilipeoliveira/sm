@@ -1,6 +1,6 @@
 import { FicheirosService } from './../../services/ficheiros.service';
 import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgbAlertModule, NgbCollapseModule, NgbProgressbarModule, NgbDatepickerModule, NgbDateStruct, NgbDatepicker } from '@ng-bootstrap/ng-bootstrap';
 import { EquipaService } from './../../services/equipa.service';
 import { CommonModule } from '@angular/common';
@@ -20,12 +20,23 @@ import { PerformanceConfigService } from '../../services/performance-config.serv
   templateUrl: './fichaJogador.component.html',
   styleUrl: './fichaJogador.component.css',
   standalone: true,
-  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, DataPipe, NgbCollapseModule, NgbDatepickerModule]
+  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, DataPipe, NgbCollapseModule, NgbDatepickerModule, RouterLink]
 })
 
 export class FichaJogadorComponent implements OnInit {
   equipaData: EquipaData | undefined;
   jogadorData: jogadorData;
+
+  public isAtleta: boolean = false;
+  public isAdmin: boolean = false;
+  // Cartão "Acesso de atleta" (só ADMIN)
+  public acessoAtleta: any = null;
+  public conviteUser: string = '';
+  public conviteEmailOpcao: string = '';
+  public conviteEmailOutro: string = '';
+  public conviteErro: string = '';
+  public conviteSpinner: boolean = false;
+  public linkAtivacaoAtleta: string = '';
 
   public canViewPerformance: boolean = false;
   public performanceData: PerformanceResumoJogadorData | null = null;
@@ -148,6 +159,11 @@ export class FichaJogadorComponent implements OnInit {
     const currentTenantId = +environment.tenant_id;
 
     const perfilAtual = this.loginservice.getLoginData()?.perfil;
+    this.isAtleta = this.loginservice.isAtleta();
+    this.isAdmin = perfilAtual === 'ADMIN';
+    if (this.isAdmin) {
+      this.carregarAcessoAtleta(idJogador);
+    }
     this.canViewPerformance = (perfilAtual === 'ADMIN' || perfilAtual === 'TREINADOR');
     if (this.canViewPerformance) {
       this.aplicarConfigPerformanceParaFicha(idJogador);
@@ -331,6 +347,54 @@ export class FichaJogadorComponent implements OnInit {
     const timestamp = new Date().getTime();
     this.fotoUrl = `assets/img/jogadores/${idJogador}.jpg?v=${timestamp}`;
     this.avatarUrl = `assets/img/jogadores/${idJogador}_avatar.jpg?v=${timestamp}`;
+  }
+
+  // ===== ACESSO DE ATLETA (só ADMIN) =====
+  carregarAcessoAtleta(idJogador: number) {
+    this.loginservice.getAcessoAtleta(idJogador).subscribe({
+      next: (data) => {
+        this.acessoAtleta = data;
+        this.linkAtivacaoAtleta = (data?.estado === 'PENDENTE' && data?.code)
+          ? `${window.location.protocol}//${window.location.host}/${environment.root}/#/ativeuser?code=${data.code}`
+          : '';
+      },
+      error: (error) => {
+        console.error('FichaJogadorComponent | getAcessoAtleta | erro', error);
+        this.acessoAtleta = null;
+      }
+    });
+  }
+
+  // Emails já conhecidos do jogador, para o ADMIN escolher no convite
+  get emailsConvite(): { label: string; email: string }[] {
+    return [
+      { label: 'Jogador', email: this.jogadorData.email },
+      { label: 'Pai', email: this.jogadorData.pai_email },
+      { label: 'Mãe', email: this.jogadorData.mae_email }
+    ].filter(op => !!op.email && op.email.trim() !== '');
+  }
+
+  convidarAtleta() {
+    const email = this.conviteEmailOpcao === 'outro' ? this.conviteEmailOutro : this.conviteEmailOpcao;
+    this.conviteErro = '';
+    if (!this.conviteUser.trim() || !email || !email.trim()) {
+      this.conviteErro = 'Preencha o utilizador e o email.';
+      return;
+    }
+    this.conviteSpinner = true;
+    this.loginservice.convidarAtleta(this.jogadorData.id, this.conviteUser.trim(), email.trim()).subscribe({
+      next: (codigo) => {
+        this.conviteSpinner = false;
+        if (!codigo) {
+          this.conviteErro = 'Não foi possível enviar o convite.';
+        }
+        this.carregarAcessoAtleta(this.jogadorData.id);
+      },
+      error: (error) => {
+        this.conviteSpinner = false;
+        this.conviteErro = error?.error?.message || 'Não foi possível enviar o convite.';
+      }
+    });
   }
 
 
@@ -852,7 +916,7 @@ export class FichaJogadorComponent implements OnInit {
 
   navigateToJogo(jogoId: number) {
     // Navigate to the game page
-    this.router.navigate(['/jogo', jogoId]);
+    this.router.navigate(['/jogo', jogoId], { queryParams: { origem: this.router.url } });
   }
 
   calcularGolosJogo(jogo: JogoData): number {

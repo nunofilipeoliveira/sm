@@ -5,5 +5,7 @@ export interface UtilizadorData {
   user: string;
   perfil: string;
   email: string;
-  estado: string; // '1' para ativo, '0' para inativo
+  estado: string; // '1' ativo, '0' inativo, '2' aguarda password (depois de resetPWD)
+  idJogador?: number | null;    // só nas contas ATLETA (getAllUser)
+  ultimoAcesso?: number | null; // milissegundos (getAllUser)
 }

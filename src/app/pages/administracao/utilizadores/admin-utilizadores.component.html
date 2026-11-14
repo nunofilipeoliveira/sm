@@ -1,0 +1,149 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Utilizadores</h5>
+            <div class="seccao-acoes">
+                <button class="btn btn-primary btn-sm" (click)="novoUtilizador()">
+                    <i class="nc-icon nc-simple-add"></i> Novo utilizador
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" (click)="exportarCsv()" [disabled]="loading || filtradas.length === 0"
+                    title="O ficheiro contém dados pessoais">
+                    <i class="nc-icon nc-cloud-download-93"></i> Exportar CSV
+                </button>
+            </div>
+        </div>
+
+        <div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
+            {{ sucesso }}
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
+        </div>
+        <div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
+            {{ erro }}
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
+        </div>
+
+        <div class="filtros">
+            <input type="search" class="form-control pesquisa" placeholder="Pesquisar nome, user ou email"
+                aria-label="Pesquisar nome, user ou email" [(ngModel)]="pesquisa" (ngModelChange)="aplicar()">
+            <select class="form-select" aria-label="Filtrar por perfil" [(ngModel)]="perfil" (ngModelChange)="aplicar()">
+                <option value="">Todos os perfis ({{ totalPerfil }})</option>
+                <option *ngFor="let p of perfis" [value]="p.valor">{{ p.texto }} ({{ contPerfil[p.valor] || 0 }})</option>
+            </select>
+            <select class="form-select" aria-label="Filtrar por estado" [(ngModel)]="estado" (ngModelChange)="aplicar()">
+                <option value="">Todos os estados ({{ totalEstado }})</option>
+                <option *ngFor="let e of estados" [value]="e.valor">{{ e.texto }} ({{ contEstado[e.valor] || 0 }})</option>
+            </select>
+            <select class="form-select" aria-label="Ordenar por" [(ngModel)]="ordem" (ngModelChange)="aplicar()">
+                <option value="nome">Ordenar por nome</option>
+                <option value="user">Ordenar por user</option>
+                <option value="estado">Ordenar por estado</option>
+                <option value="ultimoAcesso">Ordenar por último acesso</option>
+            </select>
+        </div>
+
+        <div *ngIf="selecionados.size > 0" class="seccao-acoes mb-2">
+            <span class="small">{{ selecionados.size }} selecionada(s)</span>
+            <button class="btn btn-success btn-sm" (click)="alterarEmLote(true)" [disabled]="emLote">Ativar selecionados</button>
+            <button class="btn btn-warning btn-sm" (click)="alterarEmLote(false)" [disabled]="emLote">Desativar selecionados</button>
+            <button class="btn btn-link btn-sm" (click)="selecionados.clear()" [disabled]="emLote">Limpar seleção</button>
+            <span *ngIf="emLote" class="spinner-border spinner-border-sm" role="status" aria-label="A alterar"></span>
+        </div>
+
+        <div *ngIf="loading" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
+            {{ erroCarregar }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="!loading && !erroCarregar">
+            <p *ngIf="linhas.length === 0" class="text-muted">Ainda não há utilizadores. Use "Novo utilizador" para criar o primeiro.</p>
+            <p *ngIf="linhas.length > 0 && filtradas.length === 0" class="text-muted">Nenhum utilizador corresponde à pesquisa e aos filtros.</p>
+
+            <table *ngIf="filtradas.length > 0" class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col" style="width: 1%">
+                            <input type="checkbox" class="form-check-input" aria-label="Selecionar as contas desta página"
+                                [checked]="paginaToda" [disabled]="paginaSelecionavel.length === 0" (change)="alternarPagina()">
+                        </th>
+                        <th scope="col" class="th-ordenar" (click)="ordenar('nome')" [attr.aria-sort]="ordem === 'nome' ? 'ascending' : null">
+                            Nome <span *ngIf="ordem === 'nome'" aria-hidden="true">▲</span>
+                        </th>
+                        <th scope="col" class="d-none d-md-table-cell">Email</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Perfil</th>
+                        <th scope="col" class="th-ordenar d-none d-sm-table-cell" (click)="ordenar('estado')">
+                            Estado <span *ngIf="ordem === 'estado'" aria-hidden="true">▲</span>
+                        </th>
+                        <th scope="col" class="th-ordenar d-none d-lg-table-cell" (click)="ordenar('ultimoAcesso')">
+                            Último acesso <span *ngIf="ordem === 'ultimoAcesso'" aria-hidden="true">▼</span>
+                        </th>
+                        <th scope="col" class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let l of paginaLinhas">
+                        <td>
+                            <input *ngIf="podeSelecionar(l)" type="checkbox" class="form-check-input"
+                                [attr.aria-label]="'Selecionar ' + l.user" [checked]="selecionados.has(l.id!)"
+                                (change)="alternarSelecao(l)">
+                        </td>
+                        <td class="nome-linha">
+                            {{ l.nome || '—' }}
+                            <span class="sub-linha">{{ l.user }}</span>
+                            <span class="badge-estado d-sm-none mt-1" [ngClass]="classeEstado(l.estado)">{{ textoEstado(l.estado) }}</span>
+                        </td>
+                        <td class="d-none d-md-table-cell"><span class="sub-linha">{{ l.email }}</span></td>
+                        <td class="d-none d-sm-table-cell">{{ textoPerfil(l.perfil) }}</td>
+                        <td class="d-none d-sm-table-cell">
+                            <span class="badge-estado" [ngClass]="classeEstado(l.estado)">{{ textoEstado(l.estado) }}</span>
+                        </td>
+                        <td class="d-none d-lg-table-cell">
+                            {{ l.ultimoAcesso ? (l.ultimoAcesso | date:'dd/MM/yyyy HH:mm') : '—' }}
+                        </td>
+                        <td>
+                            <div class="acoes-linha">
+                                <span *ngIf="copiado === l.chave" class="feito" role="status">Link copiado</span>
+                                <button *ngIf="l.id !== null" class="btn btn-info btn-sm" (click)="gerir(l)" title="Gerir"
+                                    [attr.aria-label]="'Gerir ' + l.user">
+                                    <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-xl-inline"> Gerir</span>
+                                </button>
+                                <button *ngIf="l.perfil === 'ATLETA' && l.idJogador" class="btn btn-outline-info btn-sm"
+                                    (click)="ficha(l)" title="Ficha do jogador" [attr.aria-label]="'Ficha do jogador de ' + l.user">
+                                    <i class="nc-icon nc-single-02"></i><span class="d-none d-xl-inline"> Ficha</span>
+                                </button>
+                                <ng-container *ngIf="l.code">
+                                    <button class="btn btn-outline-secondary btn-sm" (click)="copiarLink(l)" title="Copiar link"
+                                        [attr.aria-label]="'Copiar link de ativação de ' + l.user">
+                                        <i class="nc-icon nc-single-copy-04"></i><span class="d-none d-xl-inline"> Copiar link</span>
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm" (click)="abrirReenvio(l)" title="Reenviar email"
+                                        [attr.aria-label]="'Reenviar email de ativação a ' + l.user">
+                                        <i class="nc-icon nc-send"></i><span class="d-none d-xl-inline"> Reenviar email</span>
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm" (click)="cancelarConvite(l)" title="Cancelar convite"
+                                        [attr.aria-label]="'Cancelar convite de ' + l.user">
+                                        <i class="nc-icon nc-simple-remove"></i><span class="d-none d-xl-inline"> Cancelar convite</span>
+                                    </button>
+                                </ng-container>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div *ngIf="filtradas.length > 0" class="paginacao">
+                <span class="small text-muted">A mostrar {{ primeiraLinha }}–{{ ultimaLinha }} de {{ filtradas.length }}</span>
+                <div *ngIf="totalPaginas > 1" class="seccao-acoes">
+                    <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina - 1)" [disabled]="pagina <= 1">Anterior</button>
+                    <span class="small">Página {{ pagina }} de {{ totalPaginas }}</span>
+                    <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">Seguinte</button>
+                </div>
+            </div>
+        </ng-container>
+    </div>
+</div>
+
+<app-reenviar-convite *ngIf="conviteReenvio" [convite]="conviteReenvio" (fechar)="conviteReenvio = null"
+    (concluido)="reenvioConcluido($event)"></app-reenviar-convite>

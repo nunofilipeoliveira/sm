@@ -39,7 +39,8 @@
                                 <div class="form-group">
                                     <label for="perfil">Perfil</label>
                                     <select class="form-control" id="modalPerfil" [(ngModel)]="utilizador.perfil"
-                                        name="modalPerfil" readonly>
+                                        name="modalPerfil" readonly [disabled]="isContaAtleta || isPropriaConta">
+                                        <option *ngIf="isContaAtleta" [value]="utilizador.perfil">Atleta</option>
                                         <option value="ADMIN">Administrador</option>
                                         <option value="TREINADOR">Treinador</option>
                                         <option value="UTILIZADOR">Utilizador</option>
@@ -50,11 +51,11 @@
                                 <div class="form-group">
                                     <label for="estado">Estado</label>
                                     <input type="text" class="form-control" id="estado"
-                                        [value]="utilizador.estado === '1' ? 'Ativo' : 'Inativo'" name="estado"
+                                        [value]="textoEstado(utilizador.estado)" name="estado"
                                         readonly>
                                 </div>
 
-                                <div *ngIf="escaloesApresentacao && escaloesApresentacao.length > 0">
+                                <div *ngIf="escaloesApresentacao && escaloesApresentacao.length > 0 && !isContaAtleta">
                                     <div class="table-responsive">
                                         <table class="table project-list-table table-nowrap align-middle">
                                             <thead>
@@ -82,7 +83,7 @@
                                     <button class="btn btn-info btn-sm mr-1" (click)="abrirEditarUtilizador()">
                                         <i class="nc-icon nc-ruler-pencil"></i> Editar
                                     </button>
-                                    <button *ngIf="utilizador.estado === '1'" class="btn btn-warning btn-sm mr-1"
+                                    <button *ngIf="utilizador.estado === '1' && !isPropriaConta" class="btn btn-warning btn-sm mr-1"
                                         (click)="desativarUtilizador()">
                                         <i class="nc-icon nc-simple-remove"></i> Desativar
                                     </button>
@@ -100,6 +101,10 @@
                                         <i class="nc-icon nc-arrow-left"></i> Voltar
                                     </button>
                                 </div>
+                                <div *ngIf="erroAcao" class="alert alert-danger mt-3" role="alert">{{ erroAcao }}</div>
+                                <small *ngIf="isPropriaConta" class="text-muted d-block mt-2">
+                                    É a sua conta: não a pode desativar nem retirar-lhe o perfil de administrador.
+                                </small>
                             </form>
                         </div>
                         <ng-template #noUserSelected>
@@ -122,11 +127,73 @@
 
                     </div>
                     <div class="modal-body">
+                        <ng-template #campoPerfil>
+                            <div class="form-group">
+                                <label for="modalPerfil">Perfil</label>
+                                <select class="form-control" id="modalPerfil" [ngModel]="novoUtilizador.perfil"
+                                    (ngModelChange)="novoUtilizador.perfil = $event; onPerfilChange()"
+                                    name="modalPerfil" required [disabled]="isContaAtleta || isPropriaConta">
+                                    <option *ngIf="isContaAtleta" [value]="novoUtilizador.perfil">Atleta</option>
+                                    <option value="ADMIN">Administrador</option>
+                                    <option value="TREINADOR">Treinador</option>
+                                    <option value="UTILIZADOR">Utilizador</option>
+                                    <option *ngIf="modoNovoUtilizador" value="ATLETA">Atleta</option>
+
+                                </select>
+                            </div>
+                        </ng-template>
                         <form>
+                            <ng-container *ngIf="isNovoAtleta">
+                                <ng-container *ngTemplateOutlet="campoPerfil"></ng-container>
+
+                                <div class="form-group">
+                                    <label for="modalEscalaoFiltro">Escalão (época atual)</label>
+                                    <select class="form-control" id="modalEscalaoFiltro" [ngModel]="idEscalaoFiltro"
+                                        (ngModelChange)="filtrarPorEscalao($event)" name="modalEscalaoFiltro">
+                                        <option [ngValue]="0">Todos</option>
+                                        <option *ngFor="let e of escaloesEpocaAtual" [ngValue]="e.id">{{ e.escalao }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="modalFiltroJogador">Pesquisar por nome</label>
+                                    <input type="text" class="form-control" id="modalFiltroJogador"
+                                        [(ngModel)]="filtroJogador" name="modalFiltroJogador">
+                                </div>
+
+                                <p class="mb-1" *ngIf="idJogadorSel">
+                                    Jogador escolhido: <b>{{ novoUtilizador.nome }} ({{ idJogadorSel }})</b>
+                                    <a href="javascript:void(0)" class="ml-2" (click)="selecionarJogador(null)">Limpar</a>
+                                </p>
+                                <small class="text-danger" *ngIf="erroPesquisa">
+                                    {{ erroPesquisa }}
+                                    <a href="javascript:void(0)" class="ml-2" (click)="filtrarPorEscalao(idEscalaoFiltro)">Tentar de novo</a>
+                                </small>
+
+                                <ng-container *ngIf="(jogadoresBase | filtroJogadorPipe: filtroJogador : 'todas') as lista">
+                                    <small class="text-muted d-block">{{ lista.length }} jogador(es)</small>
+                                    <div class="list-group" style="max-height: 300px; overflow-y: auto;">
+                                        <button type="button" *ngFor="let j of lista | slice:0:50"
+                                            class="list-group-item list-group-item-action"
+                                            [class.active]="j.id_Jogador === idJogadorSel" (click)="selecionarJogador(j.id_Jogador)">
+                                            {{ j.nome_Jogador }} ({{ j.id_Jogador }})
+                                        </button>
+                                    </div>
+                                    <small class="text-muted d-block" *ngIf="lista.length > 50">Mostrados 50 de {{ lista.length }}. Refine a pesquisa.</small>
+                                    <small class="text-muted d-block" *ngIf="lista.length === 0 && !erroPesquisa">Nenhum jogador encontrado.</small>
+                                </ng-container>
+
+                                <div class="alert alert-warning mt-2" *ngIf="acessoJogador && acessoJogador.estado !== 'SEM_CONTA'">
+                                    Este jogador já tem acesso: {{ acessoJogador.estado }}
+                                    <span *ngIf="acessoJogador.user">({{ acessoJogador.user }})</span>
+                                    <a *ngIf="acessoJogador.idUtilizador" href="javascript:void(0)" class="ml-2"
+                                        (click)="gerirUtilizadorExistente(acessoJogador.idUtilizador)">Gerir utilizador</a>
+                                </div>
+                            </ng-container>
+
                             <div class="form-group">
                                 <label for="modalNome">Nome *</label>
                                 <input type="text" class="form-control" id="modalNome" [(ngModel)]="novoUtilizador.nome"
-                                    name="modalNome" required>
+                                    name="modalNome" required [readonly]="isNovoAtleta">
                                 <small class="text-danger" *ngIf="!novoUtilizador.nome && (novoUtilizador.nome === '')">
                                     Nome é obrigatório
                                 </small>
@@ -136,7 +203,7 @@
                                 <label for="modalNome">User *</label>
                                 <input type="text" class="form-control" id="modalNome" [(ngModel)]="novoUtilizador.user"
                                     (ngModelChange)="novoUtilizador.user = removerEspacos($event)" name="modalNome"
-                                    required>
+                                    required maxlength="20">
                                 <small class="text-danger" *ngIf="!novoUtilizador.user && (novoUtilizador.user === '')">
                                     User é obrigatório
                                 </small>
@@ -146,7 +213,7 @@
                             </div>
 
 
-                            <div class="form-group">
+                            <div class="form-group" *ngIf="!isNovoAtleta">
                                 <label for="modalEmail">Email *</label>
                                 <input type="email" class="form-control" id="modalEmail"
                                     [(ngModel)]="novoUtilizador.email" name="modalEmail" required>
@@ -156,18 +223,21 @@
                                 </small>
                             </div>
 
-                            <div class="form-group">
-                                <label for="modalPerfil">Perfil</label>
-                                <select class="form-control" id="modalPerfil" [(ngModel)]="novoUtilizador.perfil"
-                                    name="modalPerfil" required>
-                                    <option value="ADMIN">Administrador</option>
-                                    <option value="TREINADOR">Treinador</option>
-                                    <option value="UTILIZADOR">Utilizador</option>
-
+                            <div class="form-group" *ngIf="isNovoAtleta">
+                                <label for="modalEmailConvite">Email do convite *</label>
+                                <select class="form-control" id="modalEmailConvite" [(ngModel)]="emailOpcao"
+                                    name="modalEmailConvite">
+                                    <option *ngFor="let op of emailsConvite" [value]="op.email">{{op.label}}: {{op.email}}</option>
+                                    <option value="outro">Outro</option>
                                 </select>
+                                <input *ngIf="emailOpcao === 'outro'" type="email" class="form-control mt-2"
+                                    id="modalEmail" [(ngModel)]="novoUtilizador.email" name="modalEmail">
                             </div>
 
-                            <div class="form-group">
+                            <!-- Perfil: no topo para Atleta, aqui nos outros casos -->
+                            <ng-container *ngIf="!isNovoAtleta" [ngTemplateOutlet]="campoPerfil"></ng-container>
+
+                            <div class="form-group" *ngIf="!isContaAtleta && !isNovoAtleta">
                                 <label for="modalEscaloes">Escalões</label>
                                 <div id="modalEscaloes" class="form-control" [(ngModel)]="escaloesApresentacao"
                                     name="modalEscaloes">
@@ -183,6 +253,7 @@
                                 </div>
                             </div>
                         </form>
+                        <small class="text-danger" *ngIf="erroCriar">{{ erroCriar }}</small>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" (click)="cancelarModal()">Cancelar</button>
@@ -190,7 +261,7 @@
                             (click)="salvarUtilizador()" [disabled]="!novoUtilizador.nome ">Guardar</button>
                         <button *ngIf="modoNovoUtilizador" type="button" class="btn btn-primary"
                             (click)="criarUtilizador()"
-                            [disabled]="!novoUtilizador.nome || !novoUtilizador.user || !novoUtilizador.email">Criar</button>
+                            [disabled]="isNovoAtleta ? !podeCriarAtleta : (!novoUtilizador.nome || !novoUtilizador.user || !novoUtilizador.email)">Criar</button>
                     </div>
                 </div>
             </div>

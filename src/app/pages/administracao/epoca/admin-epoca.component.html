@@ -1,0 +1,118 @@
+<div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
+    {{ sucesso }}
+    <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
+</div>
+<div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
+    {{ erro }}
+    <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
+</div>
+
+<!-- Época atual -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Época atual</h5>
+        </div>
+        <div *ngIf="loadingEpoca" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <p *ngIf="!loadingEpoca && epocaAtual" class="h3 text-primary mb-3">{{ epocaAtual.epocaDescritivo }}</p>
+        <div *ngIf="erroEpoca" class="alert alert-danger" role="alert">
+            {{ erroEpoca }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarEpocas()">Tentar de novo</a>
+        </div>
+
+        <div *ngIf="!loadingTodasEpocas && todasEpocas.length > 0">
+            <label for="selEpoca" class="form-label">Mudar para outra época</label>
+            <div class="filtros mb-1">
+                <select id="selEpoca" class="form-select" [(ngModel)]="epocaSelecionadaId">
+                    <option *ngFor="let epoca of todasEpocas" [ngValue]="epoca.id">
+                        {{ epoca.epocaDescritivo }}{{ epoca.id === epocaAtual?.id ? ' (atual)' : '' }}
+                    </option>
+                </select>
+                <button class="btn btn-primary" (click)="aplicarEpoca()" [disabled]="!podeAplicarEpoca">
+                    <span *ngIf="loadingAplicarEpoca" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Aplicar época
+                </button>
+            </div>
+            <small class="text-muted">Muda a época atual para todos os utilizadores do clube.</small>
+        </div>
+    </div>
+</div>
+
+<!-- Equipas da época -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Equipas da época</h5>
+            <div class="seccao-acoes">
+                <button class="btn btn-primary btn-sm" (click)="novaEquipa()" [disabled]="modoInsercaoEquipa">
+                    <i class="nc-icon nc-simple-add"></i> Nova equipa
+                </button>
+            </div>
+        </div>
+
+        <form *ngIf="modoInsercaoEquipa" class="border rounded p-3 mb-3" (ngSubmit)="adicionar()">
+            <div class="row g-2">
+                <div class="col-12 col-md-5">
+                    <label for="novoEscalao" class="form-label">Escalão *</label>
+                    <select id="novoEscalao" class="form-select" name="novoEscalao" [(ngModel)]="escalaoSelecionadaId"
+                        (ngModelChange)="onEscalaoChange()">
+                        <option [ngValue]="0" disabled>Escolha o escalão</option>
+                        <option *ngFor="let escalao of escaloes" [ngValue]="escalao.id">{{ escalao.escalaoDescritivo }}</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-7">
+                    <label for="novoDescritivo" class="form-label">Descritivo *</label>
+                    <input id="novoDescritivo" type="text" class="form-control" name="novoDescritivo"
+                        [(ngModel)]="textoDescritivoEscalaoSelecionado">
+                </div>
+            </div>
+            <div *ngIf="erroFormulario" class="text-danger small mt-2">{{ erroFormulario }}</div>
+            <div class="seccao-acoes mt-3">
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="!podeAdicionar">
+                    <span *ngIf="aGravarEquipa" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Adicionar
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="modoInsercaoEquipa = false">Cancelar</button>
+            </div>
+        </form>
+
+        <div *ngIf="loadingEquipas" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroEquipas" class="alert alert-danger" role="alert">
+            {{ erroEquipas }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarListaEquipas()">Tentar de novo</a>
+        </div>
+        <p *ngIf="!loadingEquipas && !erroEquipas && listaEquipas.length === 0" class="text-muted">
+            A época atual ainda não tem equipas. Use "Nova equipa" para criar a primeira.
+        </p>
+
+        <table *ngIf="!loadingEquipas && listaEquipas.length > 0" class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Equipa</th>
+                    <th scope="col" class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let equipa of listaEquipas">
+                    <td class="nome-linha">{{ equipa.escalao }}</td>
+                    <td>
+                        <div class="acoes-linha">
+                            <button (click)="gestaoEquipa(equipa.id)" class="btn btn-info btn-sm" title="Gerir equipa"
+                                [attr.aria-label]="'Gerir equipa ' + equipa.escalao">
+                                <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-md-inline"> Gerir equipa</span>
+                            </button>
+                            <button (click)="apagarEquipa(equipa)" class="btn btn-danger btn-sm" title="Apagar equipa"
+                                [attr.aria-label]="'Apagar equipa ' + equipa.escalao">
+                                <i class="nc-icon nc-simple-remove"></i><span class="d-none d-md-inline"> Apagar</span>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

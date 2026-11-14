@@ -116,14 +116,14 @@
                 <div class="form-group">
                   <label>Nome completo</label>
                   <input type="text" class="form-control" name="nome_completo" [(ngModel)]="jogadorData.nome_completo"
-                    [readonly]="!isEditing" [class.readonly]="!isEditing">
+                    [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
                 </div>
               </div>
               <div class="col-md-5 pr-1">
                 <div class="form-group">
                   <label>Nome curto</label>
                   <input type="text" class="form-control" name="nome" [(ngModel)]="jogadorData.nome"
-                    [readonly]="!isEditing" [class.readonly]="!isEditing">
+                    [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
 
                 </div>
               </div>
@@ -131,13 +131,13 @@
                 <div class="form-group">
                   <label>Nº Camisola</label>
                   <input type="text" class="form-control" name="numero" [(ngModel)]="jogadorData.numero"
-                    [readonly]="!isEditing" [class.readonly]="!isEditing">
+                    [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
                 </div>
               </div>
               <div class="col-md-5">
                 <div class="form-group">
                   <label>Data Nascimento</label>
-                  <div *ngIf="isEditing" class="date-field-wrapper">
+                  <div *ngIf="isEditing && !isAtleta" class="date-field-wrapper">
                     <div class="input-group date-input-group">
                       <input type="text" class="form-control" name="data_nascimento" [(ngModel)]="dataNascimentoDisplay"
                         placeholder="Selecionar data" readonly (click)="toggleDatepicker()">
@@ -160,8 +160,8 @@
                     </ng-container>
                   </div>
                   <input type="text" class="form-control" name="data_nascimento_display"
-                    [(ngModel)]="dataNascimentoDisplay" [readonly]="!isEditing" [class.readonly]="!isEditing"
-                    *ngIf="!isEditing">
+                    [(ngModel)]="dataNascimentoDisplay" [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta"
+                    *ngIf="!isEditing || isAtleta">
                 </div>
               </div>
             </div>
@@ -172,21 +172,21 @@
                   <div class="form-group">
                     <label>Cartão Cidadão</label>
                     <input type="text" class="form-control" placeholder="" name="cc" [(ngModel)]="jogadorData.cc"
-                      [readonly]="!isEditing" [class.readonly]="!isEditing">
+                      [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
                   </div>
                 </div>
                 <div class="col-md-4 px-1">
                   <div class="form-group">
                     <label>Contribuinte</label>
                     <input type="text" class="form-control" placeholder="" name="nif" [(ngModel)]="jogadorData.nif"
-                      [readonly]="!isEditing" [class.readonly]="!isEditing">
+                      [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
                   </div>
                 </div>
                 <div class="col-md-4 pl-1">
                   <div class="form-group">
                     <label>Nº Licença</label>
                     <input type="text" class="form-control" placeholder="" name="licenca"
-                      [(ngModel)]="jogadorData.licenca" [readonly]="!isEditing" [class.readonly]="!isEditing">
+                      [(ngModel)]="jogadorData.licenca" [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
                   </div>
                 </div>
               </div>
@@ -273,7 +273,7 @@
                   </div>
                 </div>
               </div>
-              <div class="row">
+              <div class="row" *ngIf="!isAtleta">
                 <div class="col-md-12">
                   <div class="form-group">
                     <label>Observações</label>
@@ -319,6 +319,73 @@
         </div>
       </div>
 
+      <!-- Acesso de atleta: apenas ADMIN -->
+      <div class="modern-card shadow mt-4" *ngIf="isAdmin && acessoAtleta">
+        <div class="card-header-modern">
+          <div class="d-flex align-items-center">
+            <div class="icon-circle me-3">
+              <i class="nc-icon nc-single-02 text-white"></i>
+            </div>
+            <div>
+              <h5 class="card-title-modern mb-0 fw-bold">Acesso de atleta</h5>
+              <small class="card-subtitle-modern">Conta do jogador para consultar a ficha</small>
+            </div>
+          </div>
+        </div>
+        <div class="card-body-modern">
+          <form *ngIf="acessoAtleta.estado === 'SEM_CONTA'" #conviteForm="ngForm">
+            <div class="row">
+              <div class="col-md-6 pr-1">
+                <div class="form-group">
+                  <label>Utilizador</label>
+                  <input type="text" class="form-control" name="conviteUser" [(ngModel)]="conviteUser" maxlength="20">
+                </div>
+              </div>
+              <div class="col-md-6 pl-1">
+                <div class="form-group">
+                  <label>Email do convite</label>
+                  <select class="form-control" name="conviteEmailOpcao" [(ngModel)]="conviteEmailOpcao">
+                    <option *ngFor="let op of emailsConvite" [value]="op.email">{{op.label}} ({{op.email}})</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="row" *ngIf="conviteEmailOpcao === 'outro'">
+              <div class="col-md-12">
+                <div class="form-group">
+                  <label>Outro email</label>
+                  <input type="email" class="form-control" name="conviteEmailOutro" [(ngModel)]="conviteEmailOutro">
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-info btn-sm" (click)="convidarAtleta()" [disabled]="conviteSpinner">
+              <span *ngIf="conviteSpinner" class="spinner-border spinner-border-sm mr-1" role="status"></span>
+              <i class="nc-icon nc-send"></i> Convidar
+            </button>
+          </form>
+
+          <div *ngIf="acessoAtleta.estado === 'PENDENTE'">
+            <p class="mb-2">Convite pendente para <b>{{acessoAtleta.user}}</b> ({{acessoAtleta.email}}).</p>
+            <div class="form-group" *ngIf="linkAtivacaoAtleta">
+              <label>Link de ativação</label>
+              <input type="text" class="form-control" [value]="linkAtivacaoAtleta" readonly>
+            </div>
+          </div>
+
+          <div *ngIf="acessoAtleta.estado === 'ATIVA' || acessoAtleta.estado === 'DESATIVADA' || acessoAtleta.estado === 'AGUARDA_PASSWORD'">
+            <p class="mb-2">
+              Conta <b>{{acessoAtleta.user}}</b>:
+              {{ acessoAtleta.estado === 'ATIVA' ? 'ativa' : (acessoAtleta.estado === 'DESATIVADA' ? 'desativada' : 'a aguardar nova password') }}
+            </p>
+            <a *ngIf="acessoAtleta.idUtilizador" [routerLink]="['/gestao-utilizador', acessoAtleta.idUtilizador]"
+              class="btn btn-info btn-sm">Gerir utilizador</a>
+          </div>
+
+          <div *ngIf="conviteErro" class="alert alert-danger mt-3">{{conviteErro}}</div>
+        </div>
+      </div>
+
       <div class="modern-card shadow mt-4">
         <div class="card-header-modern">
           <div class="d-flex justify-content-between align-items-center">
@@ -356,7 +423,7 @@
                     </div>
                     <div class="falta-info">
                       <div class="falta-tipo">{{falta.estado}}</div>
-                      <div class="falta-motivo">{{falta.motivo}}</div>
+                      <div class="falta-motivo" *ngIf="!isAtleta">{{falta.motivo}}</div>
     </div>
   </div>
 </div>
@@ -579,6 +646,12 @@
                   </div>
                 </div>
               </div>
+            </div>
+            <div *ngIf="count_presencas.length === 0" class="empty-state">
+              <div class="empty-icon">
+                <i class="nc-icon nc-check-2"></i>
+              </div>
+              <p class="mb-0 text-muted">Sem registos de presenças</p>
             </div>
           </div>
         </div>

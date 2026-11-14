@@ -813,21 +813,21 @@
         <i class="nc-icon nc-minimal-left me-2"></i> Voltar
       </button>
       <div class="d-flex gap-2">
-        <button type="button" *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto" class="btn btn-warning btn-lg"
+        <button type="button" *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
           (click)="registarInformacaoJogo()">
           <i class="nc-icon nc-ruler-pencil me-2"></i> Registar Informação do Jogo
         </button>
-        <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto" class="btn btn-warning btn-lg"
+        <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
           (click)="editarJogo()">
           <i class="nc-icon nc-ruler-pencil me-2"></i> Editar
         </button>
-        <button class="btn btn-info btn-lg" (click)="verConvocatoria(jogo.id)">
+        <button class="btn btn-info btn-lg" *ngIf="!isAtleta" (click)="verConvocatoria(jogo.id)">
           <i class="nc-icon nc-bullet-list-67 me-2"></i>Convocatória
         </button>
 
       </div>
       <div class="d-flex gap-2">
-            <button class="btn btn-primary btn-lg" (click)="mostrarLicencas()">
+            <button class="btn btn-primary btn-lg" *ngIf="!isAtleta" (click)="mostrarLicencas()">
           <span class="icon-license">📋</span> Licenças
         </button>
         <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto" class="btn btn-success btn-lg"

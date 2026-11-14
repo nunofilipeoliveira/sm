@@ -21,6 +21,7 @@ export class NavbarComponent implements OnInit{
     private nativeElement: Node;
     escalao_descritivo:string|null ='';
     private sidebarVisible: boolean;
+    isAtleta: boolean = false; // o atleta não tem escalão para escolher
 
     public isCollapsed = true;
 
@@ -36,6 +37,7 @@ export class NavbarComponent implements OnInit{
    }
 
     ngOnInit(){
+        this.isAtleta = this.loginws.isAtleta();
         this.listTitles = ROUTES.filter(listTitle => listTitle);
         var navbar : HTMLElement = this.element.nativeElement;
         //this.toggleButton = navbar.getElementsByClassName('navbar-toggle')[0];
@@ -104,6 +106,7 @@ export class NavbarComponent implements OnInit{
       }
 
       showPopEscaloes() {
+        if (this.isAtleta) { return; }
         console.log("Mostrar Pop Escalões");
 
         const longids = this.loginws.getLoginData();

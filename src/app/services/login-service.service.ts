@@ -24,6 +24,7 @@ export class LoginServiceService {
   errows: boolean = false;
   loginData!: loginData; // Pode ser inicializado como null ou com valores padrão
   private AUTH_TOKEN_KEY = 'AuthToken'; // Chave para armazenar o token no localStorage
+  private estadoAdministracao: EstadoAdministracao = estadoAdministracaoInicial();
 
   constructor(private http: HttpClient, private router: Router, private equipaService: EquipaService, private presencaService: PresencaService) {
     this.isAuthenticated().subscribe((isAuth: boolean) => {
@@ -105,26 +106,14 @@ export class LoginServiceService {
     return this.http.put<any>(this.urlTmp, this.parmJson, { headers });
   }
 
-  createUser(parmUser: novouserData, parmPassWord: string) {
+  // O servidor usa o user, o perfil e os escalões da linha pendente do código
+  createUser(parmCode: string, parmPassWord: string) {
     const headers = { 'Content-Type': 'application/json' };
-
-    let tmpEscaloes;
-    tmpEscaloes = parmUser.idsescalao.split(";");
-    console.log("LoginWS | tmpEscaloes", tmpEscaloes);
-    this.parmJson = "{\"nome\":\"" + parmUser.nome + "\",\"user\":\"" + parmUser.user + "\",\"password\":\"" + parmPassWord + "\", \"escalaoEpoca\" :[  ";
-
-    for (let i = 0; i < tmpEscaloes.length; i++) {
-      if (i > 0) {
-        this.parmJson = this.parmJson + ","
-      }
-      this.parmJson = this.parmJson + "{\"id_escalao_epoca\":" + tmpEscaloes[i] + "}";
-
-    }
-    this.parmJson = this.parmJson + "]}";
+    const body = { code: parmCode, password: parmPassWord };
     this.urlTmp = environment.apiUrl + "/sm/createuser/" + environment.tenant_id;
     console.log("URL", this.urlTmp);
 
-    return this.http.put<any>(this.urlTmp, this.parmJson, { headers });
+    return this.http.put<any>(this.urlTmp, body, { headers });
   }
 
   validateCode(parmCode: string) {
@@ -148,6 +137,12 @@ export class LoginServiceService {
       const loginTokenString = localStorage.getItem('token');
       if (loginTokenString) {
         this.loginData = JSON.parse(loginTokenString) as loginData;
+        // Limpa a password guardada por versões anteriores da aplicação
+        if ('password' in this.loginData) {
+          delete (this.loginData as any).password;
+          localStorage.setItem('token', JSON.stringify(this.loginData));
+        }
+        return this.loginData;
       } else {
         this.router.navigate(['/']);
       }
@@ -173,6 +168,7 @@ export class LoginServiceService {
     localStorage.removeItem("convocatoria_jogo");
     localStorage.removeItem("convocatoria_jogo_id");
     this.loginData = {} as loginData; // Limpa os dados em memória
+    this.estadoAdministracao = estadoAdministracaoInicial();
     this.equipaService.clear(); // Limpa os dados da equipa
     this.presencaService.clear(); // Limpa os dados de presença
     this.userLoggedIn.next(false); // Notifica que o utilizador fez logout
@@ -329,4 +325,71 @@ export class LoginServiceService {
     return this.http.put<any>(url, { headers });
   }
 
+  // Convida um jogador a aceder à sua ficha (só ADMIN). Devolve o código gerado.
+  convidarAtleta(idJogador: number, user: string, email: string): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/convidarAtleta/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { idJogador: idJogador, user: user, email: email }, { headers });
+  }
+
+  // Estado da conta de atleta de um jogador: SEM_CONTA, PENDENTE, ATIVA, DESATIVADA ou AGUARDA_PASSWORD
+  getAcessoAtleta(idJogador: number): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/getAcessoAtleta/${idJogador}/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { headers });
+  }
+
+  // Estado de acesso de todos os jogadores ativos do tenant (uma linha por jogador, com idJogador)
+  getAcessoAtletas(): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/getAcessoAtletas/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { headers });
+  }
+
+  // Marca como cancelados os convites pendentes do user (409 se já não houver nenhum)
+  cancelarConvite(user: string): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/cancelarConvite/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { user: user }, { headers });
+  }
+
+  // Reenvia o email de ativação; com sucesso, o email fica gravado no convite. Falha: 400/409 com message
+  reenviarConvite(user: string, email: string, nome: string): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/reenviarConvite/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { user: user, email: email, nome: nome }, { headers });
+  }
+
+  // Estado da página de Administração (secção, pesquisa, filtros, página), mantido ao ir e voltar de gestao-utilizador
+  getEstadoAdministracao(): EstadoAdministracao {
+    return this.estadoAdministracao;
+  }
+
+  setEstadoAdministracao(estado: EstadoAdministracao) {
+    this.estadoAdministracao = estado;
+  }
+
+  isAtleta(): boolean {
+    return (this.getLoginData()?.perfil ?? '').toUpperCase() === 'ATLETA';
+  }
+
+}
+
+export interface EstadoAdministracao {
+  seccao: 'utilizadores' | 'atletas' | 'epoca';
+  utilizadores: { pesquisa: string; perfil: string; estado: string; ordem: string; pagina: number };
+  atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number };
+}
+
+export function estadoAdministracaoInicial(): EstadoAdministracao {
+  return {
+    seccao: 'utilizadores',
+    utilizadores: { pesquisa: '', perfil: '', estado: '', ordem: 'nome', pagina: 1 },
+    atletas: { pesquisa: '', idEscalao: 0, estado: '', pagina: 1 }
+  };
 }

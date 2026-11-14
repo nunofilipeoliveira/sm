@@ -1,0 +1,29 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-labelledby="tituloReenviar" aria-modal="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloReenviar">Reenviar email de ativação</h5>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Convite de <b>{{ convite.nome || convite.user }}</b> ({{ convite.user }})</p>
+                <form (ngSubmit)="enviar()">
+                    <div class="form-group">
+                        <label for="emailReenvio">Email</label>
+                        <input type="email" class="form-control" id="emailReenvio" [(ngModel)]="email"
+                            name="emailReenvio" required [disabled]="aEnviar">
+                        <small class="text-muted">O email fica gravado no convite e na conta ao ativar.</small>
+                    </div>
+                </form>
+                <div *ngIf="erro" class="alert alert-danger mt-2 mb-0" role="alert">{{ erro }}</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="fechar.emit()" [disabled]="aEnviar">Cancelar</button>
+                <button type="button" class="btn btn-primary" (click)="enviar()" [disabled]="aEnviar || !email.trim()">
+                    <span *ngIf="aEnviar" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    {{ aEnviar ? 'A enviar…' : 'Reenviar email' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

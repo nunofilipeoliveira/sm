@@ -42,6 +42,14 @@ export class NovoJogadorComponent implements OnInit {
   public idEquipa: number = 0;
   public mensagemErro: string = "";
 
+  // "Criar acesso de atleta" (só ADMIN): convite feito logo a seguir a criar o jogador
+  public isAdmin: boolean = false;
+  public criarAcesso: boolean = false;
+  public conviteUser: string = '';
+  public conviteEmailOpcao: string = '';     // 'email' | 'pai_email' | 'mae_email' | 'outro'
+  public conviteEmailOutro: string = '';
+  public idJogadorCriado: number = 0;
+
   // Propriedade para a data de nascimento formatada (AAAA-MM-DD)
   public dataNascimentoDisplay: string = '';
   public dataNascimento: NgbDateStruct | null = null;
@@ -86,11 +94,69 @@ export class NovoJogadorComponent implements OnInit {
 
     // Inicializar dataNascimentoDisplay vazio
     this.dataNascimentoDisplay = '';
+    this.isAdmin = this.loginservice.getLoginData()?.perfil === 'ADMIN';
 
+  }
+
+  // Campos de email preenchidos na ficha; guarda-se o campo, o valor lê-se ao gravar
+  get emailsConvite(): { campo: 'email' | 'pai_email' | 'mae_email'; label: string }[] {
+    const opcoes: { campo: 'email' | 'pai_email' | 'mae_email'; label: string }[] = [
+      { campo: 'email', label: 'Jogador' },
+      { campo: 'pai_email', label: 'Pai' },
+      { campo: 'mae_email', label: 'Mãe' }
+    ];
+    return opcoes.filter(op => (this.jogadorData[op.campo] ?? '').trim() !== '');
+  }
+
+  private get conviteEmail(): string {
+    const valor = this.conviteEmailOpcao === 'outro'
+      ? this.conviteEmailOutro
+      : (this.jogadorData as any)[this.conviteEmailOpcao];
+    return (valor ?? '').trim();
+  }
+
+  // '' se o convite pode ser pedido; senão a mensagem a mostrar
+  private validarConvite(): string {
+    if (!this.jogadorData.nome?.trim()) { return 'Indique o nome do jogador.'; }
+    if (!/^\S{1,20}$/.test(this.conviteUser.trim())) { return 'O user é obrigatório, sem espaços e com até 20 caracteres.'; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.conviteEmail)) { return 'Indique um email válido para o convite.'; }
+    return '';
+  }
+
+  private depoisDeCriar(): void {
+    if (!this.criarAcesso) { this.continuar(); return; }
+    // o código devolvido não é mostrado nem registado na consola
+    this.loginservice.convidarAtleta(this.idJogadorCriado, this.conviteUser.trim(), this.conviteEmail).subscribe({
+      next: (codigo) => codigo ? this.continuar() : this.falhaConvite('Não foi possível criar o convite.'),
+      error: (err) => this.falhaConvite(err?.error?.message || 'Não foi possível criar o convite.')
+    });
+  }
+
+  private falhaConvite(motivo: string): void {
+    this.spinner = false;
+    this.sbmError = true;
+    this.mensagemErro = 'Jogador criado, mas o acesso de atleta não foi criado: ' + motivo;
+  }
+
+  // destino de hoje depois de gravar
+  continuar(): void {
+    if (this.origem === 'jogadorSeleccao') {
+      this.router.navigate(['/gestao-equipa/' + Math.abs(this.idEquipa)]);
+    } else {
+      this.router.navigate(['/' + this.origem + '/' + this.idEquipa + '/' + this.jogadorData.nome]);
+    }
+  }
+
+  abrirFicha(): void {
+    this.router.navigate(['/fichaJogador', this.idJogadorCriado]);
   }
 
 
   gravarFichaJogador() {
+    // já a gravar, ou jogador já criado (convite falhado): não cria outro
+    if (this.spinner || this.idJogadorCriado > 0) { return; }
+    this.sbmError = false;
+    this.mensagemErro = '';
 
     console.log("avaliar loginData");
     if (this.loginservice.getLoginData() == undefined) {
@@ -120,63 +186,47 @@ export class NovoJogadorComponent implements OnInit {
     }
 
 
+    // Com "Criar acesso de atleta": validar antes de criar o que quer que seja
+    if (!this.sbmError && this.criarAcesso) {
+      const erro = this.validarConvite();
+      if (erro) {
+        this.sbmError = true;
+        this.mensagemErro = erro;
+        document.location.href = '#top';
+      }
+    }
+
     if (this.sbmError == false) {
+      // o spinner (formulário escondido) fica até à navegação ou à mensagem final
       this.spinner = true;
       this.equipaService.addJogador(this.jogadorData, this.loginservice.getLoginData().id).subscribe(
         {
           next: data => {
             console.log("FichaJogadorComponent | gravarFichaJogador", data);
-            if (data != null) {
-              let resultado: number = data;
+            const resultado: number = Number(data) || 0; // null conta como 0
+            if (resultado <= 0) {
               this.spinner = false;
-              if (resultado == 0) {
-                this.sbmError = true;
-                this.mensagemErro = 'Erro ao gravar a ficha do jogador. Por favor, tente novamente.';
-                console.warn("FichaJogadorComponent | gravarFichaJogador | resultado == false");
+              this.sbmError = true;
+              this.mensagemErro = 'Erro ao gravar a ficha do jogador. Por favor, tente novamente.';
+              return;
+            }
+            this.sbmSuccess = true;
+            this.idJogadorCriado = resultado;
+            this.jogadorData.id = resultado;
 
-              }
-              if (resultado >0) {
-                this.sbmSuccess = true;
-                console.log("FichaJogadorComponent | gravarFichaJogador | resultado == true");
-
-                // Se veio da gestão de equipa, adicionar o jogador à equipa e navegar para gestão-equipa
-                if (this.origem === 'jogadorSeleccao') {
-                  // O idEquipa pode vir negativo (por causa da navegação), então converter para positivo
-                  const idEquipaCorrigido = Math.abs(this.idEquipa);
-                  console.log("NovoJogadorComponent | Adicionando jogador à equipa:", idEquipaCorrigido, "(original:", this.idEquipa + ")");
-
-                  // Primeiro, precisamos obter o ID do jogador recém-criado
-                  // O jogadorData.id deve ter sido definido após a criação
-                  this.jogadorData.id = resultado;
-                  console.log("NovoJogadorComponent | Jogador criado com ID:", this.jogadorData.id);
-
-                  if (this.jogadorData.id > 0) {
-                    this.equipaService.addJogadorEquipa(this.jogadorData, idEquipaCorrigido).subscribe({
-                      next: (addResult) => {
-                        console.log("NovoJogadorComponent | Jogador adicionado à equipa com sucesso");
-                        // Navegar para gestão-equipa com a equipa selecionada
-                        this.router.navigate(['/gestao-equipa/' + idEquipaCorrigido]);
-                      },
-                      error: (error) => {
-                        console.error("NovoJogadorComponent | Erro ao adicionar jogador à equipa:", error);
-                        // Mesmo com erro, navegar para gestão-equipa
-                        this.router.navigate(['/gestao-equipa/' + idEquipaCorrigido]);
-                      }
-                    });
-                  } else {
-                    console.error("NovoJogadorComponent | ID do jogador não foi definido após criação");
-                    // Mesmo assim, navegar para gestão-equipa
-                    this.router.navigate(['/gestao-equipa/' + idEquipaCorrigido]);
-                  }
-                } else {
-                  // Navegação padrão para outras origens
-                  this.router.navigate(['/' + this.origem + '/' + this.idEquipa + '/' + this.jogadorData.nome]);
+            // Se veio da gestão de equipa, adicionar o jogador à equipa (com sucesso ou erro, segue como hoje)
+            if (this.origem === 'jogadorSeleccao') {
+              // O idEquipa pode vir negativo (por causa da navegação), então converter para positivo
+              const idEquipaCorrigido = Math.abs(this.idEquipa);
+              this.equipaService.addJogadorEquipa(this.jogadorData, idEquipaCorrigido).subscribe({
+                next: () => this.depoisDeCriar(),
+                error: (error) => {
+                  console.error("NovoJogadorComponent | Erro ao adicionar jogador à equipa:", error);
+                  this.depoisDeCriar();
                 }
-              }else{
-                console.warn("FichaJogadorComponent | gravarFichaJogador | resultado <> true");
-              }
+              });
             } else {
-              console.warn("FichaJogadorComponent | gravarFichaJogador | data == null");
+              this.depoisDeCriar();
             }
           },
           error: error => {

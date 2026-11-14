@@ -1,0 +1,154 @@
+/* Estilos partilhados pelas secções da Administração (Utilizadores, Atletas, Época e equipas) */
+.seccao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.seccao-topo h5 {
+  margin: 0;
+  font-weight: 600;
+  color: #343a40;
+}
+
+.seccao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.seccao-acoes .btn,
+.acoes-linha .btn,
+.contadores .btn,
+.paginacao .btn {
+  margin: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filtros .form-control,
+.filtros .form-select {
+  flex: 1 1 160px;
+  min-width: 0;
+  width: auto;
+}
+
+.filtros .pesquisa {
+  flex: 2 1 220px;
+}
+
+/* Cabeçalho legível: texto escuro sobre fundo claro */
+.table thead th {
+  background-color: #f1f3f5;
+  color: #343a40;
+  font-weight: 600;
+  border-bottom: 2px solid #dee2e6;
+  white-space: nowrap;
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+.th-ordenar {
+  cursor: pointer;
+  user-select: none;
+}
+
+.nome-linha {
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.sub-linha {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #6c757d;
+  word-break: break-all;
+}
+
+.acoes-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badge-estado {
+  display: inline-block;
+  padding: 0.25em 0.6em;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-soft-danger {
+  color: #c94a4a !important;
+  background-color: rgba(245, 110, 110, .12);
+}
+
+.badge-soft-success {
+  color: #3f8a4b !important;
+  background-color: rgba(99, 173, 111, .15);
+}
+
+.badge-soft-info {
+  color: #1d7f9c !important;
+  background-color: rgba(87, 201, 235, .15);
+}
+
+.badge-soft-warning {
+  color: #8a5f00 !important;
+  background-color: rgba(255, 193, 7, .18);
+}
+
+.badge-soft-secondary {
+  color: #5a6268 !important;
+  background-color: rgba(108, 117, 125, .12);
+}
+
+.feito {
+  font-size: 0.75rem;
+  color: #3f8a4b;
+  white-space: nowrap;
+}
+
+.carregar {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+@media (max-width: 575.98px) {
+  .table td,
+  .table th {
+    padding: 0.5rem 0.35rem;
+  }
+}

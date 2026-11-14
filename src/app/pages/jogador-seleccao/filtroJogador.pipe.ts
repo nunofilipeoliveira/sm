@@ -9,11 +9,10 @@ export class FiltroJogadorPipe implements PipeTransform {
 
     // Filter by name
     if (nameFilter && nameFilter.length > 0) {
-      filtered = filtered.filter((value: JogadorSeleccao) => {
-        const nameFound = value.nome_Jogador.toLowerCase().indexOf(nameFilter.toLowerCase()) !== -1;
-        const escalaoFound = value.escalao.toLowerCase().indexOf(nameFilter.toLowerCase()) !== -1;
-        return nameFound || escalaoFound;
-      });
+      // ignora maiúsculas e acentos ("joao" encontra "João"); null conta como vazio
+      const norm = (s: string | null | undefined) => (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const f = norm(nameFilter);
+      filtered = filtered.filter((value: JogadorSeleccao) => norm(value.nome_Jogador).includes(f) || norm(value.escalao).includes(f));
     }
 
     // Filter by equipe

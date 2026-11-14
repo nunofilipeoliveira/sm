@@ -1,0 +1,124 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Acesso dos atletas</h5>
+            <div class="seccao-acoes">
+                <button class="btn btn-primary btn-sm" (click)="convidar()">
+                    <i class="nc-icon nc-simple-add"></i> Convidar atleta
+                </button>
+            </div>
+        </div>
+
+        <div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
+            {{ sucesso }}
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
+        </div>
+        <div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
+            {{ erro }}
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
+        </div>
+
+        <div class="filtros">
+            <input type="search" class="form-control pesquisa" placeholder="Pesquisar por nome"
+                aria-label="Pesquisar por nome" [(ngModel)]="pesquisa" (ngModelChange)="aplicar()">
+            <select class="form-select" aria-label="Filtrar por escalão da época atual" [ngModel]="idEscalao"
+                (ngModelChange)="filtrarEscalao($event)">
+                <option [ngValue]="0">Todos os escalões</option>
+                <option *ngFor="let e of equipas" [ngValue]="e.id">{{ e.escalao }}</option>
+            </select>
+        </div>
+        <div *ngIf="erroEscalao" class="text-danger small mb-2">
+            {{ erroEscalao }}
+            <a href="javascript:void(0)" class="ms-2" (click)="filtrarEscalao(idEscalao)">Tentar de novo</a>
+        </div>
+
+        <div *ngIf="!loading && !erroCarregar" class="contadores" role="group" aria-label="Filtrar por estado de acesso">
+            <button class="btn btn-sm" [ngClass]="estado === '' ? 'btn-primary' : 'btn-outline-secondary'"
+                [attr.aria-pressed]="estado === ''" (click)="filtrarEstado('')">Todos ({{ totalBase }})</button>
+            <button *ngFor="let e of estados" class="btn btn-sm" [ngClass]="estado === e.valor ? 'btn-primary' : 'btn-outline-secondary'"
+                [attr.aria-pressed]="estado === e.valor" (click)="filtrarEstado(e.valor)">
+                {{ e.texto }} ({{ contEstado[e.valor] || 0 }})
+            </button>
+        </div>
+
+        <div *ngIf="loading || loadingEscalao" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
+            {{ erroCarregar }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="!loading && !loadingEscalao && !erroCarregar">
+            <p *ngIf="linhas.length === 0" class="text-muted">Não há jogadores ativos no clube.</p>
+            <p *ngIf="linhas.length > 0 && filtradas.length === 0" class="text-muted">Nenhum jogador corresponde à pesquisa e aos filtros.</p>
+
+            <table *ngIf="filtradas.length > 0" class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Jogador</th>
+                        <th scope="col" class="d-none d-md-table-cell">Conta</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Acesso</th>
+                        <th scope="col" class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let l of paginaLinhas">
+                        <td class="nome-linha">
+                            {{ l.nome || '—' }} ({{ l.idJogador }})
+                            <span class="sub-linha">{{ l.escalao }}</span>
+                            <span class="badge-estado d-sm-none mt-1" [ngClass]="classeEstado(l.estado)">{{ textoEstado(l.estado) }}</span>
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            {{ l.user || '—' }}
+                            <span *ngIf="l.email" class="sub-linha">{{ l.email }}</span>
+                        </td>
+                        <td class="d-none d-sm-table-cell">
+                            <span class="badge-estado" [ngClass]="classeEstado(l.estado)">{{ textoEstado(l.estado) }}</span>
+                        </td>
+                        <td>
+                            <div class="acoes-linha">
+                                <span *ngIf="copiado === l.idJogador" class="feito" role="status">Link copiado</span>
+                                <button *ngIf="l.estado === 'SEM_CONTA'" class="btn btn-primary btn-sm" (click)="convidar(l)"
+                                    [attr.aria-label]="'Convidar ' + l.nome">
+                                    <i class="nc-icon nc-email-85"></i> Convidar
+                                </button>
+                                <ng-container *ngIf="l.estado === 'PENDENTE'">
+                                    <button *ngIf="l.code" class="btn btn-outline-secondary btn-sm" (click)="copiarLink(l)" title="Copiar link"
+                                        [attr.aria-label]="'Copiar link de ativação de ' + l.nome">
+                                        <i class="nc-icon nc-single-copy-04"></i><span class="d-none d-xl-inline"> Copiar link</span>
+                                    </button>
+                                    <button class="btn btn-outline-secondary btn-sm" (click)="abrirReenvio(l)" title="Reenviar email"
+                                        [attr.aria-label]="'Reenviar email de ativação a ' + l.nome">
+                                        <i class="nc-icon nc-send"></i><span class="d-none d-xl-inline"> Reenviar email</span>
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm" (click)="cancelarConvite(l)" title="Cancelar convite"
+                                        [attr.aria-label]="'Cancelar convite de ' + l.nome">
+                                        <i class="nc-icon nc-simple-remove"></i><span class="d-none d-xl-inline"> Cancelar convite</span>
+                                    </button>
+                                </ng-container>
+                                <button *ngIf="l.idUtilizador && l.estado !== 'SEM_CONTA' && l.estado !== 'PENDENTE'"
+                                    class="btn btn-info btn-sm" (click)="gerir(l)" title="Gerir utilizador"
+                                    [attr.aria-label]="'Gerir utilizador de ' + l.nome">
+                                    <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-xl-inline"> Gerir utilizador</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div *ngIf="filtradas.length > 0" class="paginacao">
+                <span class="small text-muted">A mostrar {{ primeiraLinha }}–{{ ultimaLinha }} de {{ filtradas.length }}</span>
+                <div *ngIf="totalPaginas > 1" class="seccao-acoes">
+                    <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina - 1)" [disabled]="pagina <= 1">Anterior</button>
+                    <span class="small">Página {{ pagina }} de {{ totalPaginas }}</span>
+                    <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">Seguinte</button>
+                </div>
+            </div>
+        </ng-container>
+    </div>
+</div>
+
+<app-reenviar-convite *ngIf="conviteReenvio" [convite]="conviteReenvio" (fechar)="conviteReenvio = null"
+    (concluido)="reenvioConcluido($event)"></app-reenviar-convite>

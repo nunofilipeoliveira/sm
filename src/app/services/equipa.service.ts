@@ -24,6 +24,7 @@ export class EquipaService {
   URLremoveStaffEquipa = environment.apiUrl + "/sm/equipa/removeStaffEquipa/"
   URLAddJogadorEquipa = environment.apiUrl + "/sm/equipa/addJogadorEquipa/"
   URLAddStaffEquipa = environment.apiUrl + "/sm/equipa/addStaffEquipa/"
+  URLGetAllJogadores = environment.apiUrl + "/sm/getAllJogadores/"
   URLGetAllStaff = environment.apiUrl + "/sm/getAllStaff/"
   URLGetAllStaffDisponivel = environment.apiUrl + "/sm/getAllStaffDisponivel/"
   URLAddStaff = environment.apiUrl + "/sm/addStaff/"
@@ -259,6 +260,15 @@ export class EquipaService {
     return this.http.put<any>(urltmp, this.body_json, { headers });
 }
 
+
+   // Jogadores ativos do tenant: [{ id_Jogador, nome_Jogador, escalao }]
+   getAllJogadores(): Observable<any> {
+  const headers = { 'Content-Type': 'application/json' };
+    const urltmp = this.URLGetAllJogadores + environment.tenant_id;
+    console.log('EquipaService | utl:', urltmp);
+    this.body_json = "{}";
+    return this.http.put<any>(urltmp, this.body_json, { headers });
+}
 
    getAllStaff(): Observable<any> {
   const headers = { 'Content-Type': 'application/json' };

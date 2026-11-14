@@ -26,7 +26,7 @@ export class PoppupEscalaoComponent implements OnInit {
   ngOnInit(): void {
 
     this.escaloes = this.data;
-    this.escalaoEscolhido = this.escaloes[0].id_escalao_epoca;
+    this.escalaoEscolhido = this.escaloes?.[0]?.id_escalao_epoca ?? 0;
 
   }
 

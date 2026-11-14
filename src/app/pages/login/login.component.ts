@@ -86,7 +86,8 @@ this.route.queryParams.subscribe(params => {
           if (data != null && data.token) { // Verifica se data e data.token existem
             this.spinner = false;
             this.erroLogin = false;
-            
+            delete (this.loginwsdata as any).password; // Nunca guardar a password no localStorage
+
 
             // Armazena o token no localStorage
             this.loginws.setAuthToken(data.token);
@@ -127,7 +128,12 @@ this.route.queryParams.subscribe(params => {
   }
 
 redirect(longids: loginData) {
-    if (longids.escalaoEpoca && longids.escalaoEpoca.length > 1) {
+    // O atleta só tem acesso à própria ficha, sem escolha de escalão
+    if ((longids.perfil ?? '').toUpperCase() === 'ATLETA') {
+      localStorage.removeItem('idequipa_escalao');
+      localStorage.removeItem('descritivo_escalao');
+      this.router.navigate(['/fichaJogador', longids.idJogador]);
+    } else if (longids.escalaoEpoca && longids.escalaoEpoca.length > 1) {
       localStorage.removeItem('idequipa_escalao');
       localStorage.removeItem('descritivo_escalao');
       const dialogRef = this.dialog.open(PoppupEscalaoComponent, {

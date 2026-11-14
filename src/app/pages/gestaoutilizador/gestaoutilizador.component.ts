@@ -7,6 +7,7 @@ import { LoginServiceService } from '../../services/login-service.service';
 import { EquipaService } from '../../services/equipa.service';
 import { UtilizadorData } from './UtilizadorData';
 import { UtilizadorParaAtivarData } from './UtilizadorParaAtivarData';
+import { FiltroJogadorPipe } from '../jogador-seleccao/filtroJogador.pipe';
 
 
 // Adicione esta interface se não existir em outro lugar
@@ -28,7 +29,7 @@ interface EscalaoDataApresentacao {
   templateUrl: './gestaoutilizador.component.html',
   styleUrls: ['./gestaoutilizador.component.css'],
   standalone: true,
-  imports: [FormsModule, CommonModule] // Adicionar CommonModule aqui
+  imports: [FormsModule, CommonModule, FiltroJogadorPipe] // Adicionar CommonModule aqui
 })
 export class GestaoutilizadorComponent implements OnInit {
 
@@ -62,6 +63,22 @@ export class GestaoutilizadorComponent implements OnInit {
   escaloesUtilizador: EscalaoData[] = [];
   escaloesApresentacao: EscalaoDataApresentacao[] = [];
   userJaExiste: boolean = false;
+
+  // "Novo utilizador" com perfil Atleta (conta ligada a um jogador, via convidarAtleta)
+  jogadores: JogadorSeleccao[] = [];
+  jogadoresCarregados: boolean = false;
+  filtroJogador: string = '';
+  idJogadorSel: number | null = null;
+  jogadorSel: any = null;
+  acessoJogador: any = null;
+  emailOpcao: string = '';
+  erroCriar: string = '';
+  aCriar: boolean = false;
+  idEscalaoFiltro: number = 0;                       // 0 = Todos
+  jogadoresBase: JogadorSeleccao[] = [];             // todos, ou os do escalão escolhido
+  private idsPorEquipa: { [idEquipa: number]: Set<number> } = {};
+  erroPesquisa: string = '';
+  erroAcao: string = '';
 
   constructor(
     private router: Router,
@@ -116,6 +133,14 @@ export class GestaoutilizadorComponent implements OnInit {
         }
       });
 
+      // Vindo da Administração > Atletas: abre já com o perfil Atleta e, se indicado, o jogador escolhido
+      const query = this.route.snapshot.queryParamMap;
+      if (query.get('perfil') === 'ATLETA') {
+        this.novoUtilizador.perfil = 'ATLETA';
+        this.onPerfilChange();
+        const idJogador = Number(query.get('idJogador'));
+        if (idJogador > 0) { this.selecionarJogador(idJogador); }
+      }
     }
 
 
@@ -199,7 +224,22 @@ export class GestaoutilizadorComponent implements OnInit {
 
   }
 
+  // Conta ligada a um jogador: o perfil e os escalões não se alteram (o backend recusa com 409)
+  get isContaAtleta(): boolean {
+    return (this.utilizador?.perfil ?? '').toUpperCase() === 'ATLETA';
+  }
+
+  // O ADMIN não se pode desativar nem tirar o próprio perfil ADMIN (o servidor também recusa com 409)
+  get isPropriaConta(): boolean {
+    return !!this.utilizador?.id && this.utilizador.id === this.loginws.getLoginData()?.id;
+  }
+
+  textoEstado(estado: string): string {
+    return estado === '1' ? 'Ativo' : estado === '2' ? 'Aguarda password' : 'Inativo';
+  }
+
   abrirEditarUtilizador(): void {
+    this.erroCriar = '';
     // Copia os dados do utilizador atual para o objeto do modal
     this.novoUtilizador = { ...this.utilizador };
     this.modalTitulo = 'Editar Utilizador';
@@ -216,11 +256,13 @@ export class GestaoutilizadorComponent implements OnInit {
   }
 
   salvarUtilizador(): void {
+    const anterior = { ...this.utilizador };
+    this.erroAcao = '';
 
     // Simulação de sucesso:
     this.utilizador = { ...this.novoUtilizador }; // Atualiza o utilizador exibido
 
-    this.loginws.updateUserWithEscaloes(this.utilizador.id, this.escaloesApresentacao.filter(e => e.check).map(e => e.id)).subscribe({
+    if (!this.isContaAtleta) this.loginws.updateUserWithEscaloes(this.utilizador.id, this.escaloesApresentacao.filter(e => e.check).map(e => e.id)).subscribe({
       next: (response) => {
         console.log('Utilizador atualizado com sucesso:', response);
         this.utilizador = { ...this.novoUtilizador }; // Atualiza o utilizador exibido
@@ -240,7 +282,9 @@ export class GestaoutilizadorComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao atualizar utilizador:', err);
-        // Tratar erro
+        // o modal pode já ter sido fechado pela gravação dos escalões: mostrar na página e repor os dados
+        this.utilizador = anterior;
+        this.erroAcao = err?.error?.message || 'Não foi possível gravar o utilizador.';
       }
     });
 
@@ -249,6 +293,7 @@ export class GestaoutilizadorComponent implements OnInit {
 
   desativarUtilizador(): void {
     if (confirm(`Tem certeza que deseja desativar o utilizador ${this.utilizador.nome}?`)) {
+      this.erroAcao = '';
       // Chamar serviço para desativar
       // Ex: this.loginws.desativarUser(this.utilizador.id).subscribe(...)
       this.loginws.disableUser(this.utilizador.id).subscribe({
@@ -258,7 +303,7 @@ export class GestaoutilizadorComponent implements OnInit {
         },
         error: (err) => {
           console.error('Erro ao desativar utilizador:', err);
-          // Tratar erro
+          this.erroAcao = err?.error?.message || `Não foi possível desativar o utilizador ${this.utilizador.nome}.`;
         }
       });
       console.log(`Utilizador ${this.utilizador.nome} desativado.`);
@@ -307,7 +352,141 @@ resetPWD(): void {
   return value.replace(/\s/g, '');
 }
 
+  // ===== Novo utilizador com perfil Atleta =====
+  get isNovoAtleta(): boolean {
+    return this.modoNovoUtilizador && this.novoUtilizador.perfil === 'ATLETA';
+  }
+
+  onPerfilChange(): void {
+    this.erroCriar = '';
+    if (this.isNovoAtleta) {
+      if (!this.jogadoresCarregados) {
+        this.jogadoresCarregados = true;
+        this.equipaService.getAllJogadores().subscribe({
+          next: (lista: JogadorSeleccao[]) => {
+            // nome NULL na BD partiria o filtro
+            this.jogadores = (lista ?? [])
+              .map(j => ({ ...j, nome_Jogador: j.nome_Jogador ?? '', escalao: j.escalao ?? '' }))
+              .sort((a, b) => a.nome_Jogador.localeCompare(b.nome_Jogador, 'pt'));
+            this.filtrarPorEscalao(this.idEscalaoFiltro); // o escalão pode ter sido escolhido antes
+          },
+          error: () => {
+            this.jogadoresCarregados = false;
+            this.erroCriar = 'Não foi possível carregar os jogadores.';
+          }
+        });
+      }
+    } else {
+      this.novoUtilizador.nome = '';
+      this.novoUtilizador.email = '';
+      this.idJogadorSel = null;
+      this.jogadorSel = null;
+      this.acessoJogador = null;
+      this.emailOpcao = '';
+    }
+  }
+
+  // Filtro por escalão da época ativa: cruza por id os jogadores da equipa (em cache) com a lista base
+  filtrarPorEscalao(id: number): void {
+    this.idEscalaoFiltro = Number(id) || 0;
+    this.erroPesquisa = '';
+    const ids = this.idsPorEquipa[this.idEscalaoFiltro];
+    if (!this.idEscalaoFiltro || ids) {
+      this.jogadoresBase = ids ? this.jogadores.filter(j => ids.has(j.id_Jogador)) : this.jogadores;
+      return;
+    }
+    const pedido = this.idEscalaoFiltro;
+    this.jogadoresBase = [];
+    this.equipaService.getEquipabyIDLight(String(pedido)).subscribe({
+      next: (equipa: any) => {
+        if (!equipa) {
+          if (this.idEscalaoFiltro === pedido) { this.erroPesquisa = 'Não foi possível carregar os jogadores do escalão.'; }
+          return;
+        }
+        // o left join devolve id 0 quando a equipa está vazia ou o jogador está inativo
+        this.idsPorEquipa[pedido] = new Set((equipa.jogadores ?? []).map((j: any) => j.id).filter((x: number) => x > 0));
+        if (this.idEscalaoFiltro === pedido) { this.filtrarPorEscalao(pedido); }
+      },
+      error: () => {
+        if (this.idEscalaoFiltro === pedido) { this.erroPesquisa = 'Não foi possível carregar os jogadores do escalão.'; }
+      }
+    });
+  }
+
+  selecionarJogador(id: number | null): void {
+    this.idJogadorSel = id;
+    this.jogadorSel = null;
+    this.acessoJogador = null;
+    this.emailOpcao = '';
+    this.erroCriar = '';
+    this.novoUtilizador.nome = '';
+    this.novoUtilizador.email = '';
+    if (!id) { return; }
+    this.loginws.getAcessoAtleta(id).subscribe({
+      next: (acesso) => {
+        this.acessoJogador = acesso;
+        if (!acesso) { this.erroCriar = 'Não foi possível verificar o acesso do jogador.'; }
+      },
+      error: () => { this.erroCriar = 'Não foi possível verificar o acesso do jogador.'; }
+    });
+    this.equipaService.loadJogadorbyId(id).subscribe({
+      next: (jogador) => {
+        this.jogadorSel = jogador;
+        this.novoUtilizador.nome = jogador?.nome ?? '';
+      },
+      error: () => { this.erroCriar = 'Não foi possível carregar o jogador.'; }
+    });
+  }
+
+  // Emails já conhecidos do jogador escolhido (igual ao cartão da ficha)
+  get emailsConvite(): { label: string; email: string }[] {
+    if (!this.jogadorSel) { return []; }
+    return [
+      { label: 'Jogador', email: this.jogadorSel.email },
+      { label: 'Pai', email: this.jogadorSel.pai_email },
+      { label: 'Mãe', email: this.jogadorSel.mae_email }
+    ].filter(op => !!op.email && op.email.trim() !== '');
+  }
+
+  private get emailFinal(): string {
+    return (this.emailOpcao === 'outro' ? this.novoUtilizador.email : this.emailOpcao) ?? '';
+  }
+
+  get podeCriarAtleta(): boolean {
+    return !this.aCriar && !!this.idJogadorSel && this.acessoJogador?.estado === 'SEM_CONTA'
+      && !!this.novoUtilizador.user && this.emailFinal.trim() !== '';
+  }
+
+  // Abre a gestão da conta já existente. Recarrega via /administracao porque o
+  // componente é o mesmo (gestao-utilizador/0 → /<id>) e só lê o id no ngOnInit.
+  gerirUtilizadorExistente(idUtilizador: number): void {
+    this.router.navigateByUrl('/administracao', { skipLocationChange: true }).then(() => {
+      this.router.navigate(['/gestao-utilizador', idUtilizador]);
+    });
+  }
+
+  criarAtleta(): void {
+    if (!this.podeCriarAtleta) { return; }
+    this.aCriar = true;
+    this.erroCriar = '';
+    this.loginws.convidarAtleta(this.idJogadorSel!, this.novoUtilizador.user.trim(), this.emailFinal.trim()).subscribe({
+      next: (codigo) => {
+        this.aCriar = false;
+        if (!codigo) {
+          this.erroCriar = 'Não foi possível criar o convite.';
+          return;
+        }
+        this.router.navigate(['/administracao']);
+      },
+      error: (err) => {
+        this.aCriar = false;
+        this.erroCriar = err?.error?.message || 'Não foi possível criar o convite.';
+      }
+    });
+  }
+
   criarUtilizador(): void {
+    if (this.isNovoAtleta) { this.criarAtleta(); return; }
     let utilizadorParaCriar: UtilizadorParaAtivarData = {
 
       nome: this.novoUtilizador.nome,

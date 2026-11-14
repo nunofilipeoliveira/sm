@@ -82,6 +82,7 @@ export class JogoComponent implements OnInit {
   meuClubeid: number = environment.clube_id
   nomeClube: string = "";
   mostrarRegisto: boolean = false;
+  isAtleta: boolean = false; // atleta: só leitura (o backend recusa as escritas)
   mostrarLicencasView: boolean = false;
   modoEdicaoLicencas: boolean = false;
   guardandoLicencas: boolean = false;
@@ -181,6 +182,7 @@ export class JogoComponent implements OnInit {
 
   ngOnInit() {
     this.loading = true;
+    this.isAtleta = this.loginservice.isAtleta();
     const routeParams = this.route.snapshot.paramMap;
     this.idJogo = Number(routeParams.get('id'));
     this.jogoService.getJogoById(this.idJogo).subscribe({
@@ -226,7 +228,7 @@ export class JogoComponent implements OnInit {
           // Try loading from localStorage or API
           const equipaId = localStorage.getItem("idequipa_escalao");
           console.log('Equipa ID from localStorage:', equipaId);
-          if (equipaId) {
+          if (equipaId && !this.isAtleta) {
             this.equipaService.getEquipabyIDLight(equipaId).subscribe({
               next: (equipaData: any) => {
                 console.log('Equipa data from API:', equipaData);
@@ -250,6 +252,10 @@ export class JogoComponent implements OnInit {
           this.carregarModoCronometro();
         }
 
+      },
+      error: (err) => {
+        // Atleta sem acesso a este jogo (403): volta à própria ficha
+        if (this.isAtleta) { this.voltar(true); }
       }});
 
     this.clubeService.getClube(this.meuClubeid).subscribe({
@@ -259,7 +265,18 @@ export class JogoComponent implements OnInit {
     });
   }
 
-  voltar(): void {
+  // substituir: tira o jogo recusado do histórico (evita ciclo no "Retroceder")
+  voltar(substituir: boolean = false): void {
+    if (this.isAtleta) { // o atleta só tem a própria ficha: ignora a origem
+      this.router.navigate(['/fichaJogador', this.loginservice.getLoginData().idJogador], { replaceUrl: substituir });
+      return;
+    }
+    // Lista branca: só se volta a uma ficha de jogador; outra origem (ou nenhuma) → lista de jogos
+    const origem = this.route.snapshot.queryParamMap.get('origem');
+    if (origem && /^\/fichaJogador\/\d+$/.test(origem)) {
+      this.router.navigateByUrl(origem);
+      return;
+    }
     this.router.navigate(['/listajogos']);
   }
 
@@ -344,6 +361,7 @@ export class JogoComponent implements OnInit {
   }
 
   registarInformacaoJogo() {
+    if (this.isAtleta) { return; }
     this.mostrarRegisto = true;
     this.garantirJogadorAtivo();
   }
@@ -678,6 +696,7 @@ export class JogoComponent implements OnInit {
 
   // Implementação do método editarJogo
   editarJogo(): void {
+    if (this.isAtleta) { return; }
     // Define mostrarRegisto como true para exibir a seção de registro
     this.mostrarRegisto = true;
     this.garantirJogadorAtivo();
