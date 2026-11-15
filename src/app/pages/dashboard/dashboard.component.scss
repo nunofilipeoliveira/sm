@@ -1,617 +1,348 @@
-/* Fundo branco */
-body {
-  background-color: #f8f9fa;
-}
+// Dashboard: pensado primeiro para o telemóvel (320–430px).
+// Só usa as variáveis --sm-* do tema (cores do clube e neutros), nunca cores fixas.
+// O marcador de resultados é o único bloco na cor do clube; o resto fica neutro.
 
-.container{
-  margin-top: 50px;
-}
+:host { display: block; }
 
-/* Estilo dos cards de informação */
-.info-card, .faltas-card {
-  background-color: white;
-  padding: 30px;
-  border-radius: 15px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-}
-
-.info-card .info-title, .faltas-card .info-title {
-  font-size: 24px;
-  font-weight: 600;
-  border-bottom: 2px solid #6fb5f3;
-  padding-bottom: 10px;
-}
-
-/* Modern Card Styles */
-.modern-card {
-  border: none;
-  border-radius: 16px;
-  overflow: hidden;
-  background: white;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-}
-
-.card-header-modern {
-  background: #f8f9fa;
-  padding: 20px;
-  border: none;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.icon-circle {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: #6c757d;
+.dash {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
-.btn-toggle-modern {
-  background: #6c757d;
-  border: 1px solid #6c757d;
-  color: white;
-  border-radius: 8px;
-  padding: 8px 12px;
-  transition: all 0.3s ease;
-}
+dl, dd { margin: 0; }
+dt { font-weight: 500; }
 
-.btn-toggle-modern:hover {
-  background: #5a6268;
-  border-color: #5a6268;
-  transform: scale(1.05);
-}
-
-.card-body-modern {
-  background: white;
-  padding: 24px;
-}
-
-.metric-card-modern {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-  padding: 20px;
-  height: 100%;
-  transition: all 0.3s ease;
-  border: 1px solid #e9ecef;
-}
-
-.metric-card-modern:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-}
-
-.metric-icon-modern {
-  font-size: 2.5rem;
-  color: #6c757d;
-  margin-bottom: 1rem;
-  opacity: 0.8;
-}
-
-.metric-content-modern h4 {
-  font-size: 2rem;
-  font-weight: 600;
-  color: #495057;
-  margin-bottom: 0.5rem;
-}
-
-.metric-label-modern {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #6c757d;
-  margin-bottom: 0.25rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.metric-description-modern {
-  font-size: 0.85rem;
-  color: #868e96;
-  font-weight: 400;
-}
-
-.btn-group-toggle .btn {
-  border-radius: 25px;
-  padding: 0.75rem 1.5rem;
-  font-weight: 500;
-  border: 2px solid #3498db;
-  background: white;
-  color: #3498db;
-  transition: all 0.3s ease;
-  margin: 0 0.25rem;
-}
-
-.btn-group-toggle .btn:hover {
-  background: #3498db;
-  color: white;
-  transform: translateY(-2px);
-}
-
-.btn-group-toggle .btn.active {
-  background: #3498db;
-  color: white;
-  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
-}
-
-.section-title-modern {
+// --- Cabeçalho da página ------------------------------------------------------
+.dash-head__title {
+  margin: 0;
   font-size: 1.5rem;
-  font-weight: 600;
-  color: #495057;
-  margin-bottom: 1.5rem;
-  border-bottom: 2px solid #6fb5f3;
-  padding-bottom: 0.5rem;
-}
-
-.results-chart-modern {
-  position: relative;
-}
-
-.results-header-modern {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #495057;
-}
-
-.results-header-modern i {
-  color: #f39c12;
-  font-size: 1.2rem;
-}
-
-.results-stats-modern {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-}
-
-.result-item-modern {
-  text-align: center;
-  flex: 1;
-  padding: 0.5rem;
-  border-radius: 10px;
-  margin: 0 0.25rem;
-  transition: all 0.3s ease;
-}
-
-.result-item-modern:hover {
-  transform: translateY(-2px);
-}
-
-.result-item-modern.wins-modern {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
-  color: white;
-}
-
-.result-item-modern.draws-modern {
-  background: linear-gradient(135deg, #f39c12, #e67e22);
-  color: white;
-}
-
-.result-item-modern.losses-modern {
-  background: linear-gradient(135deg, #e74c3c, #c0392b);
-  color: white;
-}
-
-.result-number-modern {
-  font-size: 2rem;
   font-weight: 700;
-  line-height: 1;
-  margin-bottom: 0.25rem;
+  line-height: 1.2;
+  color: var(--sm-ink);
 }
 
-.result-label-modern {
-  font-size: 0.85rem;
-  font-weight: 500;
-  opacity: 0.9;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.dash-head__team {
+  margin: 4px 0 0;
+  font-size: .9375rem;
+  color: var(--sm-ink-2);
 }
 
-.competition-card-modern {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-  padding: 2rem;
-  margin-top: 2rem;
+// --- Filtro de equipa (controlo segmentado) -------------------------------
+.dash-filter {
+  display: flex;
+  max-width: 420px;
+  padding: 3px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
 }
 
-.competition-title-modern {
-  font-size: 1.3rem;
+.dash-filter__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--sm-r-ctrl) - 2px);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font-size: .875rem;
   font-weight: 600;
-  color: #495057;
-  margin-bottom: 1.5rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover { color: var(--sm-ink); }
+
+  &.is-active {
+    background: var(--sm-primary);
+    color: var(--sm-primary-contrast);
+  }
 }
 
-.competition-grid-modern {
+// --- Grelha -------------------------------------------------------------------
+.dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
-.competition-item-modern {
-  background: #f8f9fa;
-  border-radius: 12px;
-  padding: 1.5rem;
-  border-left: 4px solid #3498db;
-  transition: all 0.3s ease;
+@media (min-width: 768px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+  .dash-comp { grid-column: 1 / -1; }
 }
 
-.competition-item-modern:hover {
-  background: #e9ecef;
-  transform: translateX(5px);
+// --- Marcador de resultados -----------------------------------------------------
+.dash-score {
+  padding: 20px 16px;
+  border-radius: var(--sm-r-card);
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+
+  @media (min-width: 576px) { padding: 24px; }
 }
 
-.competition-name-modern {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #495057;
-  margin-bottom: 0.5rem;
-}
-
-.competition-stats-modern {
+.dash-score__head {
   display: flex;
-  gap: 1rem;
-  font-size: 0.9rem;
-  color: #6c757d;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 16px;
 }
 
-.stat-modern {
-  background: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  border: 1px solid #dee2e6;
-}
-
-/* Loading spinner */
-.spinner-border {
-  width: 2rem;
-  height: 2rem;
-}
-
-.results-chart {
-  position: relative;
-}
-
-.results-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #2c3e50;
-}
-
-.results-header i {
-  color: #f39c12;
-  font-size: 1.2rem;
-}
-
-.results-stats {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-}
-
-.result-item {
-  text-align: center;
-  flex: 1;
-  padding: 0.5rem;
-  border-radius: 10px;
-  margin: 0 0.25rem;
-  transition: all 0.3s ease;
-}
-
-.result-item:hover {
-  transform: translateY(-2px);
-}
-
-.result-item.wins {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
-  color: white;
-}
-
-.result-item.draws {
-  background: linear-gradient(135deg, #f39c12, #e67e22);
-  color: white;
-}
-
-.result-item.losses {
-  background: linear-gradient(135deg, #e74c3c, #c0392b);
-  color: white;
-}
-
-.result-number {
-  font-size: 2rem;
+.dash-score__title {
+  margin: 0;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1;
-  margin-bottom: 0.25rem;
+  color: inherit;
 }
 
-.result-label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  opacity: 0.9;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.dash-score__games {
+  font-size: .875rem;
+  opacity: .85;
 }
 
-/* Loading spinner */
-.spinner-border {
-  width: 2rem;
-  height: 2rem;
+.dash-score__loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
 }
 
-/* Mobile-First Responsive Design */
-@media (max-width: 768px) {
-  .container {
-    margin-top: 20px;
+.dash-score__empty {
+  margin: 12px 0 0;
+  font-size: .875rem;
+  opacity: .85;
+}
+
+// Vitórias / empates / derrotas, como no placard
+.dash-wdl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dash-wdl__item {
+  display: flex;
+  flex-direction: column-reverse; // número em cima, etiqueta por baixo
+  justify-content: flex-end;
+
+  dt {
+    font-size: .8125rem;
+    opacity: .85;
+  }
+
+  dd {
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Barra proporcional: os três tons saem da cor de contraste do clube
+.dash-form {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  margin-top: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: .14;
+  }
+}
+
+.dash-form__seg {
+  position: relative;
+  flex: 0 1 0;
+  min-width: 0;
+  background: currentColor;
+
+  &--v { opacity: 1; }
+  &--e { opacity: .55; }
+  &--d { opacity: .3; }
+}
+
+// Golos: separados do placard por uma linha fina
+.dash-goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  position: relative;
+  margin-top: 20px;
+  padding-top: 16px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: currentColor;
+    opacity: .3;
+  }
+}
+
+.dash-goals__item {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end; // números alinhados em cima, mesmo com etiquetas de 1 ou 2 linhas
+  align-items: flex-start;
+  gap: 2px;
+
+  dt {
+    font-size: .8125rem;
+    line-height: 1.25;
+    opacity: .85;
+  }
+
+  dd {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // A diferença de golos é o único ponto na cor de destaque do clube
+  &--diff dd {
     padding: 0 10px;
-  }
-
-  .card-header-modern {
-    padding: 15px;
-  }
-
-  .icon-circle {
-    width: 40px;
-    height: 40px;
-    font-size: 0.9rem;
-  }
-
-  .icon-circle i {
-    font-size: 1.2rem;
-  }
-
-  .card-header-modern h5 {
-    font-size: 1.1rem;
-  }
-
-  .card-header-modern small {
-    font-size: 0.75rem;
-  }
-
-  .card-body-modern {
-    padding: 15px;
-  }
-
-  .section-title-modern {
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.4rem;
-  }
-
-  /* Team Filter - Mais compacto */
-  .btn-group-toggle .btn {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.8rem;
-    margin: 0.125rem;
-    border-radius: 20px;
-  }
-
-  /* Metric Cards - Mais compactos */
-  .metric-card-modern {
-    padding: 15px;
-    margin-bottom: 12px;
-  }
-
-  .metric-icon-modern {
-    font-size: 1.8rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .metric-content-modern h4 {
-    font-size: 1.5rem;
-    margin-bottom: 0.25rem;
-  }
-
-  .metric-label-modern {
-    font-size: 0.85rem;
-    margin-bottom: 0.125rem;
-    letter-spacing: 0.3px;
-  }
-
-  .metric-description-modern {
-    font-size: 0.75rem;
-  }
-
-  /* Results Section */
-  .results-header-modern {
-    font-size: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .results-header-modern i {
-    font-size: 1rem;
-  }
-
-  .results-stats-modern {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .result-item-modern {
-    margin: 0.125rem 0;
-    padding: 0.5rem;
-  }
-
-  .result-number-modern {
-    font-size: 1.5rem;
-  }
-
-  .result-label-modern {
-    font-size: 0.75rem;
-  }
-
-  /* Competition Grid - Garantir 1 coluna em mobile */
-  .competition-grid-modern {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-
-  .competition-card-modern {
-    padding: 1.25rem;
-    margin-top: 1rem;
-  }
-
-  .competition-title-modern {
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-  }
-
-  .competition-item-modern {
-    padding: 1rem;
-  }
-
-  .competition-name-modern {
-    font-size: 1rem;
-  }
-
-  .competition-stats-modern {
-    flex-direction: column;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-  }
-
-  .stat-modern {
-    font-size: 0.8rem;
-    padding: 0.2rem 0.6rem;
-  }
-
-  /* Spinners */
-  .spinner-border {
-    width: 1.5rem;
-    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--sm-accent);
+    color: var(--sm-accent-contrast);
   }
 }
 
-@media (max-width: 576px) {
-  .container {
-    margin-top: 10px;
-    padding: 0 5px;
+// --- Painéis neutros (treinos, competições) -----------------------------------------
+.dash-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+
+  @media (min-width: 576px) { padding: 20px 24px; }
+
+  .spinner-border { color: var(--sm-primary); }
+}
+
+.dash-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--sm-ink);
+}
+
+.dash-panel__count {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--sm-primary-soft);
+  color: var(--sm-primary);
+  font-size: .8125rem;
+  line-height: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-panel__empty {
+  margin: 0;
+  color: var(--sm-ink-2);
+  font-size: .9375rem;
+}
+
+// Treinos: três números lado a lado, separados por linhas finas
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dash-stats__item {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 8px;
+  border-left: 1px solid var(--sm-line);
+
+  &:first-child { padding-left: 0; border-left: 0; }
+  &:last-child { padding-right: 0; }
+
+  dt {
+    font-size: .8125rem;
+    line-height: 1.3;
+    color: var(--sm-ink-2);
   }
 
-  .card-header-modern {
-    padding: 12px;
+  dd {
+    min-height: 2.25rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    color: var(--sm-ink);
+    font-variant-numeric: tabular-nums;
+
+    small { font-size: .6em; font-weight: 600; margin-left: 1px; }
+  }
+}
+
+// Competições: tabela compacta, números alinhados à direita
+.dash-comp__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9375rem;
+
+  th, td {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--sm-line);
+    vertical-align: baseline;
   }
 
-  .icon-circle {
-    width: 36px;
-    height: 36px;
+  tbody tr:last-child > * { border-bottom: 0; }
+
+  thead th {
+    padding-top: 0;
+    padding-bottom: 8px;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--sm-ink-2);
+    text-align: left;
   }
 
-  .icon-circle i {
-    font-size: 1rem;
+  tbody th {
+    padding-right: 8px;
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
 
-  .card-header-modern h5 {
-    font-size: 1rem;
+  .num {
+    width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
-  .card-header-modern small {
-    font-size: 0.7rem;
-  }
+  abbr { text-decoration: none; cursor: help; }
+}
 
-  .card-body-modern {
-    padding: 12px;
-  }
-
-  .section-title-modern {
-    font-size: 1rem;
-    margin-bottom: 0.75rem;
-  }
-
-  /* Metric Cards - Ultra compacto */
-  .metric-card-modern {
-    padding: 12px;
-    margin-bottom: 10px;
-  }
-
-  .metric-icon-modern {
-    font-size: 1.5rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .metric-content-modern h4 {
-    font-size: 1.3rem;
-    margin-bottom: 0.2rem;
-  }
-
-  .metric-label-modern {
-    font-size: 0.8rem;
-    margin-bottom: 0.1rem;
-  }
-
-  .metric-description-modern {
-    font-size: 0.7rem;
-  }
-
-  /* Team Filter */
-  .btn-group-toggle .btn {
-    padding: 0.35rem 0.7rem;
-    font-size: 0.75rem;
-    margin: 0.1rem;
-  }
-
-  /* Results */
-  .results-header-modern {
-    font-size: 0.9rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .result-item-modern {
-    padding: 0.4rem;
-    margin: 0.1rem 0;
-  }
-
-  .result-number-modern {
-    font-size: 1.3rem;
-  }
-
-  .result-label-modern {
-    font-size: 0.7rem;
-  }
-
-  /* Competition */
-  .competition-card-modern {
-    padding: 1rem;
-    margin-top: 0.75rem;
-  }
-
-  .competition-title-modern {
-    font-size: 1rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .competition-item-modern {
-    padding: 0.875rem;
-  }
-
-  .competition-name-modern {
-    font-size: 0.95rem;
-  }
-
-  .competition-stats-modern {
-    font-size: 0.8rem;
-    gap: 0.4rem;
-  }
-
-  .stat-modern {
-    font-size: 0.75rem;
-    padding: 0.15rem 0.5rem;
-  }
-
-  /* Spinner */
-  .spinner-border {
-    width: 1.2rem;
-    height: 1.2rem;
-  }
+@media (min-width: 576px) {
+  .dash-comp__table .num { width: 5rem; }
 }

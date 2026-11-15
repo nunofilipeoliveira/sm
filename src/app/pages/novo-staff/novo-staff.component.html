@@ -8,6 +8,7 @@
   </div>
     <div class="col-lg-8">
       <h3 class="text-center">Adicionar Novo Staff</h3>
+      <ngb-alert type="danger" *ngIf="sbmError" [dismissible]="false">{{mensagemErro}}</ngb-alert>
   
     
     <div class="container-fluid">
@@ -24,13 +25,13 @@
             <div class="col-md-7">
               <div class="l-1 ml-auto mr-auto">
                 <label>Nome Curto</label>
-                <input type="text" class="form-control" name="nome" [(ngModel)]="staff.nome">
+                <input type="text" class="form-control" name="nome" maxlength="100" [(ngModel)]="staff.nome">
               </div>
             </div>
             <div class="l-1 ml-auto mr-auto">
               <div class="form-group">
                 <label>Nome completo</label>
-                <input type="text" class="form-control" name="nome_completo" [(ngModel)]="staff.nome_completo">
+                <input type="text" class="form-control" name="nome_completo" maxlength="100" [(ngModel)]="staff.nome_completo">
               </div>
             </div>
             <div class="col-md-3">
@@ -40,8 +41,8 @@
                   <div class="input-group date-input-group">
                     <input type="text" class="form-control" name="data_nascimento_display" [(ngModel)]="dataNascimentoDisplay" placeholder="Selecionar data" readonly (click)="toggleDatepicker()">
                     <div class="input-group-append">
-                      <button type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
-                        <i class="nc-icon nc-calendar-60"></i>
+                      <button aria-label="Escolher data" type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
+                        <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
@@ -62,7 +63,7 @@
         <div class="col-md-7">
               <div class="form-group">
                 <label>Telemovel</label>
-                <input type="text" class="form-control" name="telemovel" [(ngModel)]="staff.telemovel">
+                <input type="text" class="form-control" name="telemovel" maxlength="100" [(ngModel)]="staff.telemovel">
               </div>
             </div>
           <div #collapse="ngbCollapse" [(ngbCollapse)]="isCollapsed">
@@ -70,7 +71,7 @@
               <div class="pl-1 ml-auto mr-auto">
                 <div class="form-group">
                   <label>Email</label>
-                  <input type="text" class="form-control" placeholder="" name="email" [(ngModel)]="staff.email">
+                  <input type="text" class="form-control" placeholder="" name="email" maxlength="100" [(ngModel)]="staff.email">
                 </div>
               </div>
             </div>
@@ -81,7 +82,7 @@
               <div class="col-md-12">
                 <div class="form-group">
                   <label>Morada</label>
-                  <input type="text" class="form-control" placeholder="" name="morada" [(ngModel)]="staff.morada">
+                  <input type="text" class="form-control" placeholder="" name="morada" maxlength="100" [(ngModel)]="staff.morada">
                 </div>
               </div>
 
@@ -89,7 +90,7 @@
               <div class="col-md-4 pl-1">
                 <div class="form-group">
                   <label>Código Postal</label>
-                  <input type="text" class="form-control" name="codigo_postal" [(ngModel)]="staff.codigo_postal">
+                  <input type="text" class="form-control" name="codigo_postal" maxlength="100" [(ngModel)]="staff.codigo_postal">
                 </div>
               </div>
             </div>
@@ -98,7 +99,7 @@
               <div class="col-md-12">
                 <div class="form-group">
                   <label>Licença</label>
-                  <input type="text" class="form-control" name="licenca" [(ngModel)]="staff.licenca">
+                  <input type="text" class="form-control" name="licenca" inputmode="numeric" maxlength="20" [(ngModel)]="staff.licenca">
                 </div>
               </div>
             </div>
@@ -108,8 +109,8 @@
 
           <!-- Adicionar outras linhas de formulário aqui conforme necessário -->
           
-          <button type="button" class="btn btn-warning text-white mt-4" (click)="cancelar()">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-block mt-4" (click)="gravarFichaStaff()">Gravar Dados</button>
+          <button type="button" class="btn btn-secondary mt-4" (click)="cancelar()">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-block mt-4" [disabled]="spinner" (click)="gravarFichaStaff()">Gravar Dados</button>
           
         </form>
       </div>

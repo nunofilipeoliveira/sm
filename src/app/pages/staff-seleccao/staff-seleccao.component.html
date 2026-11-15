@@ -7,7 +7,9 @@
     </div>
 
     <div class="table-responsive col-lg-8">
-      <table class="table project-list-table table-nowrap align-middle">
+      <div class="alert alert-danger" role="alert" *ngIf="erro">{{ erro }}</div>
+      <!-- Em erro só a tabela sai: o Cancelar continua visível -->
+      <table class="table project-list-table table-nowrap align-middle" *ngIf="!erro">
         <thead>
           <tr>
             <th>Filtro</th>
@@ -39,15 +41,15 @@
               </select>
             </td>
             <td class="td-total">
-              <button type="button" class="btn btn-info text-white"
+              <button type="button" class="btn btn-info"
                 (click)="seleciona(staff.id_Jogador, staff.escalao)">Seleccionar</button>
             </td>
           </tr>
         </tbody>
       </table>
       
-      <button type="button" class="btn btn-warning text-white" (click)="cancelarSelecao()">Cancelar</button>
-      <button type="button" class="btn btn-info text-white" (click)="novoStaff()">Addicionar Novo Staff</button>
+      <button type="button" class="btn btn-secondary" (click)="cancelarSelecao()">Cancelar</button>
+      <button type="button" class="btn btn-info" (click)="novoStaff()">Addicionar Novo Staff</button>
     </div>
   </div>
 </div>

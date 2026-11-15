@@ -20,7 +20,7 @@ import { CommonModule } from '@angular/common';
           role="group"
           [attr.aria-label]="'Classificação: ' + displayValue + ' de 5'">
       <i *ngFor="let star of stars"
-         class="fas fa-star"
+         class="fa-solid fa-star"
          [class.text-warning]="star <= displayValue"
          [class.text-muted]="star > displayValue"
          (click)="onStarClick(star)"></i>
@@ -28,11 +28,11 @@ import { CommonModule } from '@angular/common';
   `,
   styles: [`
     .star-rating { display: inline-flex; align-items: center; gap: 2px; line-height: 1; white-space: nowrap; }
-    .star-rating .fas { font-size: 1.1rem; transition: color .15s ease-in-out, transform .1s ease-in-out; }
-    .star-rating-sm .fas { font-size: 0.9rem; }
-    .star-rating-lg .fas { font-size: 1.5rem; }
-    .star-rating-interactive .fas { cursor: pointer; }
-    .star-rating-interactive .fas:hover { transform: scale(1.2); }
+    .star-rating .fa-solid { font-size: 1.1rem; transition: color .15s ease-in-out, transform .1s ease-in-out; }
+    .star-rating-sm .fa-solid { font-size: 0.9rem; }
+    .star-rating-lg .fa-solid { font-size: 1.5rem; }
+    .star-rating-interactive .fa-solid { cursor: pointer; }
+    .star-rating-interactive .fa-solid:hover { transform: scale(1.2); }
   `]
 })
 export class StarRatingComponent {

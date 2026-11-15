@@ -35,7 +35,7 @@
                   
                     <td class="td-total">
                       <button (click)="verDetalhesClube(clube)" class="btn btn-info btn-sm">
-                        <i class="nc-icon nc-zoom-split"></i> <span class="d-none d-md-inline"> Ver Detalhes</span>
+                        <span class="d-none d-md-inline"> Ver Detalhes</span>
                       </button>
                       <!-- Adicione outros botões de ação aqui, se necessário -->
                     </td>
@@ -62,7 +62,7 @@
 <ng-template #NgbModalContent let-clube="clube" let-activeModal="activeModal">
   <div class="modal-header">
     <h4 class="modal-title" id="modal-basic-title">
-      <i class="nc-icon nc-bank me-2"></i> Detalhes do Clube: {{ clube.nome }}
+      Detalhes do Clube: {{ clube.nome }}
     </h4>
     <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.close()"></button>
   </div>
@@ -104,11 +104,11 @@
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-outline-secondary" (click)="activeModal.close()">
-      <i class="nc-icon nc-simple-remove me-1"></i> Fechar
+      Fechar
     </button>
     <!-- Opcional: Botão para editar -->
     <!-- <button type="button" class="btn btn-primary" (click)="activeModal.close(); editarClube(clube.id)">
-      <i class="nc-icon nc-check-2 me-1"></i> Editar
+      Editar
     </button> -->
   </div>
 </ng-template>

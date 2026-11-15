@@ -4,11 +4,11 @@
             <h5>Utilizadores</h5>
             <div class="seccao-acoes">
                 <button class="btn btn-primary btn-sm" (click)="novoUtilizador()">
-                    <i class="nc-icon nc-simple-add"></i> Novo utilizador
+                    Novo utilizador
                 </button>
                 <button class="btn btn-outline-secondary btn-sm" (click)="exportarCsv()" [disabled]="loading || filtradas.length === 0"
                     title="O ficheiro contém dados pessoais">
-                    <i class="nc-icon nc-cloud-download-93"></i> Exportar CSV
+                    Exportar CSV
                 </button>
             </div>
         </div>
@@ -69,15 +69,15 @@
                                 [checked]="paginaToda" [disabled]="paginaSelecionavel.length === 0" (change)="alternarPagina()">
                         </th>
                         <th scope="col" class="th-ordenar" (click)="ordenar('nome')" [attr.aria-sort]="ordem === 'nome' ? 'ascending' : null">
-                            Nome <span *ngIf="ordem === 'nome'" aria-hidden="true">▲</span>
+                            Nome <i *ngIf="ordem === 'nome'" class="fa-solid fa-sort-up" aria-hidden="true"></i>
                         </th>
                         <th scope="col" class="d-none d-md-table-cell">Email</th>
                         <th scope="col" class="d-none d-sm-table-cell">Perfil</th>
                         <th scope="col" class="th-ordenar d-none d-sm-table-cell" (click)="ordenar('estado')">
-                            Estado <span *ngIf="ordem === 'estado'" aria-hidden="true">▲</span>
+                            Estado <i *ngIf="ordem === 'estado'" class="fa-solid fa-sort-up" aria-hidden="true"></i>
                         </th>
                         <th scope="col" class="th-ordenar d-none d-lg-table-cell" (click)="ordenar('ultimoAcesso')">
-                            Último acesso <span *ngIf="ordem === 'ultimoAcesso'" aria-hidden="true">▼</span>
+                            Último acesso <i *ngIf="ordem === 'ultimoAcesso'" class="fa-solid fa-sort-down" aria-hidden="true"></i>
                         </th>
                         <th scope="col" class="text-end">Ações</th>
                     </tr>
@@ -107,24 +107,24 @@
                                 <span *ngIf="copiado === l.chave" class="feito" role="status">Link copiado</span>
                                 <button *ngIf="l.id !== null" class="btn btn-info btn-sm" (click)="gerir(l)" title="Gerir"
                                     [attr.aria-label]="'Gerir ' + l.user">
-                                    <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-xl-inline"> Gerir</span>
+                                    <span class="d-none d-xl-inline"> Gerir</span>
                                 </button>
                                 <button *ngIf="l.perfil === 'ATLETA' && l.idJogador" class="btn btn-outline-info btn-sm"
                                     (click)="ficha(l)" title="Ficha do jogador" [attr.aria-label]="'Ficha do jogador de ' + l.user">
-                                    <i class="nc-icon nc-single-02"></i><span class="d-none d-xl-inline"> Ficha</span>
+                                    <span class="d-none d-xl-inline"> Ficha</span>
                                 </button>
                                 <ng-container *ngIf="l.code">
                                     <button class="btn btn-outline-secondary btn-sm" (click)="copiarLink(l)" title="Copiar link"
                                         [attr.aria-label]="'Copiar link de ativação de ' + l.user">
-                                        <i class="nc-icon nc-single-copy-04"></i><span class="d-none d-xl-inline"> Copiar link</span>
+                                        <span class="d-none d-xl-inline"> Copiar link</span>
                                     </button>
                                     <button class="btn btn-outline-secondary btn-sm" (click)="abrirReenvio(l)" title="Reenviar email"
                                         [attr.aria-label]="'Reenviar email de ativação a ' + l.user">
-                                        <i class="nc-icon nc-send"></i><span class="d-none d-xl-inline"> Reenviar email</span>
+                                        <span class="d-none d-xl-inline"> Reenviar email</span>
                                     </button>
                                     <button class="btn btn-outline-danger btn-sm" (click)="cancelarConvite(l)" title="Cancelar convite"
                                         [attr.aria-label]="'Cancelar convite de ' + l.user">
-                                        <i class="nc-icon nc-simple-remove"></i><span class="d-none d-xl-inline"> Cancelar convite</span>
+                                        <span class="d-none d-xl-inline"> Cancelar convite</span>
                                     </button>
                                 </ng-container>
                             </div>

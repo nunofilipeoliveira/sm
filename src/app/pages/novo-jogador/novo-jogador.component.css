@@ -46,8 +46,8 @@ body {
   text-align: center;
   font-size: 24px;
   font-weight: bold;
-  background-color: #b52732;
-  color: white;
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-contrast);
   border: none;
 }
 

@@ -7,6 +7,11 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { LoginServiceService } from '../../services/login-service.service';
 import { FicheirosService } from '../../services/ficheiros.service';
+import { limpaNumero, mensagemErroGravar } from '../administracao/convite-link';
+
+// staff.licença é decimal(10,0) na BD
+const MAX_LICENCA = 9999999999;
+const ERRO_CRIAR = 'Erro ao criar staff. Por favor, tente novamente.';
 
 
 @Component({
@@ -33,6 +38,7 @@ export class NovoStaffComponent implements OnInit {
   public isUploadFoto_avatar=false;
   public origem: string = "";
   public idEquipa: number = 0;
+  public mensagemErro: string = '';
 
    // Propriedade para a data de nascimento formatada (AAAA-MM-DD)
   public dataNascimentoDisplay: string = '';
@@ -98,6 +104,19 @@ export class NovoStaffComponent implements OnInit {
   }
 
   gravarFichaStaff() {
+    // já a gravar: um segundo clique não cria outro staff
+    if (this.spinner) { return; }
+    this.sbmError = false;
+    this.mensagemErro = '';
+
+    // Licença: só dígitos (sem espaços), até 10; vazio continua permitido
+    const licenca = limpaNumero(this.staff.licenca, MAX_LICENCA);
+    if (licenca === null) {
+      this.sbmError = true;
+      this.mensagemErro = 'A licença só pode ter algarismos (até 10).';
+      return;
+    }
+    this.staff.licenca = licenca;
 
     this.spinner = true;
 
@@ -126,7 +145,7 @@ export class NovoStaffComponent implements OnInit {
             this.spinner = false;
             if (data == false || data === 0) {
               this.sbmError = true;
-              alert('Erro ao criar staff. Por favor, tente novamente.');
+              this.mensagemErro = ERRO_CRIAR;
             }
               if (data == true || data > 0) {
               this.sbmSuccess = true;
@@ -146,14 +165,14 @@ export class NovoStaffComponent implements OnInit {
           } else {
             this.spinner = false;
             this.sbmError = true;
-            alert('Erro ao criar staff. Por favor, tente novamente.');
+            this.mensagemErro = ERRO_CRIAR;
           }
         },
         error: error => {
           console.log("NovoStaffComponent | Serviço addStaff Erro!!", error);
           this.sbmError = true;
           this.spinner = false;
-          alert('Erro ao criar staff. Por favor, tente novamente.');
+          this.mensagemErro = mensagemErroGravar(error, ERRO_CRIAR);
         }
       });
 

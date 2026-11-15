@@ -70,25 +70,25 @@
 
             <div class="jogo-actions-mobile">
               <div ngbDropdown class="d-inline-block" (click)="$event.stopPropagation()">
-                <button class="btn-action-mobile" ngbDropdownToggle>
-                  <i class="nc-icon nc-settings-gear-65"></i>
+                <button aria-label="Ações do jogo" class="btn-action-mobile" ngbDropdownToggle>
+                  <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
                 </button>
 
                 <div ngbDropdownMenu class="dropdown-menu-modern">
                   <button *ngIf="jogo.estado === 'REGISTADO'" ngbDropdownItem (click)="verConvocatoria(jogo.id)">
-                    <i class="nc-icon nc-bullet-list-67 me-2"></i>Convocatória
+                    Convocatória
                   </button>
 
                   <button *ngIf="jogo.estado !== 'REGISTADO'" ngbDropdownItem (click)="verJogo(jogo.id)">
-                    <i class="nc-icon nc-zoom-split me-2"></i>Ver Jogo
+                    Ver Jogo
                   </button>
 
                   <button ngbDropdownItem (click)="editarJogo(jogo, content)">
-                    <i class="nc-icon nc-ruler-pencil me-2"></i>Editar
+                    Editar
                   </button>
 
                   <button ngbDropdownItem (click)="apagarJogo(jogo)">
-                    <i class="nc-icon nc-simple-remove me-2 text-danger"></i>Apagar
+                    Apagar
                   </button>
                 </div>
               </div>
@@ -100,9 +100,6 @@
 
     <!-- Empty State -->
     <div *ngIf="jogos.length === 0" class="empty-state-modern">
-      <div class="empty-icon">
-        <i class="nc-icon nc-trophy"></i>
-      </div>
       <h5>Nenhum jogo encontrado</h5>
       <p class="text-muted">Clique em "Adicionar Novo Jogo" para começar a adicionar jogos.</p>
     </div>
@@ -110,7 +107,7 @@
     <!-- Add Game Button -->
     <div class="text-center mt-4">
       <button class="btn-add-modern" (click)="adicionarJjogo(content)">
-        <i class="nc-icon nc-simple-add me-2"></i>Adicionar Novo Jogo
+        Adicionar Novo Jogo
       </button>
     </div>
   </div>
@@ -119,10 +116,10 @@
 <ng-template #content let-modal>
   <div class="modal-header bg-light border-bottom">
     <h4 *ngIf="!isModoEditar" class="modal-title mb-0" id="modal-basic-title">
-      <i class="nc-icon nc-trophy text-primary me-2"></i>Adicionar Novo Jogo
+      Adicionar Novo Jogo
     </h4>
     <h4 *ngIf="isModoEditar" class="modal-title mb-0" id="modal-basic-title">
-      <i class="nc-icon nc-trophy text-primary me-2"></i>Editar Jogo
+      Editar Jogo
     </h4>
   </div>
 
@@ -130,7 +127,7 @@
   <div class="modal-body p-4">
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-success text-white">
-        <h6 class="mb-0"><i class="nc-icon nc-single-02 me-2"></i>Equipa Clube</h6>
+        <h6 class="mb-0">Equipa Clube</h6>
       </div>
       <div class="card-body">
         <form>
@@ -150,7 +147,7 @@
   <div class="modal-body p-4">
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-success text-white">
-        <h6 class="mb-0"><i class="nc-icon nc-single-02 me-2"></i>Adversário e Competição</h6>
+        <h6 class="mb-0">Adversário e Competição</h6>
       </div>
       <div class="card-body">
         <form>
@@ -169,8 +166,8 @@
                        onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'"
                        class="clube-selecionado-logo" />
                   <span class="clube-selecionado-nome">{{ novoJogo.equipa_adv_nome }}</span>
-                  <button type="button" class="clube-selecionado-clear" (click)="limparEquipaAdv()">
-                    <i class="nc-icon nc-simple-remove"></i>
+                  <button aria-label="Limpar adversário" type="button" class="clube-selecionado-clear" (click)="limparEquipaAdv()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
@@ -178,7 +175,7 @@
               <!-- Campo de pesquisa (visível quando não há clube selecionado) -->
               <div *ngIf="!novoJogo.equipa_adv_id || novoJogo.equipa_adv_id === 0" class="clube-search-wrapper">
                 <div class="clube-search-input-wrap">
-                  <i class="nc-icon nc-zoom-split clube-search-icon"></i>
+                  <i class="fa-solid fa-magnifying-glass clube-search-icon" aria-hidden="true"></i>
                   <input
                     type="text"
                     class="form-control clube-search-input"
@@ -189,8 +186,8 @@
                     (focus)="showClubeDropdown = true"
                     autocomplete="off"
                   />
-                  <button *ngIf="clubeSearchTerm" type="button" class="clube-search-clear" (click)="limparPesquisaClube()">
-                    <i class="nc-icon nc-simple-remove"></i>
+                  <button aria-label="Limpar pesquisa" *ngIf="clubeSearchTerm" type="button" class="clube-search-clear" (click)="limparPesquisaClube()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                   </button>
                 </div>
 
@@ -229,7 +226,7 @@
             <!-- Competição -->
             <div class="col-md-12 mb-3">
               <label for="competicao" class="form-label fw-bold">
-                <i class="nc-icon nc-trophy me-1 text-success"></i>Competição <span class="text-danger">*</span>
+                Competição <span class="text-danger">*</span>
               </label>
               <select class="form-select form-select" id="competicao" [(ngModel)]="novoJogo.competicao_id"
                 name="competicao" (change)="onCompeticaoChange(novoJogo.competicao_id)" required>
@@ -243,7 +240,7 @@
           <div class="row" *ngIf="novoJogo.competicao_id === 4">
             <div class="col-md-12 mb-3">
               <label for="competicaoOutro" class="form-label fw-bold">
-                <i class="nc-icon nc-pencil me-1 text-success"></i>Descrição da Competição Outro <span class="text-danger">*</span>
+                Descrição da Competição Outro <span class="text-danger">*</span>
               </label>
               <input type="text" class="form-control form-control" id="competicaoOutro" [(ngModel)]="novoJogo.competicao_outro_descritivo"
                 name="competicaoOutro" placeholder="Descreva a competição" required>
@@ -258,14 +255,14 @@
   <div class="modal-body p-4">
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-primary text-white">
-        <h6 class="mb-0"><i class="nc-icon nc-calendar-60 me-2"></i>Detalhes do Jogo</h6>
+        <h6 class="mb-0">Detalhes do Jogo</h6>
       </div>
       <div class="card-body">
         <form>
           <div class="row">
             <div class="col-md-6 mb-3">
               <label for="dataJogo" class="form-label fw-bold">
-                <i class="nc-icon nc-calendar-60 text-primary me-1"></i>Data do Jogo <span class="text-danger">*</span>
+                Data do Jogo <span class="text-danger">*</span>
               </label>
               <input type="date" class="form-control form-control" id="dataJogo" [(ngModel)]="novoJogo.data"
                 name="dataJogo" required [class.is-invalid]="novoJogo.data === null">
@@ -274,7 +271,7 @@
 
             <div class="col-md-6 mb-3">
               <label for="horaJogo" class="form-label fw-bold">
-                <i class="nc-icon nc-time-alarm me-1 text-primary"></i>Hora do Jogo <span class="text-danger">*</span>
+                Hora do Jogo <span class="text-danger">*</span>
               </label>
               <input type="time" class="form-control form-control" id="horaJogo" [(ngModel)]="novoJogo.hora"
                 name="horaJogo" required [class.is-invalid]="novoJogo.hora === ''">
@@ -285,7 +282,7 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label for="tipoLocal" class="form-label fw-bold">
-                <i class="nc-icon nc-home-50 me-1 text-primary"></i>Tipo de Local
+                Tipo de Local
               </label>
               <select class="form-select form-select" id="tipoLocal" [(ngModel)]="novoJogo.tipo_local" name="tipoLocal"
                 (change)="onTipoLocal()">
@@ -305,7 +302,7 @@
           <div class="row">
             <div class="col-md-12 mb-3">
               <label for="localJogo" class="form-label fw-bold">
-                <i class="nc-icon nc-pin-3 me-1 text-primary"></i>Local do Jogo <span class="text-danger">*</span>
+                Local do Jogo <span class="text-danger">*</span>
               </label>
               <input type="text" class="form-control form-control" id="localJogo" [(ngModel)]="novoJogo.local"
                 name="localJogo" placeholder="Ex: Pavilhão Municipal de Bragança" required>
@@ -318,10 +315,10 @@
 
   <div class="modal-footer bg-light border-top">
     <button type="button" class="btn btn-primary btn" (click)="modal.close('save')">
-      <i class="nc-icon nc-check-2 me-2"></i>Salvar Jogo
+      Salvar Jogo
     </button>
     <button type="button" class="btn btn-secondary btn" (click)="modal.dismiss('cancel')">
-      <i class="nc-icon nc-simple-remove me-2"></i>Cancelar
+      Cancelar
     </button>
   </div>
 </ng-template>

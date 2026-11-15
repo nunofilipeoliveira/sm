@@ -32,13 +32,13 @@
         <div class="crop-controls">
           <button type="button" class="crop-zoom-btn" (click)="zoomOut()" [disabled]="cropUploading"
             aria-label="Diminuir zoom">
-            <i class="nc-icon nc-simple-remove"></i>
+            <i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i>
           </button>
           <input type="range" min="1" max="4" step="0.05" class="crop-zoom-slider" [value]="cropUserScale"
             (input)="onZoomSliderChange($any($event.target).value)" [disabled]="cropUploading">
           <button type="button" class="crop-zoom-btn" (click)="zoomIn()" [disabled]="cropUploading"
             aria-label="Aumentar zoom">
-            <i class="nc-icon nc-simple-add"></i>
+            <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
           </button>
         </div>
         <p class="crop-hint">Arraste a foto para posicionar e utilize o zoom para ajustar o enquadramento.</p>
@@ -142,9 +142,9 @@
                       <input type="text" class="form-control" name="data_nascimento" [(ngModel)]="dataNascimentoDisplay"
                         placeholder="Selecionar data" readonly (click)="toggleDatepicker()">
                       <div class="input-group-append">
-                        <button type="button" class="btn btn-outline-secondary date-toggle-btn"
+                        <button aria-label="Escolher data" type="button" class="btn btn-outline-secondary date-toggle-btn"
                           (click)="toggleDatepicker()">
-                          <i class="nc-icon nc-calendar-60"></i>
+                          <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
                         </button>
                       </div>
                     </div>
@@ -288,24 +288,24 @@
             <!-- Botões -->
             <div class="mt-4">
               <button *ngIf="!isEditing" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
-                <i class="nc-icon nc-ruler-pencil"></i> Editar
+                Editar
               </button>
 
               <button *ngIf="isEditing" type="button" class="btn btn-success btn-sm mr-1" (click)="gravarFichaJogador()"
                 [disabled]="staffForm.invalid">
-                <i class="nc-icon nc-check-2"></i> Gravar
+                Gravar
               </button>
 
               <button *ngIf="isEditing" type="button" class="btn btn-secondary btn-sm" (click)="cancelEditing()">
-                <i class="nc-icon nc-simple-remove"></i> Cancelar
+                Cancelar
               </button>
 
               <button *ngIf="isEditing" type="button" class="btn btn-info btn-sm" (click)="triggerFileInput('perfil')">
-                <i class="nc-icon nc-image"></i> Alterar Foto Perfil
+                Alterar Foto Perfil
               </button>
 
               <button *ngIf="isEditing" type="button" class="btn btn-info btn-sm" (click)="triggerFileInput('avatar')">
-                <i class="nc-icon nc-camera-20"></i> Alterar Foto Avatar
+                Alterar Foto Avatar
               </button>
             </div>
 
@@ -323,9 +323,6 @@
       <div class="modern-card shadow mt-4" *ngIf="isAdmin && acessoAtleta">
         <div class="card-header-modern">
           <div class="d-flex align-items-center">
-            <div class="icon-circle me-3">
-              <i class="nc-icon nc-single-02 text-white"></i>
-            </div>
             <div>
               <h5 class="card-title-modern mb-0 fw-bold">Acesso de atleta</h5>
               <small class="card-subtitle-modern">Conta do jogador para consultar a ficha</small>
@@ -361,7 +358,7 @@
             </div>
             <button type="button" class="btn btn-info btn-sm" (click)="convidarAtleta()" [disabled]="conviteSpinner">
               <span *ngIf="conviteSpinner" class="spinner-border spinner-border-sm mr-1" role="status"></span>
-              <i class="nc-icon nc-send"></i> Convidar
+              Convidar
             </button>
           </form>
 
@@ -390,9 +387,6 @@
         <div class="card-header-modern">
           <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-              <div class="icon-circle me-3">
-                <i class="nc-icon nc-alert-circle-i text-white"></i>
-              </div>
               <div>
                 <h5 class="card-title-modern mb-0 fw-bold">{{total_faltas}} Faltas</h5>
                 <small class="card-subtitle-modern">Registo disciplinar</small>
@@ -430,9 +424,6 @@
             </div>
           </div>
           <div *ngIf="!hasFaltas" class="empty-state">
-            <div class="empty-icon">
-              <i class="nc-icon nc-check-2"></i>
-            </div>
             <p class="mb-0 text-muted">Sem registos de faltas</p>
           </div>
         </div>
@@ -444,9 +435,6 @@
         <div class="card-header-modern">
           <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-              <div class="icon-circle me-3">
-                <i class="fas fa-star text-white"></i>
-              </div>
               <div>
                 <h5 class="card-title-modern mb-0 fw-bold">Performance</h5>
                 <small class="card-subtitle-modern">Evolução de desempenho nos treinos</small>
@@ -485,7 +473,7 @@
               </div>
               <div class="col-6 col-md-3">
                 <div class="p-2 p-md-3 bg-light rounded text-center performance-stat-box">
-                  <i class="fas" [ngClass]="getTendenciaIcon(performanceData.tendencia)"></i>
+                  <i class="fa-solid" aria-hidden="true" [ngClass]="getTendenciaIcon(performanceData.tendencia)"></i>
                   <div class="small fw-bold mt-1">{{getTendenciaLabel(performanceData.tendencia)}}</div>
                   <small class="text-muted">Tendência</small>
                 </div>
@@ -528,25 +516,24 @@
               </div>
             </div>
             <ng-template #semGraficoEvolucao>
-              <p class="text-muted small mb-3"><i class="fas fa-chart-line me-2"></i>Sem classificações registadas nos últimos 2 meses.</p>
+              <p class="text-muted small mb-3">Sem classificações registadas nos últimos 2 meses.</p>
             </ng-template>
 
-            <h6 class="mt-3 mb-2 performance-section-title"><i class="fas fa-history me-2"></i>Últimos Treinos</h6>
+            <h6 class="mt-3 mb-2 performance-section-title">Últimos Treinos</h6>
             <div class="performance-treinos-list">
               <div class="performance-treino-item" *ngFor="let h of performanceData.ultimasClassificacoes">
                 <div class="performance-treino-data">
-                  <i class="fas fa-calendar-day"></i>
                   <span>{{formatarDataPerformance(h.data)}}</span>
                 </div>
                 <div class="performance-stars">
-                  <i class="fas fa-star" *ngFor="let s of [1,2,3,4,5]"
+                  <i class="fa-solid fa-star" aria-hidden="true" *ngFor="let s of [1,2,3,4,5]"
                     [ngClass]="(h.classificacao || 0) >= s ? 'text-warning' : 'text-muted'"></i>
                 </div>
               </div>
             </div>
           </div>
           <ng-template #semPerformance>
-            <p class="text-muted mb-0"><i class="fas fa-info-circle me-2"></i>Ainda não existem classificações de desempenho registadas para este atleta.</p>
+            <p class="text-muted mb-0">Ainda não existem classificações de desempenho registadas para este atleta.</p>
           </ng-template>
         </div>
       </div>
@@ -555,9 +542,6 @@
         <div class="card-header-modern">
           <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-              <div class="icon-circle me-3">
-                <i class="nc-icon nc-calendar-60 text-white"></i>
-              </div>
               <div>
                 <h5 class="card-title-modern mb-0 fw-bold">{{total_presencas}} Presenças</h5>
                 <small class="card-subtitle-modern">Assiduidade nos treinos</small>
@@ -648,9 +632,6 @@
               </div>
             </div>
             <div *ngIf="count_presencas.length === 0" class="empty-state">
-              <div class="empty-icon">
-                <i class="nc-icon nc-check-2"></i>
-              </div>
               <p class="mb-0 text-muted">Sem registos de presenças</p>
             </div>
           </div>
@@ -664,9 +645,6 @@
         <div class="card-header-modern">
           <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-              <div class="icon-circle me-3">
-                <i class="nc-icon nc-trophy text-white"></i>
-              </div>
               <div>
                 <h5 class="card-title-modern mb-0 fw-bold">Jogos por Escalão</h5>
                 <small class="card-subtitle-modern">Histórico de participações</small>
@@ -746,8 +724,8 @@
                     </div>
                     <div class="jogos-list"
                       *ngIf="expandedCompeticaoJogos === (item.escalao + '_' + competicaoGroup.nomeCompeticao)">
-                      <div *ngIf="competicaoGroup.jogos.length === 0" style="color: red; padding: 10px;">
-                        ⚠️ Nenhum jogo encontrado para esta competição
+                      <div *ngIf="competicaoGroup.jogos.length === 0" class="text-danger p-2">
+                        Nenhum jogo encontrado para esta competição
                       </div>
                       <div *ngFor="let jogo of competicaoGroup.jogos" class="jogo-card-compact"
                         (click)="navigateToJogo(jogo.id)">
@@ -796,9 +774,6 @@
 
                 <!-- Mensagem quando não há jogos -->
                 <div *ngIf="jogosPorEscalao.length === 0" class="empty-state">
-                  <div class="empty-icon">
-                    <i class="nc-icon nc-trophy"></i>
-                  </div>
                   <p class="mb-0 text-muted">Nenhum jogo encontrado para este jogador.</p>
                 </div>
               </div>
@@ -814,9 +789,6 @@
   <div class="card-header-modern">
     <div class="d-flex justify-content-between align-items-center">
       <div class="d-flex align-items-center">
-        <div class="icon-circle me-3">
-          <i class="nc-icon nc-time-alarm text-white"></i>
-        </div>
         <div>
           <h5 class="card-title-modern mb-0 fw-bold">Histórico</h5>
           <small class="card-subtitle-modern">Temporadas anteriores</small>
@@ -1014,9 +986,6 @@
       </div>
 
       <div *ngIf="!historicoJogador || !historicoJogador.epocas || historicoJogador.epocas.length === 0" class="empty-state">
-        <div class="empty-icon">
-          <i class="nc-icon nc-time-alarm"></i>
-        </div>
         <p class="mb-0 text-muted">Nenhum histórico disponível para este jogador.</p>
       </div>
     </div>

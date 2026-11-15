@@ -1,238 +1,143 @@
-<div class="container mt-4">
+<div class="dash">
 
-  <div class="d-flex justify-content-center" style="vertical-align:middle;">
-    <div class="spinner-border text-danger" *ngIf="false" role="status">
-      <span class="sr-only"></span>
-    </div>
+  <header class="dash-head">
+    <h1 class="dash-head__title">Resumo da época</h1>
+    <p class="dash-head__team" *ngIf="equipaData && equipaData.escalao">{{equipaData.escalao}}<span *ngIf="equipaData.epoca">, {{equipaData.epoca}}</span></p>
+  </header>
+
+  <!-- Filtro de equipa (só quando há jogos da equipa B) -->
+  <div class="dash-filter" *ngIf="showTeamFilter" role="group" aria-label="Filtrar jogos por equipa">
+    <button type="button" class="dash-filter__btn" [class.is-active]="selectedTeamFilter === 'all'"
+      [attr.aria-pressed]="selectedTeamFilter === 'all'" (click)="setTeamFilter('all')">Todas</button>
+    <button type="button" class="dash-filter__btn" [class.is-active]="selectedTeamFilter === 'A'"
+      [attr.aria-pressed]="selectedTeamFilter === 'A'" (click)="setTeamFilter('A')">Equipa A</button>
+    <button type="button" class="dash-filter__btn" [class.is-active]="selectedTeamFilter === 'B'"
+      [attr.aria-pressed]="selectedTeamFilter === 'B'" (click)="setTeamFilter('B')">Equipa B</button>
   </div>
 
+  <div class="dash-grid">
 
-
-  <div class="row justify-content-center" *ngIf="true">
-    <div class="col-md-12">
-      <div class="modern-card shadow">
-        <div class="card-header-modern">
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center">
-              <div class="icon-circle me-3">
-                <i class="nc-icon nc-chart-bar-32 text-white"></i>
-              </div>
-              <div>
-                <h5 class="mb-0 fw-bold" style="color: #495057;">Dashboard Desportivo</h5>
-                <small style="color: #6c757d;">Indicadores de treino e jogo</small>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body-modern">
-          <!-- Team Filter -->
-          <div class="row mb-4" *ngIf="showTeamFilter">
-            <div class="col-12 text-center">
-              <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                <label class="btn btn-outline-primary" [class.active]="selectedTeamFilter === 'all'">
-                  <input type="radio" name="teamFilter" value="all" [checked]="selectedTeamFilter === 'all'" (change)="setTeamFilter('all')"> Todas as Equipas
-                </label>
-                <label class="btn btn-outline-primary" [class.active]="selectedTeamFilter === 'A'">
-                  <input type="radio" name="teamFilter" value="A" [checked]="selectedTeamFilter === 'A'" (change)="setTeamFilter('A')"> Equipa A
-                </label>
-                <label class="btn btn-outline-primary" [class.active]="selectedTeamFilter === 'B'">
-                  <input type="radio" name="teamFilter" value="B" [checked]="selectedTeamFilter === 'B'" (change)="setTeamFilter('B')"> Equipa B
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Training Indicators -->
-          <div class="row mb-4">
-            <div class="col-12">
-              <h6 class="section-title-modern">Indicadores de Treino</h6>
-            </div>
-          </div>
-          <div class="row">
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-calendar-check"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_numberOfTrainings" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_numberOfTrainings">{{numberOfTrainings}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Treinos Realizados</p>
-                  <small class="metric-description-modern">Total de treinos na época atual</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-users"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_avgAthletesPerTraining" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_avgAthletesPerTraining">{{avgAthletesPerTraining | number:'1.1-1'}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Atletas por Treino</p>
-                  <small class="metric-description-modern">Média de atletas presentes</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-user-times"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_absencePercentage" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_absencePercentage">{{absencePercentage | number:'1.1-1'}}%</span>
-                  </h4>
-                  <p class="metric-label-modern">Taxa de Faltas</p>
-                  <small class="metric-description-modern">Percentagem de faltas</small>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Game Indicators -->
-          <div class="row mb-4">
-            <div class="col-12">
-              <h6 class="section-title-modern">Indicadores de Jogo</h6>
-            </div>
-          </div>
-          <div class="row">
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-futbol"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_gameIndicators" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_gameIndicators">{{avgGoalsPerGame | number:'1.1-1'}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Média Golos/Jogo</p>
-                  <small class="metric-description-modern">Golos marcados por jogo</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-trophy"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_gameIndicators" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_gameIndicators">{{getCompetitionsCount()}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Competições</p>
-                  <small class="metric-description-modern">Número de competições ativas</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-chart-line"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_gameIndicators" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_gameIndicators">{{getTotalGoalsScored()}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Total Golos Marcados</p>
-                  <small class="metric-description-modern">Golos marcados em todas as competições</small>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Additional Game Indicators Row -->
-          <div class="row">
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-calendar-alt"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_gameIndicators" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_gameIndicators">{{getTotalGamesPlayed()}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Jogos Realizados</p>
-                  <small class="metric-description-modern">Total de jogos terminados</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern">
-                <div class="metric-icon-modern">
-                  <i class="fas fa-balance-scale"></i>
-                </div>
-                <div class="metric-content-modern">
-                  <h4 class="metric-value-modern">
-                    <span *ngIf="loading_gameIndicators" class="spinner-border spinner-border-sm" role="status"></span>
-                    <span *ngIf="!loading_gameIndicators">{{getGoalDifference()}}</span>
-                  </h4>
-                  <p class="metric-label-modern">Diferença de Golos</p>
-                  <small class="metric-description-modern">Saldo de golos marcados vs sofridos</small>
-                </div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-6 col-sm-12 mb-4">
-              <div class="metric-card-modern results-chart-modern">
-                <div class="results-header-modern">
-                  <i class="fas fa-trophy"></i>
-                  <span>Resultados</span>
-                </div>
-                <div class="results-stats-modern" *ngIf="!loading_gameIndicators">
-                  <div class="result-item-modern wins-modern">
-                    <div class="result-number-modern">{{wins}}</div>
-                    <div class="result-label-modern">Vitórias</div>
-                  </div>
-                  <div class="result-item-modern draws-modern">
-                    <div class="result-number-modern">{{draws}}</div>
-                    <div class="result-label-modern">Empates</div>
-                  </div>
-                  <div class="result-item-modern losses-modern">
-                    <div class="result-number-modern">{{losses}}</div>
-                    <div class="result-label-modern">Derrotas</div>
-                  </div>
-                </div>
-                <div class="text-center" *ngIf="loading_gameIndicators">
-                  <div class="spinner-border" role="status"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Competition Details -->
-          <div class="row">
-            <div class="col-12">
-              <div class="competition-card-modern">
-                <h6 class="competition-title-modern">Detalhes por Competição</h6>
-                <div class="competition-grid-modern" *ngIf="!loading_gameIndicators">
-                  <div class="competition-item-modern" *ngFor="let comp of getCompetitionsArray()">
-                    <div class="competition-name-modern">{{comp.name}}</div>
-                    <div class="competition-stats-modern">
-                      <span class="stat-modern">{{comp.games}} jogos</span>
-                      <span class="stat-modern">{{comp.goalsScored}} GM</span>
-                      <span class="stat-modern">{{comp.goalsSuffered}} GS</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="text-center" *ngIf="loading_gameIndicators">
-                  <div class="spinner-border" role="status"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- Resultados: o "marcador" da época -->
+    <section class="dash-score" aria-labelledby="dash-score-title">
+      <div class="dash-score__head">
+        <h2 class="dash-score__title" id="dash-score-title">Resultados</h2>
+        <span class="dash-score__games" *ngIf="!loading_gameIndicators">
+          {{getTotalGamesPlayed()}} {{getTotalGamesPlayed() === 1 ? 'jogo concluído' : 'jogos concluídos'}}
+        </span>
       </div>
-    </div>
+
+      <div class="dash-score__loading" *ngIf="loading_gameIndicators">
+        <span class="spinner-border" role="status"><span class="visually-hidden">A carregar resultados</span></span>
+      </div>
+
+      <ng-container *ngIf="!loading_gameIndicators">
+        <dl class="dash-wdl">
+          <div class="dash-wdl__item">
+            <dt>Vitórias</dt>
+            <dd>{{wins}}</dd>
+          </div>
+          <div class="dash-wdl__item">
+            <dt>Empates</dt>
+            <dd>{{draws}}</dd>
+          </div>
+          <div class="dash-wdl__item">
+            <dt>Derrotas</dt>
+            <dd>{{losses}}</dd>
+          </div>
+        </dl>
+
+        <!-- Barra proporcional: cada segmento cresce com o número de resultados -->
+        <div class="dash-form" role="img"
+          [attr.aria-label]="wins + ' vitórias, ' + draws + ' empates e ' + losses + ' derrotas'">
+          <span class="dash-form__seg dash-form__seg--v" *ngIf="wins > 0" [style.flex-grow]="wins"></span>
+          <span class="dash-form__seg dash-form__seg--e" *ngIf="draws > 0" [style.flex-grow]="draws"></span>
+          <span class="dash-form__seg dash-form__seg--d" *ngIf="losses > 0" [style.flex-grow]="losses"></span>
+        </div>
+
+        <p class="dash-score__empty" *ngIf="getTotalGamesPlayed() === 0">
+          Os resultados aparecem aqui quando houver jogos concluídos.
+        </p>
+
+        <dl class="dash-goals">
+          <div class="dash-goals__item">
+            <dt>Golos marcados</dt>
+            <dd>{{getTotalGoalsScored()}}</dd>
+          </div>
+          <div class="dash-goals__item">
+            <dt>Média por jogo</dt>
+            <dd>{{avgGoalsPerGame | number:'1.1-1'}}</dd>
+          </div>
+          <div class="dash-goals__item dash-goals__item--diff">
+            <dt>Diferença de golos</dt>
+            <dd>{{getGoalDifference() > 0 ? '+' : ''}}{{getGoalDifference()}}</dd>
+          </div>
+        </dl>
+      </ng-container>
+    </section>
+
+    <!-- Treinos -->
+    <section class="dash-panel dash-train" aria-labelledby="dash-train-title">
+      <h2 class="dash-panel__title" id="dash-train-title">Treinos</h2>
+      <dl class="dash-stats">
+        <div class="dash-stats__item">
+          <dt>Treinos realizados</dt>
+          <dd>
+            <span *ngIf="loading_numberOfTrainings" class="spinner-border spinner-border-sm" role="status"></span>
+            <span *ngIf="!loading_numberOfTrainings">{{numberOfTrainings}}</span>
+          </dd>
+        </div>
+        <div class="dash-stats__item">
+          <dt>Atletas por treino, em média</dt>
+          <dd>
+            <span *ngIf="loading_avgAthletesPerTraining" class="spinner-border spinner-border-sm" role="status"></span>
+            <span *ngIf="!loading_avgAthletesPerTraining">{{avgAthletesPerTraining | number:'1.1-1'}}</span>
+          </dd>
+        </div>
+        <div class="dash-stats__item">
+          <dt>Taxa de faltas</dt>
+          <dd>
+            <span *ngIf="loading_absencePercentage" class="spinner-border spinner-border-sm" role="status"></span>
+            <span *ngIf="!loading_absencePercentage">{{absencePercentage | number:'1.1-1'}}<small>%</small></span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Detalhe por competição -->
+    <section class="dash-panel dash-comp" aria-labelledby="dash-comp-title">
+      <h2 class="dash-panel__title" id="dash-comp-title">
+        Competições
+        <span class="dash-panel__count" *ngIf="!loading_gameIndicators">{{getCompetitionsCount()}}</span>
+      </h2>
+
+      <div class="dash-score__loading" *ngIf="loading_gameIndicators">
+        <span class="spinner-border" role="status"><span class="visually-hidden">A carregar competições</span></span>
+      </div>
+
+      <ng-container *ngIf="!loading_gameIndicators">
+        <table class="dash-comp__table" *ngIf="getCompetitionsArray().length > 0">
+          <thead>
+            <tr>
+              <th scope="col">Competição</th>
+              <th scope="col" class="num">Jogos</th>
+              <th scope="col" class="num"><abbr title="Golos marcados">GM</abbr></th>
+              <th scope="col" class="num"><abbr title="Golos sofridos">GS</abbr></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let comp of getCompetitionsArray()">
+              <th scope="row">{{comp.name}}</th>
+              <td class="num">{{comp.games}}</td>
+              <td class="num">{{comp.goalsScored}}</td>
+              <td class="num">{{comp.goalsSuffered}}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="dash-panel__empty" *ngIf="getCompetitionsArray().length === 0">
+          Ainda não há jogos concluídos nesta época.
+        </p>
+      </ng-container>
+    </section>
+
   </div>
 </div>

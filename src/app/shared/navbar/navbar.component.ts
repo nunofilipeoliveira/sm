@@ -1,5 +1,5 @@
 
-import { Component, OnInit, Renderer2, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, Renderer2, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { ROUTES } from '../../sidebar/sidebar.component';
 import { Router } from '@angular/router';
 import { Location} from '@angular/common';
@@ -11,8 +11,7 @@ import { EquipaService } from '../../services/equipa.service';
 
 @Component({
     selector: 'navbar-cmp',
-    templateUrl: 'navbar.component.html',
-    styleUrls: ['navbar.component.css']
+    templateUrl: 'navbar.component.html'
 })
 
 export class NavbarComponent implements OnInit{
@@ -20,7 +19,7 @@ export class NavbarComponent implements OnInit{
     location: Location;
     private nativeElement: Node;
     escalao_descritivo:string|null ='';
-    private sidebarVisible: boolean;
+    sidebarVisible: boolean;
     isAtleta: boolean = false; // o atleta não tem escalão para escolher
 
     public isCollapsed = true;
@@ -58,6 +57,11 @@ export class NavbarComponent implements OnInit{
       }
       return '';
     }
+    @HostListener('document:keydown.escape')
+    onEscape() {
+        if (this.sidebarVisible) { this.sidebarClose(); }
+    }
+
     sidebarToggle() {
         if (this.sidebarVisible === false) {
             this.sidebarOpen();
@@ -65,29 +69,14 @@ export class NavbarComponent implements OnInit{
             this.sidebarClose();
         }
       }
+      // Em mobile, a classe nav-open no <html> abre o menu como painel lateral (ver _sm-theme.scss)
       sidebarOpen() {
-          //const toggleButton = this.toggleButton;
           const html = document.getElementsByTagName('html')[0];
-          const mainPanel =  <HTMLElement>document.getElementsByClassName('main-panel')[0];
-          setTimeout(function(){
-             // toggleButton.classList.add('toggled');
-          }, 500);
-
           html.classList.add('nav-open');
-          if (window.innerWidth < 991) {
-            mainPanel.style.position = 'fixed';
-          }
           this.sidebarVisible = true;
       };
       sidebarClose() {
           const html = document.getElementsByTagName('html')[0];
-          const mainPanel =  <HTMLElement>document.getElementsByClassName('main-panel')[0];
-          if (window.innerWidth < 991) {
-            setTimeout(function(){
-              mainPanel.style.position = '';
-            }, 500);
-          }
-         // this.toggleButton.classList.remove('toggled');
           this.sidebarVisible = false;
           html.classList.remove('nav-open');
       };

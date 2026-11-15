@@ -44,3 +44,24 @@ export function normalizar(texto: string | null | undefined): string {
 export function mensagemErro(err: any, omissao: string): string {
   return err?.error?.message || omissao;
 }
+
+// Erros ao gravar: 401 é sessão expirada; senão a mensagem do servidor ou o texto por omissão
+export function mensagemErroGravar(err: any, omissao: string): string {
+  return err?.status === 401 ? 'Sessão expirada, entre novamente.' : mensagemErro(err, omissao);
+}
+
+// Campo numérico opcional (NIF, licença): tira os espaços. Devolve '' se vazio, os dígitos se válido,
+// ou null se tiver outros caracteres ou passar de max (limite da coluna/DTO no backend).
+export function limpaNumero(valor: unknown, max: number): string | null {
+  const limpo = String(valor ?? '').replace(/\s+/g, '');
+  return limpo === '' || (/^\d+$/.test(limpo) && Number(limpo) <= max) ? limpo : null;
+}
+
+// Erros ao carregar uma lista (R12 de adicionar-jogador). O 401 não passa por aqui: quem chama trata-o.
+export function mensagemErroLista(err: any, semPermissao: string, omissao: string): string {
+  const status = err?.status;
+  if (status === 403) { return semPermissao; }
+  if (status === 429) { return 'Demasiados pedidos. Aguarde um momento e tente novamente.'; }
+  if (status === 0 || status >= 500) { return omissao; }
+  return mensagemErro(err, omissao);
+}

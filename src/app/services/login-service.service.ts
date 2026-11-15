@@ -65,14 +65,14 @@ export class LoginServiceService {
 
 
     if (!token) {
-      console.warn('🚨 LoginService: Nenhum token encontrado. Usuário não autenticado.');
+      console.warn('LoginService: Nenhum token encontrado. Usuário não autenticado.');
       return new Observable<boolean>(observer => {
         observer.next(false);
         observer.complete();
       });
     }
     // Chama o backend para validar o token
-    console.info('🚨 LoginService: Token encontrado, validando...');
+    console.info('LoginService: Token encontrado, validando...');
     return this.http.put<boolean>(`${this.urlTmp}`, { token }).pipe(
       catchError(err => {
         console.error('Erro de autenticação', err);
@@ -298,7 +298,8 @@ export class LoginServiceService {
     const headers = { 'Content-Type': 'application/json' };
     const url = `${environment.apiUrl}/sm/getUserByUserName/${userName}` + '/' + environment.tenant_id;
     console.log(' URL:', url);
-    return this.http.put<any>(url, { headers });
+    // o endpoint não lê corpo (só parâmetros na rota): corpo vazio e headers nas opções
+    return this.http.put<any>(url, {}, { headers });
   }
 
   enableUser(userId: number): Observable<any> {

@@ -15,6 +15,9 @@ export interface ClubConfig {
   loginInputPlaceholderColor: string;
   // Imagem de fundo do login
   loginBackgroundImage: string;
+  // Cores do tema da app (cabeçalho, menu, botões principais), em #RRGGBB
+  primaryColor: string;
+  accentColor: string;
 }
 
 @Injectable({
@@ -36,7 +39,9 @@ export class ClubConfigService {
       loginButtonHoverColor: '#b52732',
       loginInputPlaceholderColor: '#273890',
       // Imagem de fundo do login HC Maia
-      loginBackgroundImage: 'assets/img/MaiaFundo.png'
+      loginBackgroundImage: 'assets/img/MaiaFundo.png',
+      primaryColor: '#273890',
+      accentColor: '#b52732'
     },
     {
       tenantId: 2,
@@ -51,7 +56,9 @@ export class ClubConfigService {
       loginButtonHoverColor: '#003D2F',
       loginInputPlaceholderColor: '#008B6C',
       // Imagem de fundo do login AD Valongo
-      loginBackgroundImage: 'assets/img/ADValongo_fundo.png'
+      loginBackgroundImage: 'assets/img/ADValongo_fundo.png',
+      primaryColor: '#008B6C',
+      accentColor: '#003D2F'
     },
     {
       tenantId: 3,
@@ -66,7 +73,9 @@ export class ClubConfigService {
       loginButtonHoverColor: '#b52732',
       loginInputPlaceholderColor: '#273890',
       // Imagem de fundo do login CIS
-      loginBackgroundImage: 'assets/img/cis_fundo.png'
+      loginBackgroundImage: 'assets/img/cis_fundo.png',
+      primaryColor: '#273890',
+      accentColor: '#b52732'
     },
     {
       tenantId: 4,
@@ -81,7 +90,9 @@ export class ClubConfigService {
       loginButtonHoverColor: '#f9f905',
       loginInputPlaceholderColor: '#2c6aef',
       // Imagem de fundo do login Super Patins
-      loginBackgroundImage: 'assets/img/SuperPatins_logo.png'
+      loginBackgroundImage: 'assets/img/SuperPatins_logo.png',
+      primaryColor: '#2c6aef',
+      accentColor: '#f9f905'
     },
     {
       tenantId: 5,
@@ -96,7 +107,9 @@ export class ClubConfigService {
       loginButtonHoverColor: '#dbd5d6',
       loginInputPlaceholderColor: '#6c75a4',
       // Imagem de fundo do login AA Espinho
-      loginBackgroundImage: 'assets/img/AAEspinho_fundo.png'
+      loginBackgroundImage: 'assets/img/AAEspinho_fundo.png',
+      primaryColor: '#000000',
+      accentColor: '#dbd5d6'
     }
   ];
 
@@ -122,7 +135,9 @@ export class ClubConfigService {
         loginButtonColor: '#273890',
         loginButtonHoverColor: '#b52732',
         loginInputPlaceholderColor: '#273890',
-        loginBackgroundImage: 'assets/img/MaiaFundo.png'
+        loginBackgroundImage: 'assets/img/MaiaFundo.png',
+        primaryColor: '#273890',
+        accentColor: '#b52732'
       };
     }
     

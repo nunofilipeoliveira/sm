@@ -14,13 +14,13 @@ export interface RouteInfo {
 }
 
 export const ROUTES: RouteInfo[] = [
-  { path: '/dashboard', title: 'Dashboard', icon: 'nc-chart-pie-36', class: '' },
-  { path: '/equipa', title: 'Equipa', icon: 'nc-badge', class: '' },
-  { path: '/mpresenca', title: 'Marcar Presença', icon: 'nc-tap-01', class: '' },
-  { path: '/presencas', title: 'Presenças', icon: 'nc-paper', class: '' },
-  { path: '/listajogos', title: 'Jogos', icon: 'nc-minimal-right', class: '' },
-  { path: '/estatisticas', title: 'Estatísticas', icon: 'nc-chart-bar-32', class: '' },
-  { path: '/gestao-clubes', title: 'Clubes', icon: 'nc-html5', class: '' },
+  { path: '/dashboard', title: 'Dashboard', icon: 'fa-house', class: '' },
+  { path: '/equipa', title: 'Equipa', icon: 'fa-users', class: '' },
+  { path: '/mpresenca', title: 'Marcar Presença', icon: 'fa-clipboard-check', class: '' },
+  { path: '/presencas', title: 'Presenças', icon: 'fa-clipboard-list', class: '' },
+  { path: '/listajogos', title: 'Jogos', icon: 'fa-person-skating', class: '' },
+  { path: '/estatisticas', title: 'Estatísticas', icon: 'fa-chart-column', class: '' },
+  { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield-halved', class: '' },
 
 ];
 
@@ -39,12 +39,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private tmpUser: string = '';
   private perfConfigSub?: Subscription;
 
-  historicologinsMenu: RouteInfo = { path: '/historicologins', title: 'Historico_Logins', icon: 'nc-bullet-list-67', class: '' };
-  jogosMenu: RouteInfo = { path: '/listajogos', title: 'Jogos', icon: 'nc-minimal-right', class: '' };
-  adminMenu: RouteInfo = { path: '/administracao', title: 'Administração', icon: 'nc-settings', class: '' };
-  gestaoClubesMenu: RouteInfo = { path: '/gestao-clubes', title: 'Clubes', icon: 'nc-html5', class: '' };
-  performanceMenu: RouteInfo = { path: '/performance', title: 'Performance', icon: 'nc-favourite-28', class: '' };
-  sairMenu: RouteInfo = { path: '/', title: 'Sair', icon: 'nc-key-25', class: 'active-pro' };
+  historicologinsMenu: RouteInfo = { path: '/historicologins', title: 'Historico_Logins', icon: 'fa-clock-rotate-left', class: '' };
+  jogosMenu: RouteInfo = { path: '/listajogos', title: 'Jogos', icon: 'fa-person-skating', class: '' };
+  adminMenu: RouteInfo = { path: '/administracao', title: 'Administração', icon: 'fa-gear', class: '' };
+  gestaoClubesMenu: RouteInfo = { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield-halved', class: '' };
+  performanceMenu: RouteInfo = { path: '/performance', title: 'Performance', icon: 'fa-chart-line', class: '' };
+  sairMenu: RouteInfo = { path: '/', title: 'Sair', icon: 'fa-right-from-bracket', class: 'active-pro' };
 
 
 
@@ -58,7 +58,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.logoPath = clubConfigAtleta.logoPath;
       this.titleText = clubConfigAtleta.name;
       this.menuItems = [
-        { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'nc-single-02', class: '' },
+        { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'fa-id-card', class: '' },
         this.sairMenu
       ];
       return;

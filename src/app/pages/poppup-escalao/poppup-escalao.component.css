@@ -11,7 +11,7 @@
 	
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-   background-image: linear-gradient(to bottom, #273890, #b52732);
+   background-image: linear-gradient(to bottom, var(--sm-primary), var(--sm-accent));
    background-repeat: no-repeat;
    background-size: cover;
 
@@ -96,14 +96,14 @@
 					border-bottom: 0;
 				}
 				&::-webkit-input-placeholder {
-					color: #273890;
+					color: var(--sm-primary);
 				}
 			}
 		}
 
 		.submit-btn {
-			background-color: #273890;
-			color: rgba(256,256,256,0.7);
+			background-color: var(--sm-primary);
+			color: var(--sm-primary-contrast);
 			border:0;
 			border-radius: 15px;
 			display: block;
@@ -118,7 +118,7 @@
 
 			&:hover {
 				transition: all .3s ease;
-				background-color:#b52732;
+				background-color: var(--sm-accent); color: var(--sm-accent-contrast);
 			}
 
 

@@ -4,7 +4,7 @@
             <h5>Acesso dos atletas</h5>
             <div class="seccao-acoes">
                 <button class="btn btn-primary btn-sm" (click)="convidar()">
-                    <i class="nc-icon nc-simple-add"></i> Convidar atleta
+                    Convidar atleta
                 </button>
             </div>
         </div>
@@ -81,26 +81,26 @@
                                 <span *ngIf="copiado === l.idJogador" class="feito" role="status">Link copiado</span>
                                 <button *ngIf="l.estado === 'SEM_CONTA'" class="btn btn-primary btn-sm" (click)="convidar(l)"
                                     [attr.aria-label]="'Convidar ' + l.nome">
-                                    <i class="nc-icon nc-email-85"></i> Convidar
+                                    Convidar
                                 </button>
                                 <ng-container *ngIf="l.estado === 'PENDENTE'">
                                     <button *ngIf="l.code" class="btn btn-outline-secondary btn-sm" (click)="copiarLink(l)" title="Copiar link"
                                         [attr.aria-label]="'Copiar link de ativação de ' + l.nome">
-                                        <i class="nc-icon nc-single-copy-04"></i><span class="d-none d-xl-inline"> Copiar link</span>
+                                        <span class="d-none d-xl-inline"> Copiar link</span>
                                     </button>
                                     <button class="btn btn-outline-secondary btn-sm" (click)="abrirReenvio(l)" title="Reenviar email"
                                         [attr.aria-label]="'Reenviar email de ativação a ' + l.nome">
-                                        <i class="nc-icon nc-send"></i><span class="d-none d-xl-inline"> Reenviar email</span>
+                                        <span class="d-none d-xl-inline"> Reenviar email</span>
                                     </button>
                                     <button class="btn btn-outline-danger btn-sm" (click)="cancelarConvite(l)" title="Cancelar convite"
                                         [attr.aria-label]="'Cancelar convite de ' + l.nome">
-                                        <i class="nc-icon nc-simple-remove"></i><span class="d-none d-xl-inline"> Cancelar convite</span>
+                                        <span class="d-none d-xl-inline"> Cancelar convite</span>
                                     </button>
                                 </ng-container>
                                 <button *ngIf="l.idUtilizador && l.estado !== 'SEM_CONTA' && l.estado !== 'PENDENTE'"
                                     class="btn btn-info btn-sm" (click)="gerir(l)" title="Gerir utilizador"
                                     [attr.aria-label]="'Gerir utilizador de ' + l.nome">
-                                    <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-xl-inline"> Gerir utilizador</span>
+                                    <span class="d-none d-xl-inline"> Gerir utilizador</span>
                                 </button>
                             </div>
                         </td>

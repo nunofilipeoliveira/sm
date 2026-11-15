@@ -88,8 +88,8 @@
 }
 
 .quick-nav-btn.active {
-  border-color: #b52732;
-  background: linear-gradient(135deg, #fff5f5 0%, #ffe3e3 100%);
+  border-color: var(--sm-primary);
+  background: var(--sm-primary-soft);
 }
 
 .quick-nav-btn.has-stats::after {
@@ -116,7 +116,7 @@
 .quick-nav-number {
   font-size: 0.7em;
   font-weight: 700;
-  color: #b52732;
+  color: var(--sm-primary);
   margin-top: 2px;
 }
 
@@ -157,14 +157,14 @@
 }
 
 .compact-stats-summary .summary-item.expanded {
-  border-color: #b52732;
-  background: linear-gradient(135deg, #fff5f5 0%, #ffe3e3 100%);
+  border-color: var(--sm-primary);
+  background: var(--sm-primary-soft);
 }
 
 .compact-stats-summary .summary-number {
   font-weight: 700;
   font-size: 1.1em;
-  color: #b52732;
+  color: var(--sm-primary);
 }
 
 .compact-stats-summary .summary-name {
@@ -360,7 +360,7 @@
 
 .crono-tempo-valor {
   font-weight: 700;
-  color: #b52732;
+  color: var(--sm-primary);
 }
 
 .crono-tempo-estado {
@@ -513,8 +513,8 @@
   display: inline-block;
   min-width: 35px;
   height: 35px;
-  background: #b52732;
-  color: #fff;
+  background: var(--sm-accent);
+  color: var(--sm-accent-contrast);
   font-weight: 600;
   font-size: 14px;
   display: flex;
@@ -558,8 +558,8 @@
   position: absolute;
   top: -6px;
   right: -6px;
-  background: linear-gradient(135deg, #b52732, #dc3545);
-  color: white;
+  background: var(--sm-accent);
+  color: var(--sm-accent-contrast);
   border-radius: 50%;
   width: 20px;
   height: 20px;

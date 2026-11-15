@@ -1,19 +1,13 @@
-<nav class="navbar navbar-expand-lg navbar-absolute fixed-top navbar-transparent">
-  <div class="container-fluid navbar-mobile-flex">
-    <div class="navbar-wrapper">
-      <div class="navbar-toggle">
-        <button type="button" class="navbar-toggler" (click)="sidebarToggle()">
-          <span class="navbar-toggler-bar bar1"></span>
-          <span class="navbar-toggler-bar bar2"></span>
-          <span class="navbar-toggler-bar bar3"></span>
-        </button>
-      </div>
-      <a class="navbar-brand" href="javascript:void(0)"> {{getTitle()}}</a>
-    </div>
-    <div class="navbar-equipa" *ngIf="!isAtleta">
-            <div  style="min-height: 24px; margin-right: 15px; background-color:#b52732; color:white"class="card px-3 py-1 d-flex align-items-center">
-            <b style="white-space: nowrap; cursor: pointer;" (click)="showPopEscaloes()"> {{this.escalao_descritivo}} </b>
-          </div>
-    </div>
-  </div>
-</nav>
+<div class="sm-bar">
+  <span class="sm-bar__title">{{getTitle()}}</span>
+  <button *ngIf="!isAtleta" type="button" class="sm-equipa" (click)="showPopEscaloes()" title="Mudar de equipa">
+    <i class="fa-solid fa-users" aria-hidden="true"></i>
+    <span class="sm-equipa__nome">{{this.escalao_descritivo}}</span>
+  </button>
+  <button type="button" class="sm-bar__toggle" [class.is-open]="sidebarVisible" (click)="sidebarToggle()"
+    aria-controls="sm-menu" [attr.aria-expanded]="sidebarVisible" [attr.aria-label]="sidebarVisible ? 'Fechar menu' : 'Abrir menu'">
+    <span></span><span></span><span></span>
+  </button>
+</div>
+<!-- Em mobile, tocar fora do painel do menu fecha-o -->
+<div class="sm-overlay" *ngIf="sidebarVisible" (click)="sidebarClose()" aria-hidden="true"></div>

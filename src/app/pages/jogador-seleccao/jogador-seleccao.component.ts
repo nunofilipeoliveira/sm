@@ -1,12 +1,12 @@
 import { PresencaService } from './../../services/presenca.service';
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { EquipaService } from '../../services/equipa.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FiltroJogadorPipe } from './filtroJogador.pipe';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
-import { cp } from 'fs';
+import { mensagemErroLista } from '../administracao/convite-link';
 
 
 
@@ -30,8 +30,9 @@ export class JogadorSeleccaoComponent implements OnInit {
   public escaloesDisponiveis: string[] = [];
   idjogo: number = 0;
   public jogadoresSelecionados: number[] = [];
+  public erro: string = '';
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal) { }
+  constructor(private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal) { }
 
 
 
@@ -45,9 +46,7 @@ export class JogadorSeleccaoComponent implements OnInit {
       console.log('JogadorSeleccaoComponent | origem_gestao_equipa já definido como true via modal');
     }
 
-    const routeParams = this.route.snapshot.paramMap;
-    this.idEscalao = Number(routeParams.get('id'));
-    this.idjogo = Number(routeParams.get('idjogo'));
+    // É um modal: idEscalao e idjogo vêm do componente que o abre, não da rota (R1)
     console.log('JogadorSeleccaoComponent | idjogo:', this.idjogo);
 
     console.log('JogadorSeleccaoComponent | idEscalao:', this.idEscalao);
@@ -55,13 +54,7 @@ export class JogadorSeleccaoComponent implements OnInit {
       console.log("JogadorSeleccaoComponent | Modo seleção jogador genérico");
       this.origem_gestao_equipa = true;
       this.idEscalao = this.idEscalao * -1;
-      let nomeJogador = String(routeParams.get('nomeJogador'));
       console.log('JogadorSeleccaoComponent | idEscalao:', this.idEscalao);
-      console.log('JogadorSeleccaoComponent | nomeJogador:', nomeJogador);
-      if (nomeJogador != "null") {
-        console.log("JogadorSeleccaoComponent | Modo nomeJogador");
-        this.filtro_nome = nomeJogador
-      }
 
     } else {
       console.log("JogadorSeleccaoComponent | Modo seleção jogador origem marcação presença");
@@ -72,6 +65,13 @@ export class JogadorSeleccaoComponent implements OnInit {
     }
 
     console.log('JogadorSeleccaoComponent | ngOnInit - origem_gestao_equipa final:', this.origem_gestao_equipa);
+
+    // Equipa inválida (0, vazia ou NaN): não envia o pedido (R5)
+    if (!(this.idEscalao > 0)) {
+      this.spinner = false;
+      this.erro = 'Não foi possível identificar a equipa. Feche esta janela e volte a escolher a equipa.';
+      return;
+    }
 
     let modoObterJogadores = '0';
     if (this.origem_gestao_equipa == true) {
@@ -93,8 +93,16 @@ export class JogadorSeleccaoComponent implements OnInit {
           }
         },
         error: error => {
-          console.log("FichaJogadorComponent | Serviço gravarFichaJogador Erro!!");
-
+          this.spinner = false;
+          console.log('JogadorSeleccaoComponent | getJogadoresDisponiveis Erro', error);
+          // 401 sem renovação: o interceptor já foi para o login; o modal não pode ficar aberto por cima (Q6)
+          if (error?.status === 401) {
+            this.activeModal.close({ action: 'cancel' });
+            return;
+          }
+          this.erro = mensagemErroLista(error,
+            'Não tem permissão para ver os jogadores desta equipa.',
+            'Não foi possível carregar a lista de jogadores. Verifique a ligação e tente novamente.');
         }
       });
 

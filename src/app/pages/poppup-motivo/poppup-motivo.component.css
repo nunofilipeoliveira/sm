@@ -9,7 +9,7 @@
 
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-   background-image: linear-gradient(to bottom, #273890, #b52732);
+   background-image: linear-gradient(to bottom, var(--sm-primary), var(--sm-accent));
    background-repeat: no-repeat;
    background-size: cover;
 

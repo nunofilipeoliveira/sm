@@ -442,9 +442,9 @@ export class PresencasComponent implements OnInit {
 
   getSortIcon(column: string): string {
     if (this.sortColumn !== column) {
-      return 'fas fa-sort text-muted';
+      return 'fa-solid fa-sort text-muted';
     }
-    return this.sortDirection === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+    return this.sortDirection === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down';
   }
 
   loadFromBDPresencas(parmFiltro: string) {

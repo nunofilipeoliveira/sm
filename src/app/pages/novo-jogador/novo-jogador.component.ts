@@ -8,6 +8,10 @@ import { CommonModule } from '@angular/common';
 import { LoginServiceService } from '../../services/login-service.service';
 import { FormsModule } from '@angular/forms';
 import { EquipaData } from '../equipa/equipaData';
+import { limpaNumero, mensagemErroGravar } from '../administracao/convite-link';
+
+// nif e licenca são int no JogadorData do backend
+const MAX_INT = 2147483647;
 
 
 
@@ -186,6 +190,22 @@ export class NovoJogadorComponent implements OnInit {
     }
 
 
+    // NIF e licença: só dígitos (sem espaços); vazio continua permitido e segue como 0
+    if (!this.sbmError) {
+      const nif = limpaNumero(this.jogadorData.nif, MAX_INT);
+      const licenca = limpaNumero(this.jogadorData.licenca, MAX_INT);
+      if (nif === null || licenca === null) {
+        this.sbmError = true;
+        this.mensagemErro = nif === null
+          ? 'O contribuinte só pode ter algarismos.'
+          : 'O nº de licença só pode ter algarismos.';
+        document.location.href = '#top';
+      } else {
+        this.jogadorData.nif = Number(nif);
+        this.jogadorData.licenca = Number(licenca);
+      }
+    }
+
     // Com "Criar acesso de atleta": validar antes de criar o que quer que seja
     if (!this.sbmError && this.criarAcesso) {
       const erro = this.validarConvite();
@@ -233,7 +253,7 @@ export class NovoJogadorComponent implements OnInit {
             console.log("FichaJogadorComponent | Serviço gravarFichaJogador Erro!!");
             this.sbmError = true;
             this.spinner = false;
-            this.mensagemErro = 'Erro ao gravar a ficha do jogador. Por favor, tente novamente.';
+            this.mensagemErro = mensagemErroGravar(error, 'Erro ao gravar a ficha do jogador. Por favor, tente novamente.');
           }
         });
     }

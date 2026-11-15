@@ -198,6 +198,15 @@ export class GestaoEquipaComponent implements OnInit {
           console.log('GestaoEquipaComponent | Total de jogadores a adicionar:', total);
 
           let erros = 0;
+          // Cada jogador conta uma vez (adicionado, erro ou já existente); recarrega quando todos terminarem
+          let processados = 0;
+          const marcaProcessado = () => {
+            processados++;
+            if (processados === total) {
+              console.log('GestaoEquipaComponent | Todos os jogadores processados, recarregando equipa. Adicionados:', adicionados, 'Erros:', erros);
+              this.recarregarEquipa();
+            }
+          };
           
           for (const jogador of result.data) {
             console.log('GestaoEquipaComponent | Processando jogador:', jogador);
@@ -217,34 +226,18 @@ export class GestaoEquipaComponent implements OnInit {
                   }
                   adicionados++;
                   console.log('GestaoEquipaComponent | Jogador adicionado com sucesso:', jogador.nome, 'Total adicionados:', adicionados);
-
-                  // Quando todos os jogadores forem processados (adicionados + erros + já existentes), recarregar a equipa
-                  if (adicionados + erros === total) {
-                    console.log('GestaoEquipaComponent | Todos os jogadores processados, recarregando equipa');
-                    this.recarregarEquipa();
-                  }
+                  marcaProcessado();
                 },
                 error: (error) => {
                   console.error('GestaoEquipaComponent | Erro ao adicionar jogador:', error);
                   alert('Erro ao adicionar jogador: ' + jogador.nome);
                   erros++;
-                  adicionados++; // Contar como processado
-                  
-                  // Quando todos os jogadores forem processados, recarregar a equipa
-                  if (adicionados + erros === total) {
-                    console.log('GestaoEquipaComponent | Todos os jogadores processados (com erros), recarregando equipa');
-                    this.recarregarEquipa();
-                  }
+                  marcaProcessado();
                 }
               });
             } else {
-              adicionados++;
-              erros++; // Contar como processado mesmo já existindo
-              console.log('GestaoEquipaComponent | Jogador já existe, pulando. Total processados:', adicionados);
-              if (adicionados + erros === total) {
-                console.log('GestaoEquipaComponent | Todos os jogadores processados (alguns já existiam), recarregando equipa');
-                this.recarregarEquipa();
-              }
+              console.log('GestaoEquipaComponent | Jogador já existe, pulando.');
+              marcaProcessado();
             }
           }
         } else if (result && result.action === 'novo') {

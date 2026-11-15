@@ -743,7 +743,7 @@ export class FichaJogadorComponent implements OnInit {
   }
 
   toggleJogosDetail(item: { escalao: string; jogos: JogoData[] }) {
-    console.log('🚀 toggleJogosDetail | escalao:', item.escalao);
+    console.log('toggleJogosDetail | escalao:', item.escalao);
     if (this.expandedEscalao === item.escalao) {
       this.expandedEscalao = '';
     } else {
@@ -752,14 +752,14 @@ export class FichaJogadorComponent implements OnInit {
   }
 
   toggleCompeticaoJogos(escalao: string, competicao: string) {
-    console.log('🚀 toggleCompeticaoJogos | escalao:', escalao, '| competicao:', competicao);
+    console.log('toggleCompeticaoJogos | escalao:', escalao, '| competicao:', competicao);
     const key = escalao + '_' + competicao;
     if (this.expandedCompeticaoJogos === key) {
       this.expandedCompeticaoJogos = '';
     } else {
       this.expandedCompeticaoJogos = key;
     }
-    console.log('🚀 toggleCompeticaoJogos | expandedCompeticaoJogos:', this.expandedCompeticaoJogos);
+    console.log('toggleCompeticaoJogos | expandedCompeticaoJogos:', this.expandedCompeticaoJogos);
   }
 
   getJogosPorCompeticao(jogos: JogoData[]): any[] {

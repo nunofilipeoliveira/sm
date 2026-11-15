@@ -17,7 +17,7 @@
             <div class="row align-items-center">
               <div class="col-md-6 col-12 mb-3 mb-md-0">
                 <h4 class="card-title mb-0 text-primary">
-                  <i class="fas fa-calendar-check me-2"></i>Controlo de Presenças
+                  Controlo de Presenças
                 </h4>
               </div>
               <div class="col-md-6 col-12 text-md-end">
@@ -42,7 +42,7 @@
             <div class="row">
               <div class="col-12 mb-3">
                 <label class="form-label fw-bold text-muted mb-3">
-                  <i class="fas fa-filter me-2"></i>Filtrar por período:
+                  Filtrar por período:
                 </label>
                 <mat-button-toggle-group
                   name="filtroData"
@@ -50,16 +50,16 @@
                   [(ngModel)]="filtro"
                   class="d-flex flex-wrap gap-2 filter-toggle-group">
                   <mat-button-toggle value="todos" class="btn-sm filter-btn">
-                    <i class="fas fa-calendar-alt me-1"></i>Todos
+                    Todos
                   </mat-button-toggle>
                   <mat-button-toggle value="mes_atual" class="btn-sm filter-btn">
-                    <i class="fas fa-calendar-day me-1"></i>Mês Atual
+                    Mês Atual
                   </mat-button-toggle>
                   <mat-button-toggle value="semana_atual" class="btn-sm filter-btn">
-                    <i class="fas fa-calendar-week me-1"></i>Semana Atual
+                    Semana Atual
                   </mat-button-toggle>
                   <mat-button-toggle value="datas" class="btn-sm filter-btn">
-                    <i class="fas fa-calendar-range me-1"></i>Datas específicas
+                    Datas específicas
                   </mat-button-toggle>
                 </mat-button-toggle-group>
               </div>
@@ -68,29 +68,29 @@
                 <div class="row g-3 align-items-end">
                   <div class="col-md-4 col-12">
                     <label class="form-label fw-bold text-muted">
-                      <i class="fas fa-calendar-plus me-2"></i>Data Início:
+                      Data Início:
                     </label>
                     <div class="input-group">
                       <span class="input-group-text bg-light border-end-0">
-                        <i class="fas fa-calendar-day text-primary"></i>
+                        <i class="fa-solid fa-calendar-day text-primary" aria-hidden="true"></i>
                       </span>
                       <ngb-datepicker #dp [(ngModel)]="filtro_dataInicio" class="d-block border-start-0"></ngb-datepicker>
                     </div>
                   </div>
                   <div class="col-md-4 col-12">
                     <label class="form-label fw-bold text-muted">
-                      <i class="fas fa-calendar-minus me-2"></i>Data Fim:
+                      Data Fim:
                     </label>
                     <div class="input-group">
                       <span class="input-group-text bg-light border-end-0">
-                        <i class="fas fa-calendar-day text-primary"></i>
+                        <i class="fa-solid fa-calendar-day text-primary" aria-hidden="true"></i>
                       </span>
                       <ngb-datepicker #dp [(ngModel)]="filtro_dataFim" class="d-block border-start-0"></ngb-datepicker>
                     </div>
                   </div>
                   <div class="col-md-4 col-12">
                     <button type="button" class="btn btn-primary w-100 filter-apply-btn" (click)="aplicarFiltro()">
-                      <i class="fas fa-search me-2"></i>Aplicar Filtro
+                      Aplicar Filtro
                     </button>
                   </div>
                 </div>
@@ -105,7 +105,6 @@
     <div class="row" *ngIf="semRegistos">
       <div class="col-12">
         <div class="alert alert-info text-center py-5" role="alert">
-          <i class="fas fa-info-circle fa-3x mb-3 text-info"></i>
           <h5 class="alert-heading">Sem registos encontrados</h5>
           <p class="mb-0">Não existem presenças registadas para o período selecionado.</p>
         </div>
@@ -119,17 +118,16 @@
           <div class="card-header bg-light">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
               <h5 class="mb-0">
-                <i class="fas fa-table me-2"></i>Quadro de Presenças
+                Quadro de Presenças
               </h5>
               <div class="d-flex align-items-center gap-2 flex-wrap">
                 <button type="button" class="export-pdf-btn" (click)="exportarPDF()"
                   [disabled]="exportandoPDF || spinner"
                   title="Exportar para PDF exatamente a informação apresentada (respeitando os filtros de período e de atleta)">
-                  <i class="fas" [ngClass]="exportandoPDF ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+                  <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" *ngIf="exportandoPDF"></i>
                   <span>{{ exportandoPDF ? 'A gerar...' : 'Exportar' }}</span>
                 </button>
                 <button type="button" class="name-filter-toggle-btn" [class.active]="flagFiltroNomes" (click)="toggleFiltroNomes()">
-                  <i class="fas fa-search"></i>
                   <span>Filtrar Nomes</span>
                   <span class="filter-count-badge" *ngIf="flagFiltroNomes && filtroNomes.length > 1">{{filtroNomes.length}}</span>
                 </button>
@@ -138,21 +136,19 @@
 
             <!-- Barra de filtro por nome (chips), fora da tabela -->
             <div class="name-filter-bar" *ngIf="flagFiltroNomes">
-              <i class="fas fa-filter name-filter-bar-icon"></i>
 
               <div class="name-filter-chip" *ngFor="let filtro of filtroNomes; index as i; trackBy: trackByIndex">
-                <i class="fas fa-user chip-icon"></i>
                 <input type="text" class="name-filter-input" placeholder="Nome do jogador..."
                   [(ngModel)]="filtroNomes[i]" (input)="filtrarTabela()" />
                 <button type="button" class="chip-remove-btn"
                   (click)="i === 0 ? toggleFiltroNomes() : removeFiltro(i)"
                   [title]="i === 0 ? 'Fechar filtro de nomes' : 'Remover este filtro'">
-                  <i class="fas fa-times"></i>
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
               </div>
 
               <button type="button" class="name-filter-add-btn" (click)="addFiltro()" title="Adicionar outro filtro">
-                <i class="fas fa-plus"></i>Adicionar
+                Adicionar
               </button>
             </div>
           </div>
@@ -163,8 +159,8 @@
                   <tr>
                     <th class="border-0 fw-bold text-muted sortable-header" style="width: 140px; min-width: 140px; max-width: 140px;" (click)="sortTable('nome')" role="button">
                       <div class="d-flex align-items-center justify-content-between">
-                        <span><i class="fas fa-user me-1"></i>Nome</span>
-                        <i [class]="getSortIcon('nome')" class="sort-icon"></i>
+                        <span>Nome</span>
+                        <i [class]="getSortIcon('nome')" aria-hidden="true" class="sort-icon"></i>
                       </div>
                     </th>
                     <ng-container *ngIf="!modoResumo">
@@ -176,44 +172,43 @@
                       <th class="text-end border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" (click)="sortTable('total')" role="button">
                         <div class="d-flex align-items-center justify-content-end">
                           <span>Total</span>
-                          <i [class]="getSortIcon('total')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('total')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                     </ng-container>
                     <ng-container *ngIf="modoResumo">
                       <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Presença" placement="top" container="body" (click)="sortTable('presenca')" role="button">
                         <div class="d-flex align-items-center justify-content-center">
-                          <i class="fas fa-check-circle text-success me-1"></i>
+                          <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>
                           <span>P</span>
-                          <i [class]="getSortIcon('presenca')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('presenca')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                       <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Justificada" placement="top" container="body" (click)="sortTable('falta_justificada')" role="button">
                         <div class="d-flex align-items-center justify-content-center">
-                          <i class="fas fa-exclamation-triangle text-warning me-1"></i>
+                          <i class="fa-solid fa-circle-minus text-warning me-1" aria-hidden="true"></i>
                           <span>FJ</span>
-                          <i [class]="getSortIcon('falta_justificada')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('falta_justificada')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                       <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Injustificada" placement="top" container="body" (click)="sortTable('falta_injustificada')" role="button">
                         <div class="d-flex align-items-center justify-content-center">
-                          <i class="fas fa-times-circle text-danger me-1"></i>
+                          <i class="fa-solid fa-circle-xmark text-danger me-1" aria-hidden="true"></i>
                           <span>FI</span>
-                          <i [class]="getSortIcon('falta_injustificada')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('falta_injustificada')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                       <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Lesão" placement="top" container="body" (click)="sortTable('falta_lesao')" role="button">
                         <div class="d-flex align-items-center justify-content-center">
-                          <i class="fas fa-medkit text-info me-1"></i>
+                          <i class="fa-solid fa-kit-medical text-info me-1" aria-hidden="true"></i>
                           <span>FL</span>
-                          <i [class]="getSortIcon('falta_lesao')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('falta_lesao')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                       <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Taxa Presença" placement="top" container="body" (click)="sortTable('taxa_presenca')" role="button">
                         <div class="d-flex align-items-center justify-content-center">
-                          <i class="fas fa-percentage me-1"></i>
                           <span>TP</span>
-                          <i [class]="getSortIcon('taxa_presenca')" class="sort-icon ms-1"></i>
+                          <i [class]="getSortIcon('taxa_presenca')" aria-hidden="true" class="sort-icon ms-1"></i>
                         </div>
                       </th>
                     </ng-container>
@@ -225,7 +220,7 @@
                   <ng-container *ngIf="!modoResumo">
                     <tr class="table-light">
                       <th class="border-0 fw-bold text-muted small">
-                        <i class="fas fa-clock me-2"></i>Hora
+                        Hora
                       </th>
                       <th *ngFor="let presenca of presencas" class="text-center border-0 fw-bold text-muted small" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
                         {{presenca.hora}}
@@ -258,7 +253,7 @@
                     <!-- Totals Row -->
                     <tr class="table-light fw-bold">
                       <td class="border-0">
-                        <i class="fas fa-calculator me-2 text-primary"></i>Total
+                        Total
                       </td>
                       <td *ngFor="let countJogadorTreino of count_presenca_por_treino; index as posicao" class="text-center border-0" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
                         {{countJogadorTreino}}

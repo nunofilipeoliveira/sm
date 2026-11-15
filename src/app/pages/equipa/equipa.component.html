@@ -11,9 +11,6 @@
       <div class="card-header-modern">
         <div class="d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center">
-            <div class="icon-circle me-3">
-              <i class="nc-icon nc-single-02 text-white"></i>
-            </div>
             <div>
               <h5 class="mb-0 fw-bold" style="color: #000000;">Plantel</h5>
               <small style="color: #000000;">Jogadores da equipa</small>
@@ -36,14 +33,13 @@
                 <h6 class="jogador-nome">{{jogador.nome}}</h6>
                 <div class="jogador-details">
                   <span class="idade-badge">
-                    <i class="nc-icon nc-calendar-60 me-1"></i>
                     {{jogador.data_nascimento | idade : epocaAtual.anoInicio : idadeEscalao}}
                   </span>
                 </div>
               </div>
               <div class="jogador-action">
-                <button type="button" class="btn-modern" (click)="doFichaAtleta(jogador.id); $event.stopPropagation()">
-                  <i class="nc-icon nc-zoom-split"></i>
+                <button aria-label="Ver ficha do atleta" type="button" class="btn-modern" (click)="doFichaAtleta(jogador.id); $event.stopPropagation()">
+                  <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -57,9 +53,6 @@
       <div class="card-header-modern">
         <div class="d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center">
-            <div class="icon-circle me-3">
-              <i class="nc-icon nc-badge text-white"></i>
-            </div>
             <div>
               <h5 class="mb-0 fw-bold" style="color: #000000;">Staff</h5>
               <small style="color: #000000;">Equipa técnica</small>
@@ -84,8 +77,8 @@
                 </div>
               </div>
               <div class="staff-action">
-                <button type="button" class="btn-modern" (click)="doFichaStaff(stafItem.id, stafItem.id_jogador); $event.stopPropagation()">
-                  <i class="nc-icon nc-zoom-split"></i>
+                <button aria-label="Ver ficha do staff" type="button" class="btn-modern" (click)="doFichaStaff(stafItem.id, stafItem.id_jogador); $event.stopPropagation()">
+                  <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                 </button>
               </div>
             </div>

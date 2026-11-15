@@ -81,24 +81,24 @@
                                 <!-- Botões de Ação -->
                                 <div class="mt-4">
                                     <button class="btn btn-info btn-sm mr-1" (click)="abrirEditarUtilizador()">
-                                        <i class="nc-icon nc-ruler-pencil"></i> Editar
+                                        Editar
                                     </button>
                                     <button *ngIf="utilizador.estado === '1' && !isPropriaConta" class="btn btn-warning btn-sm mr-1"
                                         (click)="desativarUtilizador()">
-                                        <i class="nc-icon nc-simple-remove"></i> Desativar
+                                        Desativar
                                     </button>
                                     <button *ngIf="utilizador.estado === '0'" class="btn btn-success btn-sm mr-1"
                                         (click)="ativarUtilizador()">
-                                        <i class="nc-icon nc-check-2"></i> Ativar
+                                        Ativar
                                     </button>
 
                                                                         <button  class="btn btn-success btn-sm mr-1"
                                         (click)="resetPWD()">
-                                        <i class="nc-icon nc-check-2"></i> Reset Password
+                                        Reset Password
                                     </button>
 
                                     <button class="btn btn-secondary btn-sm mr-1" (click)="voltar()">
-                                        <i class="nc-icon nc-arrow-left"></i> Voltar
+                                        Voltar
                                     </button>
                                 </div>
                                 <div *ngIf="erroAcao" class="alert alert-danger mt-3" role="alert">{{ erroAcao }}</div>
@@ -261,7 +261,7 @@
                             (click)="salvarUtilizador()" [disabled]="!novoUtilizador.nome ">Guardar</button>
                         <button *ngIf="modoNovoUtilizador" type="button" class="btn btn-primary"
                             (click)="criarUtilizador()"
-                            [disabled]="isNovoAtleta ? !podeCriarAtleta : (!novoUtilizador.nome || !novoUtilizador.user || !novoUtilizador.email)">Criar</button>
+                            [disabled]="isNovoAtleta ? !podeCriarAtleta : (aCriar || !novoUtilizador.nome || !novoUtilizador.user || !novoUtilizador.email)">Criar</button>
                     </div>
                 </div>
             </div>

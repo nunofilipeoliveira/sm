@@ -13,7 +13,7 @@
                             onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'"
                             alt="Logotipo da Equipa" class="logo-equipa me-3" />
                         <div>
-                            <h2 class="mb-1"><i class="nc-icon nc-trophy me-2"></i>Convocatória para o Jogo</h2>
+                            <h2 class="mb-1">Convocatória para o Jogo</h2>
 
                         </div>
                     </div>
@@ -35,10 +35,10 @@
             </div>
 
             <ngb-alert type="success" *ngIf="sbmSuccess" (closed)="sbmSuccess = false">
-                <i class="nc-icon nc-check-2 me-2"></i>Convocatória salva com sucesso!
+                <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>Convocatória salva com sucesso!
             </ngb-alert>
             <ngb-alert type="danger" *ngIf="sbmError" (closed)="sbmError = false">
-                <i class="nc-icon nc-alert-circle-i me-2"></i>{{ errorMessage }}
+                <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>{{ errorMessage }}
             </ngb-alert>
 
             <div *ngIf="!loading && jogo">
@@ -46,7 +46,7 @@
                 <!-- Card de Detalhes do Jogo com Logotipos -->
                 <div class="card shadow-lg mb-4">
                     <div class="card-header bg-info text-white d-flex align-items-center justify-content-between">
-                        <h5 class="card-title mb-0"><i class="nc-icon nc-calendar-60 me-2"></i>Detalhes do Jogo</h5>
+                        <h5 class="card-title mb-0">Detalhes do Jogo</h5>
                     </div>
                     <div class="card-body">
                         <div class="row align-items-center">
@@ -102,8 +102,7 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="info-box" [class.edit-mode]="!isModoVisualizacao">
 
-                                            <label class="info-label"> <i
-                                                    class="nc-icon nc-time-alarm info-icon"></i>Hora de
+                                            <label class="info-label">Hora de
                                                 Concentração</label>
                                             <div class="info-value" *ngIf="isModoVisualizacao">
                                                 {{ jogo.hora_concentracao }}
@@ -117,7 +116,6 @@
                                     <!-- Observações -->
                                     <div *ngIf="jogo.obs || !isModoVisualizacao" class="col-md-6 mb-3">
                                         <div class="info-box" [class.edit-mode]="!isModoVisualizacao">
-                                            <i class="nc-icon nc-notes info-icon"></i>
                                             <label class="info-label">Observações</label>
                                             <div class="info-value" *ngIf="isModoVisualizacao">
                                                 {{ jogo.obs }}
@@ -160,9 +158,9 @@
                                         (click)="toggleSelecao(atleta)" class="atleta-row">
                                         <td>
                                             <i *ngIf="atleta.selecionado && !isModoVisualizacao"
-                                                class="nc-icon nc-check-2 text-success"></i>
+                                                class="fa-solid fa-check text-success" aria-hidden="true"></i>
                                             <i *ngIf="!atleta.selecionado"
-                                                class="nc-icon nc-simple-remove text-muted"></i>
+                                                class="fa-solid fa-xmark text-muted" aria-hidden="true"></i>
                                         </td>
                                         <td>
                                             <div class="d-flex align-items-center">
@@ -252,7 +250,7 @@
                 <!-- Botões de Ação -->
                 <div class="d-flex justify-content-between ">
                     <button type="button" class="btn btn-secondary btn-lg" (click)="voltar()">
-                        <i class="nc-icon nc-minimal-left me-2"></i> Voltar
+                        Voltar
                     </button>
                     <button *ngIf="isModoVisualizacao" type="button" class="btn btn-warning btn-lg"
                         (click)="editarConvocatoria()">
@@ -268,7 +266,7 @@
                     </button>
                     <button *ngIf="!isModoVisualizacao" type="button" class="btn btn-success btn-lg"
                         (click)="salvarConvocatoria()" [disabled]="selecionadosCount === 0">
-                        <i class="nc-icon nc-check-2 me-2"></i> Confirmar Convocatória ({{ selecionadosCount }}
+                        Confirmar Convocatória ({{ selecionadosCount }}
                         Selecionados)
                     </button>
                 </div>
@@ -336,7 +334,7 @@
         <img [src]="'assets/img/clubes/clube_' + meuClubeid + '.png'"
             onerror="this.src='assets/img/clubes/default_clube.png'" alt="Logotipo do Clube"
             style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 18px; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1);" />
-        <h2 style="color: #273890; margin: 0; font-size: 28px; font-weight: 700;">Convocatória Oficial</h2>
+        <h2 style="color: var(--sm-primary); margin: 0; font-size: 28px; font-weight: 700;">Convocatória Oficial</h2>
         <p style="color: #6c757d; margin: 8px 0 0 0; font-size: 17px;"><strong>Equipa:</strong> {{ nomeEscalao }} <span
                 *ngIf="jogo?.tipoEquipa==='B'">({{jogo.tipoEquipa}})</span></p>
     </div>
@@ -344,7 +342,7 @@
     <!-- Detalhes do Jogo -->
     <div
         style="background: #e9ecef; padding: 18px; border-radius: 10px; margin-bottom: 25px; text-align: center; position: relative; z-index: 1;">
-        <h3 style="color: #b52732; margin: 0 0 12px 0; font-size: 18px; font-weight: 600;">Detalhes do Jogo</h3>
+        <h3 style="color: var(--sm-primary); margin: 0 0 12px 0; font-size: 18px; font-weight: 600;">Detalhes do Jogo</h3>
         <p style="margin: 5px 0; font-size: 18px; color: #495057;">
             <strong>Adversário:</strong>
             <img src="assets/img/clubes/clube_{{ jogo.equipa_adv_id }}.png"
@@ -363,9 +361,9 @@
             <strong>Jogo nº:</strong>
             {{ jogo.numeroJogo}}
         </p>
-        <p style="margin: 5px 0; font-size: 18px; color: #495057;"><strong>🗓 </strong> {{ jogo.data |
+        <p style="margin: 5px 0; font-size: 18px; color: #495057;"><strong>Data:</strong> {{ jogo.data |
             date:'dd/MM/yyyy' }} às {{ jogo.hora || 'Indefinida' }}</p>
-        <p style="margin: 5px 0; font-size: 18px; color: #495057;"><strong>📍</strong> {{ jogo.local || 'Indefinido' }}
+        <p style="margin: 5px 0; font-size: 18px; color: #495057;"><strong>Local:</strong> {{ jogo.local || 'Indefinido' }}
         </p>
         <p style="margin: 5px 0; font-size: 18px; color: #495057;"><strong>Hora de concentração:</strong> {{
             jogo.hora_concentracao }}</p>
@@ -377,7 +375,7 @@
 
     <!-- Lista de Convocados com Avatares -->
     <div style="margin-bottom: 25px; position: relative; z-index: 1;">
-        <h3 style="color: #273890; margin: 0 0 18px 0; font-size: 22px; font-weight: 600; text-align: center;">Atletas
+        <h3 style="color: var(--sm-primary); margin: 0 0 18px 0; font-size: 22px; font-weight: 600; text-align: center;">Atletas
             Convocados</h3>
         <div *ngIf="selecionadosCount > 0; else semConvocados"
             style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px;">
@@ -388,7 +386,7 @@
     <div style="display: flex; align-items: center; width: 100%;">
         <img [src]="'assets/img/jogadores/' + atleta.id_jogador + '_avatar.jpg'"
             onerror="this.src='assets/img/jogadores/default_avatar.jpg'" alt="{{ atleta.nome_jogador }}"
-            style="width: 55px; height: 55px; border-radius: 50%; margin-right: 18px; object-fit: cover; border: 2px solid #273890;" />
+            style="width: 55px; height: 55px; border-radius: 50%; margin-right: 18px; object-fit: cover; border: 2px solid var(--sm-primary);" />
         <span style="font-size: 20px; color: #343a40;">{{ atleta.nome_jogador }}</span>
     </div>
 

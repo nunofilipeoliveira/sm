@@ -67,8 +67,8 @@
       <p class="game-league"><img src="assets/img/competicoes/c_{{ jogo.competicao_id }}.png"
           onerror="this.onerror=null; this.src='assets/img/competicoes/default_competicao.png'" class="flag-icon" />
         {{jogo.competicao_nome}} <span *ngIf="jogo.numeroJogo"> (Jogo Nº:{{jogo.numeroJogo}} )</span></p>
-      <p class="game-date">📅 {{jogo.data | date: 'fullDate'}} - {{jogo.hora}}</p>
-      <p class="game-venue">📍 {{jogo.local}}</p>
+      <p class="game-date">{{jogo.data | date: 'fullDate'}} - {{jogo.hora}}</p>
+      <p class="game-venue">{{jogo.local}}</p>
     </div>
 
     <div *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto && !mostrarTimelineVisualizacao" class="team-staff">
@@ -81,11 +81,11 @@
          e mostra-se a vista normal dos jogadores; ao carregar, troca-se uma pela outra. -->
     <div class="jc-vista-cards" *ngIf="!mostrarRegisto && modoRegisto==='CRONOMETRO' && cronoConfigSalva && timeline.length">
       <button type="button" class="jc-vista-card" [class.jc-vista-card-ativo]="mostrarTimelineVisualizacao" (click)="mostrarTimelineVisualizacao = !mostrarTimelineVisualizacao">
-        <span class="jc-vista-card-icon"><i class="fas" [ngClass]="mostrarTimelineVisualizacao ? 'fa-users' : 'fa-timeline'"></i></span>
+        <span class="jc-vista-card-icon"><i class="fa-solid" aria-hidden="true" [ngClass]="mostrarTimelineVisualizacao ? 'fa-users' : 'fa-timeline'"></i></span>
         <span class="jc-vista-card-label">{{ mostrarTimelineVisualizacao ? 'Jogadores' : 'Timeline' }}</span>
       </button>
       <button type="button" class="jc-vista-card" (click)="mostrarModalTemposJogo = true">
-        <span class="jc-vista-card-icon"><i class="fas fa-stopwatch"></i></span>
+        <span class="jc-vista-card-icon"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i></span>
         <span class="jc-vista-card-label">Tempos</span>
       </button>
     </div>
@@ -94,13 +94,13 @@
          visualização só aparece quando o indicador acima é ativado. -->
     <div class="jc-timeline" *ngIf="modoRegisto==='CRONOMETRO' && cronoConfigSalva && timeline.length && (mostrarRegisto || mostrarTimelineVisualizacao)">
       <div class="jc-secao-titulo">
-        <h4><i class="fas fa-timeline"></i> Timeline do jogo</h4>
+        <h4>Timeline do jogo</h4>
         <div class="jc-secao-acoes">
-          <button type="button" class="jc-icon-btn jc-icon-btn-add" *ngIf="mostrarRegisto" (click)="abrirNovoEvento()" title="Adicionar evento">
-            <i class="fas fa-plus"></i>
+          <button aria-label="Adicionar evento" type="button" class="jc-icon-btn jc-icon-btn-add" *ngIf="mostrarRegisto" (click)="abrirNovoEvento()" title="Adicionar evento">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
           </button>
-          <button type="button" class="jc-icon-btn" (click)="recarregarTimeline()" title="Atualizar">
-            <i class="fas fa-rotate"></i>
+          <button aria-label="Atualizar" type="button" class="jc-icon-btn" (click)="recarregarTimeline()" title="Atualizar">
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -115,12 +115,11 @@
       </div>
 
       <div class="jc-vazio-estado" *ngIf="eventosTimelineVisiveis().length===0">
-        <div class="jc-vazio-icon"><i class="fas fa-filter-circle-xmark"></i></div>
         <p class="jc-vazio">Sem eventos deste tipo até agora.</p>
       </div>
       <div class="jc-tl" *ngIf="eventosTimelineVisiveis().length">
         <div *ngFor="let ev of eventosTimelineVisiveis()" class="jc-tl-item">
-          <div class="jc-tl-marcador">{{ iconeEvento(ev.tipo_evento) }}</div>
+          <div class="jc-tl-marcador"><i class="{{ iconeEvento(ev.tipo_evento) }}" aria-hidden="true"></i></div>
           <div class="jc-tl-corpo">
             <span class="jc-tl-tempo">{{ ev.tempo_evento }}</span>
             <span class="jc-tl-texto">{{ descreverEvento(ev) }}</span>
@@ -131,11 +130,11 @@
             </div>
           </div>
           <div class="jc-tl-acoes" *ngIf="mostrarRegisto">
-            <button type="button" class="jc-tl-btn" (click)="abrirEditarEvento(ev)" title="Editar evento">
-              <i class="fas fa-pen"></i>
+            <button aria-label="Editar evento" type="button" class="jc-tl-btn" (click)="abrirEditarEvento(ev)" title="Editar evento">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
             </button>
-            <button type="button" class="jc-tl-btn" (click)="eliminarEventoTimeline(ev)" title="Eliminar evento">
-              <i class="fas fa-trash"></i>
+            <button aria-label="Eliminar evento" type="button" class="jc-tl-btn" (click)="eliminarEventoTimeline(ev)" title="Eliminar evento">
+              <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -150,12 +149,10 @@
       <div class="crono-modo-selector">
         <div class="crono-modo-card" [class.crono-modo-ativo]="modoRegisto==='NORMAL'"
           (click)="definirModoRegisto('NORMAL')">
-          <i class="fas fa-list-ol"></i>
           <span>Modo Normal</span>
         </div>
         <div class="crono-modo-card" [class.crono-modo-ativo]="modoRegisto==='CRONOMETRO'"
           (click)="definirModoRegisto('CRONOMETRO')">
-          <i class="fas fa-stopwatch"></i>
           <span>Modo Cronômetro</span>
         </div>
       </div>
@@ -190,7 +187,7 @@
                 [class.jc-titular-ativo]="j.titular" (click)="alternarTitular(j)">
                 <span class="jc-titular-num">{{ j.numero || '-' }}</span>
                 <span class="jc-titular-nome">{{ j.nome.split(' ')[0] }}</span>
-                <i class="fas fa-check jc-titular-check" *ngIf="j.titular"></i>
+                <i class="fa-solid fa-check jc-titular-check" *ngIf="j.titular" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -198,7 +195,7 @@
           <div class="jc-config-acoes">
             <button type="button" class="jc-btn jc-btn-primary" (click)="guardarConfigCronometro()"
               [disabled]="cronoConfigGuardar">
-              <i class="fas" [ngClass]="cronoConfigGuardar ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" *ngIf="cronoConfigGuardar"></i>
               {{ cronoConfigSalva ? 'Guardar alterações' : 'Confirmar e preparar jogo' }}
             </button>
             <button type="button" class="jc-btn jc-btn-ghost" *ngIf="cronoConfigSalva"
@@ -211,11 +208,10 @@
         <!-- Resumo compacto da configuração, quando já está guardada -->
         <div class="jc-config-resumo" *ngIf="cronoConfigSalva && !cronoConfigEditando">
           <div class="jc-config-resumo-info">
-            <i class="fas fa-circle-check"></i>
             <span>{{ cronoDuracaoParteMin }} min por parte · {{ cronoNumeroPartes }} partes · {{ contarTitulares() }} titulares</span>
           </div>
           <button type="button" class="jc-link-btn" (click)="editarConfigCronometro()">
-            <i class="fas fa-pen"></i> Editar
+            Editar
           </button>
         </div>
 
@@ -236,40 +232,40 @@
           <div class="jc-tempo-edicao" *ngIf="cronoTempoEdicaoAtiva">
             <input type="text" [(ngModel)]="cronoTempoEdicaoValor" name="cronoEdicaoTempo" class="jc-input jc-input-tempo"
               placeholder="MM:SS" />
-            <button type="button" class="jc-icon-btn jc-icon-btn-ok" (click)="guardarEdicaoTempoCronometro()" title="Guardar">
-              <i class="fas fa-check"></i>
+            <button aria-label="Guardar" type="button" class="jc-icon-btn jc-icon-btn-ok" (click)="guardarEdicaoTempoCronometro()" title="Guardar">
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
             </button>
-            <button type="button" class="jc-icon-btn" (click)="cancelarEdicaoTempoCronometro()" title="Cancelar">
-              <i class="fas fa-xmark"></i>
+            <button aria-label="Cancelar" type="button" class="jc-icon-btn" (click)="cancelarEdicaoTempoCronometro()" title="Cancelar">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
           <div class="jc-controles">
             <button type="button" class="jc-ctrl-btn jc-ctrl-principal" (click)="iniciarPararCronometro()"
               [title]="cronometroEmExecucao ? 'Parar' : 'Iniciar'">
-              <i class="fas" [ngClass]="cronometroEmExecucao ? 'fa-pause' : 'fa-play'"></i>
+              <i class="fa-solid" aria-hidden="true" [ngClass]="cronometroEmExecucao ? 'fa-pause' : 'fa-play'"></i>
               <span>{{ cronometroEmExecucao ? 'Parar' : 'Iniciar' }}</span>
             </button>
             <button type="button" class="jc-ctrl-btn" (click)="abrirEdicaoTempoCronometro()" *ngIf="!cronoTempoEdicaoAtiva">
-              <i class="fas fa-pen"></i><span>Editar</span>
+              <span>Editar</span>
             </button>
             <button type="button" class="jc-ctrl-btn" (click)="terminarParteAtual()">
-              <i class="fas fa-forward-step"></i><span>Avançar parte</span>
+              <i class="fa-solid fa-forward-step" aria-hidden="true"></i><span>Avançar parte</span>
             </button>
             <button type="button" class="jc-ctrl-btn" (click)="abrirModalSubstituicao()">
-              <i class="fas fa-arrows-rotate"></i><span>Substituição</span>
+              <i class="fa-solid fa-right-left" aria-hidden="true"></i><span>Substituição</span>
             </button>
             <button type="button" class="jc-ctrl-btn" (click)="mostrarModalTemposJogo = true">
-              <i class="fas fa-stopwatch"></i><span>Tempos de jogo</span>
+              <i class="fa-solid fa-stopwatch" aria-hidden="true"></i><span>Tempos de jogo</span>
             </button>
             <button type="button" class="jc-ctrl-btn jc-ctrl-fim" (click)="terminarJogo()">
-              <i class="fas fa-flag-checkered"></i><span>Terminar jogo</span>
+              <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i><span>Terminar jogo</span>
             </button>
           </div>
 
           <!-- Jogadores excluídos (cartão azul) -->
           <div class="jc-excluidos" *ngIf="getJogadoresExcluidos().length > 0">
-            <span class="jc-excluidos-titulo">🟦 Excluídos</span>
+            <span class="jc-excluidos-titulo"><i class="sm-cartao sm-cartao--azul" aria-hidden="true"></i> Excluídos</span>
             <span class="jc-excluido-badge" *ngFor="let j of getJogadoresExcluidos()">
               {{ j.nome.split(' ')[0] }} · {{ tempoExclusaoRestante(j) }}
             </span>
@@ -281,13 +277,13 @@
       <div *ngIf="mostrarModalSubstituicao" class="jc-modal-overlay" (click)="mostrarModalSubstituicao=false">
         <div class="jc-modal" (click)="$event.stopPropagation()">
           <div class="jc-modal-header">
-            <h4><i class="fas fa-arrows-rotate"></i> Substituição</h4>
+            <h4>Substituição</h4>
           </div>
           <p class="jc-sub-ajuda">Podes selecionar vários jogadores de cada lado para fazer várias substituições ao mesmo tempo.</p>
 
           <div class="jc-sub-secao">
             <p class="jc-sub-titulo jc-sub-titulo-sai">
-              <i class="fas fa-arrow-right-from-bracket"></i> Quem sai
+              Quem sai
               <span class="jc-sub-contador" *ngIf="substituicaoSaiSelecionados.length">{{ substituicaoSaiSelecionados.length }}</span>
             </p>
             <div class="jc-sub-grid" *ngIf="jogadoresEmCampo().length">
@@ -296,20 +292,19 @@
                 (click)="toggleSelecaoSai(j.id_jogador)">
                 <span class="jc-sub-chip-num">{{ j.numero || '-' }}</span>
                 <span class="jc-sub-chip-nome">{{ j.nome.split(' ')[0] }}</span>
-                <i class="fas fa-check jc-sub-chip-check" *ngIf="substituicaoSaiSelecionados.includes(j.id_jogador)"></i>
+                <i class="fa-solid fa-check jc-sub-chip-check" *ngIf="substituicaoSaiSelecionados.includes(j.id_jogador)" aria-hidden="true"></i>
               </button>
             </div>
             <div class="jc-vazio-estado jc-vazio-estado-compacta" *ngIf="jogadoresEmCampo().length===0">
-              <div class="jc-vazio-icon"><i class="fas fa-user-slash"></i></div>
               <p class="jc-vazio">Ninguém em campo.</p>
             </div>
           </div>
 
-          <div class="jc-sub-seta"><i class="fas fa-arrow-down"></i></div>
+          <div class="jc-sub-seta"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></div>
 
           <div class="jc-sub-secao">
             <p class="jc-sub-titulo jc-sub-titulo-entra">
-              <i class="fas fa-arrow-right-to-bracket"></i> Quem entra
+              Quem entra
               <span class="jc-sub-contador" *ngIf="substituicaoEntraSelecionados.length">{{ substituicaoEntraSelecionados.length }}</span>
             </p>
             <div class="jc-sub-grid" *ngIf="jogadoresBanco().length">
@@ -318,24 +313,23 @@
                 (click)="toggleSelecaoEntra(j.id_jogador)">
                 <span class="jc-sub-chip-num">{{ j.numero || '-' }}</span>
                 <span class="jc-sub-chip-nome">{{ j.nome.split(' ')[0] }}</span>
-                <i class="fas fa-check jc-sub-chip-check" *ngIf="substituicaoEntraSelecionados.includes(j.id_jogador)"></i>
+                <i class="fa-solid fa-check jc-sub-chip-check" *ngIf="substituicaoEntraSelecionados.includes(j.id_jogador)" aria-hidden="true"></i>
               </button>
             </div>
             <div class="jc-vazio-estado jc-vazio-estado-compacta" *ngIf="jogadoresBanco().length===0">
-              <div class="jc-vazio-icon"><i class="fas fa-couch"></i></div>
               <p class="jc-vazio">Não há jogadores no banco.</p>
             </div>
           </div>
 
           <p class="jc-sub-aviso" *ngIf="substituicaoSaiSelecionados.length !== substituicaoEntraSelecionados.length">
-            <i class="fas fa-triangle-exclamation"></i> O número de jogadores que saem tem de ser igual ao que entram.
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> O número de jogadores que saem tem de ser igual ao que entram.
           </p>
 
           <div class="jc-modal-acoes">
             <button type="button" class="jc-btn jc-btn-primary"
               [disabled]="!substituicaoSaiSelecionados.length || substituicaoSaiSelecionados.length !== substituicaoEntraSelecionados.length"
               (click)="confirmarSubstituicao()">
-              <i class="fas fa-check"></i> Confirmar
+              Confirmar
             </button>
             <button type="button" class="jc-btn jc-btn-ghost" (click)="mostrarModalSubstituicao=false">Cancelar</button>
           </div>
@@ -393,12 +387,12 @@
       <div *ngIf="mostrarModalEvento && eventoEmEdicao" class="jc-modal-overlay" (click)="mostrarModalEvento=false">
         <div class="jc-modal" (click)="$event.stopPropagation()">
           <div class="jc-modal-header">
-            <h4><i class="fas fa-pen"></i> Editar evento</h4>
+            <h4>Editar evento</h4>
           </div>
           <ng-container *ngTemplateOutlet="formEventoTemplate; context: { evento: eventoEmEdicao, prefixo: 'edEv' }"></ng-container>
           <div class="jc-modal-acoes">
             <button type="button" class="jc-btn jc-btn-primary" (click)="guardarEdicaoEvento()">
-              <i class="fas fa-check"></i> Guardar
+              Guardar
             </button>
             <button type="button" class="jc-btn jc-btn-ghost" (click)="mostrarModalEvento=false">Cancelar</button>
           </div>
@@ -409,12 +403,12 @@
       <div *ngIf="mostrarModalNovoEvento && novoEvento" class="jc-modal-overlay" (click)="cancelarNovoEvento()">
         <div class="jc-modal" (click)="$event.stopPropagation()">
           <div class="jc-modal-header">
-            <h4><i class="fas fa-circle-plus"></i> Adicionar evento</h4>
+            <h4>Adicionar evento</h4>
           </div>
           <ng-container *ngTemplateOutlet="formEventoTemplate; context: { evento: novoEvento, prefixo: 'novEv' }"></ng-container>
           <div class="jc-modal-acoes">
             <button type="button" class="jc-btn jc-btn-primary" (click)="guardarNovoEvento()">
-              <i class="fas fa-check"></i> Adicionar
+              Adicionar
             </button>
             <button type="button" class="jc-btn jc-btn-ghost" (click)="cancelarNovoEvento()">Cancelar</button>
           </div>
@@ -470,7 +464,7 @@
           <div class="v2-painel-info">
             <p class="v2-painel-nome">
               {{ jogador.nome }}
-              <i class="fas fa-crown v2-icon-capitao" *ngIf="jogador.capitao" title="Capitão"></i>
+              <abbr class="sm-capitao" *ngIf="jogador.capitao" title="Capitão">C</abbr>
             </p>
             <div class="v2-painel-toggles">
               <div class="v2-mini-field">
@@ -510,7 +504,7 @@
             <span *ngIf="getGoloCount(jogador, tipo.key, !jogador.isGR) > 0" class="v2-card-menos"
               (click)="registarAcao(jogador, 'golos', tipo.key, -1, tipo.label)">−</span>
             <div class="v2-card-conteudo" (click)="registarAcao(jogador, 'golos', tipo.key, 1, tipo.label)">
-              <i class="fas fa-futbol v2-card-icone"></i>
+              <i class="fa-solid fa-bullseye v2-card-icone" aria-hidden="true"></i>
               <span class="v2-card-label">{{ tipo.label }}</span>
               <span class="v2-card-valor">{{ getGoloCount(jogador, tipo.key, !jogador.isGR) }}</span>
             </div>
@@ -519,7 +513,7 @@
             <span *ngIf="getEstatisticaCount(jogador, 'assistencias') > 0" class="v2-card-menos"
               (click)="registarAcao(jogador, 'mais', 'assistencias', -1, 'Assistência')">−</span>
             <div class="v2-card-conteudo" (click)="registarAcao(jogador, 'mais', 'assistencias', 1, 'Assistência')">
-              <i class="fas fa-star v2-card-icone"></i>
+              <i class="fa-solid fa-share v2-card-icone" aria-hidden="true"></i>
               <span class="v2-card-label">Assistência</span>
               <span class="v2-card-valor">{{ getEstatisticaCount(jogador, 'assistencias') }}</span>
             </div>
@@ -546,7 +540,7 @@
               <span *ngIf="getEstatisticaCount(jogador, tipo.key) > 0" class="v2-card-menos"
                 (click)="registarAcao(jogador, 'mais', tipo.key, -1, tipo.label)">−</span>
               <div class="v2-card-conteudo" (click)="registarAcao(jogador, 'mais', tipo.key, 1, tipo.label)">
-                <i class="fas {{ tipo.icon }} v2-card-icone"></i>
+                <i class="fa-solid {{ tipo.icon }} v2-card-icone" aria-hidden="true"></i>
                 <span class="v2-card-label">{{ tipo.label }}</span>
                 <span class="v2-card-valor">{{ getEstatisticaCount(jogador, tipo.key) }}</span>
               </div>
@@ -557,7 +551,7 @@
               <span *ngIf="getEstatisticaCount(jogador, tipo.key) > 0" class="v2-card-menos"
                 (click)="registarAcao(jogador, 'mais', tipo.key, -1, tipo.label)">−</span>
               <div class="v2-card-conteudo" (click)="registarAcao(jogador, 'mais', tipo.key, 1, tipo.label)">
-                <i class="fas {{ tipo.icon }} v2-card-icone"></i>
+                <i class="fa-solid {{ tipo.icon }} v2-card-icone" aria-hidden="true"></i>
                 <span class="v2-card-label">{{ tipo.label }}</span>
                 <span class="v2-card-valor">{{ getEstatisticaCount(jogador, tipo.key) }}</span>
               </div>
@@ -573,21 +567,21 @@
         <div *ngFor="let evento of historicoRegisto" class="v2-historico-item">
           <span>{{ evento.label }}</span>
           <button type="button" class="v2-historico-desfazer" (click)="desfazerAcao(evento.id)">
-            <i class="fas fa-rotate-left"></i> desfazer
+            desfazer
           </button>
         </div>
       </div>
 
       <div class="text-center mt-3" *ngIf="modoRegisto!=='CRONOMETRO'">
         <button class="btn btn-success btn-lg" (click)="salvarRegisto()">
-          <i class="fas fa-save me-2"></i>Salvar Registo
+          Salvar Registo
         </button>
       </div>
     </div>
 
     <!-- Players -->
     <div *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto && !mostrarTimelineVisualizacao" class="team-staff">
-      <h2>👥 Jogadores</h2>
+      <h2>Jogadores</h2>
       <ul>
         <li *ngFor="let jogador of jogo.jogadores">
           <div class="jogador-card" (click)="toggleJogadorView(jogador.id_jogador)"
@@ -602,8 +596,8 @@
               <div class="jogador-info">
                 <h6 class="jogador-nome">{{jogador.nome}}<span *ngIf="jogador.capitao"> (C)</span></h6>
                 <span class="expand-icon">
-                  <i class="nc-icon"
-                    [ngClass]="{'nc-minimal-down': !jogador.expandedView, 'nc-minimal-up': jogador.expandedView}"></i>
+                  <i class="fa-solid" aria-hidden="true"
+                    [ngClass]="jogador.expandedView ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </span>
               </div>
               <div class="staff-cards" *ngIf="hasStats(jogador)">
@@ -655,13 +649,13 @@
                 </span>
                 <!-- Cartões -->
                 <span *ngIf="jogador.amarelo > 0">
-                  <ng-container *ngFor="let _ of [].constructor(jogador.amarelo)">🟨</ng-container>
+                  <i class="sm-cartao sm-cartao--amarelo" role="img" aria-label="Cartão amarelo" *ngFor="let _ of [].constructor(jogador.amarelo)"></i>
                 </span>
                 <span *ngIf="jogador.azul > 0">
-                  <ng-container *ngFor="let _ of [].constructor(jogador.azul)">🟦</ng-container>
+                  <i class="sm-cartao sm-cartao--azul" role="img" aria-label="Cartão azul" *ngFor="let _ of [].constructor(jogador.azul)"></i>
                 </span>
                 <span *ngIf="jogador.vermelho > 0">
-                  <ng-container *ngFor="let _ of [].constructor(jogador.vermelho)">🟥</ng-container>
+                  <i class="sm-cartao sm-cartao--vermelho" role="img" aria-label="Cartão vermelho" *ngFor="let _ of [].constructor(jogador.vermelho)"></i>
                 </span>
               </div>
             </div>
@@ -669,14 +663,14 @@
             <!-- Seção de Detalhes do Jogador (expandida) -->
             <div *ngIf="jogador.expandedView" class="jogador-detalhes">
               <div class="detalhes-header">
-                <h5>📊 Estatísticas Detalhadas</h5>
+                <h5>Estatísticas Detalhadas</h5>
               </div>
 
               <div class="detalhes-content">
 
                 <!-- Golos Marcados -->
                 <div class="detalhe-secao" *ngIf="!jogador.isGR">
-                  <h6>⚽ Golos Marcados</h6>
+                  <h6>Golos Marcados</h6>
                   <div class="estatisticas-grid">
                     <div class="stat-item" *ngIf="jogador.golos_normal > 0">
                       <span class="stat-label">Golo Normal:</span>
@@ -703,7 +697,7 @@
 
                 <!-- Golos Sofridos (apenas para GR) -->
                 <div class="detalhe-secao" *ngIf="jogador.isGR">
-                  <h6>🥅 Golos Sofridos</h6>
+                  <h6>Golos Sofridos</h6>
                   <div class="estatisticas-grid">
                     <div class="stat-item" *ngIf="jogador.golos_s_normal > 0">
                       <span class="stat-label">Golo Normal:</span>
@@ -730,18 +724,18 @@
 
                 <!-- Cartões -->
                 <div class="detalhe-secao" *ngIf="hasCards(jogador)">
-                  <h6>🟨🟥 Cartões</h6>
+                  <h6>Cartões</h6>
                   <div class="estatisticas-grid">
                     <div class="stat-item" *ngIf="jogador.amarelo > 0">
-                      <span class="stat-label">🟨 Amarelo:</span>
+                      <span class="stat-label"><i class="sm-cartao sm-cartao--amarelo" aria-hidden="true"></i> Amarelo:</span>
                       <span class="stat-value">{{jogador.amarelo}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.azul > 0">
-                      <span class="stat-label">🟦 Azul:</span>
+                      <span class="stat-label"><i class="sm-cartao sm-cartao--azul" aria-hidden="true"></i> Azul:</span>
                       <span class="stat-value">{{jogador.azul}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.vermelho > 0">
-                      <span class="stat-label">🟥 Vermelho:</span>
+                      <span class="stat-label"><i class="sm-cartao sm-cartao--vermelho" aria-hidden="true"></i> Vermelho:</span>
                       <span class="stat-value">{{jogador.vermelho}}</span>
                     </div>
                   </div>
@@ -749,44 +743,44 @@
 
                 <!-- Outras Estatísticas -->
                 <div class="detalhe-secao" *ngIf="hasOtherStats(jogador)">
-                  <h6>📊 Outras Estatísticas</h6>
+                  <h6>Outras Estatísticas</h6>
                   <div class="estatisticas-grid">
                     <div class="stat-item" *ngIf="jogador.assistencias > 0">
-                      <span class="stat-label">🎯 Assistências:</span>
+                      <span class="stat-label">Assistências:</span>
                       <span class="stat-value">{{jogador.assistencias}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.recuperacoes_bola > 0">
-                      <span class="stat-label">🛡️ Recuperações:</span>
+                      <span class="stat-label">Recuperações:</span>
                       <span class="stat-value">{{jogador.recuperacoes_bola}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.perdas_bola > 0">
-                      <span class="stat-label">⚠️ Perdas:</span>
+                      <span class="stat-label">Perdas:</span>
                       <span class="stat-value">{{jogador.perdas_bola}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.remates > 0">
-                      <span class="stat-label">🥅 Remates:</span>
+                      <span class="stat-label">Remates:</span>
                       <span class="stat-value">{{jogador.remates}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.faltas > 0">
-                      <span class="stat-label">🙋 Faltas:</span>
+                      <span class="stat-label">Faltas:</span>
                       <span class="stat-value">{{jogador.faltas}}</span>
                     </div>
                     <!-- Novas estatísticas para GR -->
                     <div class="stat-item" *ngIf="jogador.isGR && jogador.penalty_defesa > 0">
-                      <span class="stat-label">🚫 Penalty Defendido:</span>
+                      <span class="stat-label">Penalty Defendido:</span>
                       <span class="stat-value">{{jogador.penalty_defesa}}</span>
                     </div>
                     <div class="stat-item" *ngIf="jogador.isGR && jogador.ld_defesa > 0">
-                      <span class="stat-label">🚫 Livre Direto Defendido:</span>
+                      <span class="stat-label">Livre Direto Defendido:</span>
                       <span class="stat-value">{{jogador.ld_defesa}}</span>
                     </div>
                     <!-- Novas estatísticas para jogadores de campo -->
                     <div class="stat-item" *ngIf="!jogador.isGR && jogador.penalty_falhado > 0">
-                      <span class="stat-label">❌ Penalty Falhado:</span>
+                      <span class="stat-label">Penalty Falhado:</span>
                       <span class="stat-value">{{jogador.penalty_falhado}}</span>
                     </div>
                     <div class="stat-item" *ngIf="!jogador.isGR && jogador.ld_falhado > 0">
-                      <span class="stat-label">❌ Livre Direto Falhado:</span>
+                      <span class="stat-label">Livre Direto Falhado:</span>
                       <span class="stat-value">{{jogador.ld_falhado}}</span>
                     </div>
                   </div>
@@ -810,32 +804,32 @@
 
     <div class="d-flex justify-content-between ">
       <button type="button" class="btn btn-secondary btn-lg" (click)="voltar()">
-        <i class="nc-icon nc-minimal-left me-2"></i> Voltar
+        Voltar
       </button>
       <div class="d-flex gap-2">
         <button type="button" *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
           (click)="registarInformacaoJogo()">
-          <i class="nc-icon nc-ruler-pencil me-2"></i> Registar Informação do Jogo
+          Registar Informação do Jogo
         </button>
         <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
           (click)="editarJogo()">
-          <i class="nc-icon nc-ruler-pencil me-2"></i> Editar
+          Editar
         </button>
         <button class="btn btn-info btn-lg" *ngIf="!isAtleta" (click)="verConvocatoria(jogo.id)">
-          <i class="nc-icon nc-bullet-list-67 me-2"></i>Convocatória
+          Convocatória
         </button>
 
       </div>
       <div class="d-flex gap-2">
             <button class="btn btn-primary btn-lg" *ngIf="!isAtleta" (click)="mostrarLicencas()">
-          <span class="icon-license">📋</span> Licenças
+          <span class="icon-license"></span> Licenças
         </button>
         <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto" class="btn btn-success btn-lg"
           (click)="gerarFichaEstatistica()">
-          <i class="nc-icon nc-chart-bar-32 me-2"></i> Ficha Estatística
+          Ficha Estatística
         </button>
         <button type="button" *ngIf="mostrarRegisto" class="btn btn-success btn-lg" (click)="gerarFichaEstatistica()">
-          <i class="nc-icon nc-chart-bar-32 me-2"></i> Ficha Estatística
+          Ficha Estatística
         </button>
 
       </div>
@@ -845,20 +839,19 @@
     <div *ngIf="mostrarLicencasView" class="modal-overlay" (click)="fecharLicencas()">
       <div class="modal-content" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3>📋 Licenças</h3>
+          <h3>Licenças</h3>
           <div class="modal-header-actions">
-            <button class="btn btn-info btn-view-mode" (click)="alternarModoVisualizacaoLicencas()" [title]="modoVisualizacaoLicencas === 'slide' ? 'Modo Lista' : 'Modo Slide'">
-              <span *ngIf="modoVisualizacaoLicencas === 'slide'">☰</span>
-              <span *ngIf="modoVisualizacaoLicencas === 'lista'">▦</span>
+            <button class="btn btn-info btn-view-mode" (click)="alternarModoVisualizacaoLicencas()" [title]="modoVisualizacaoLicencas === 'slide' ? 'Modo Lista' : 'Modo Slide'" [attr.aria-label]="modoVisualizacaoLicencas === 'slide' ? 'Modo Lista' : 'Modo Slide'">
+              <i class="fa-solid" aria-hidden="true" [ngClass]="modoVisualizacaoLicencas === 'slide' ? 'fa-list' : 'fa-table-cells-large'"></i>
             </button>
             <button *ngIf="!modoEdicaoLicencas" class="btn btn-warning btn-edit-mode" (click)="toggleModoEdicaoLicencas()" title="Modo Edição">
-              <i class="nc-icon nc-ruler-pencil"></i> Editar
+              Editar
             </button>
             <button *ngIf="modoEdicaoLicencas" class="btn btn-success btn-save-mode" (click)="guardarAlteracoesLicencas()" [disabled]="guardandoLicencas" title="Guardar Alterações">
-              <i class="nc-icon nc-check-2"></i> {{ guardandoLicencas ? 'Guardando...' : 'Guardar' }}
+              {{ guardandoLicencas ? 'Guardando...' : 'Guardar' }}
             </button>
-            <button class="btn-close-modal" (click)="fecharLicencas()">
-              <i class="nc-icon nc-simple-remove"></i>
+            <button aria-label="Fechar" class="btn-close-modal" (click)="fecharLicencas()">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -866,8 +859,8 @@
         <div class="modal-body">
           <!-- Modo Slide -->
           <div class="slide-container" *ngIf="modoVisualizacaoLicencas === 'slide' && licencasSlide && licencasSlide.length > 0" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
-        <button class="slide-btn slide-btn-left" (click)="anteriorJogador()" [disabled]="indiceJogadorAtual === 0">
-          <i class="nc-icon nc-minimal-left"></i>
+        <button aria-label="Jogador anterior" class="slide-btn slide-btn-left" (click)="anteriorJogador()" [disabled]="indiceJogadorAtual === 0">
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
         </button>
 
         <div class="slide-content">
@@ -956,8 +949,8 @@
           </div>
         </div>
 
-        <button class="slide-btn slide-btn-right" (click)="proximoJogador()" [disabled]="indiceJogadorAtual >= licencasSlide.length - 1">
-          <i class="nc-icon nc-minimal-right"></i>
+        <button aria-label="Jogador seguinte" class="slide-btn slide-btn-right" (click)="proximoJogador()" [disabled]="indiceJogadorAtual >= licencasSlide.length - 1">
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -1041,7 +1034,7 @@
 
       <div class="modal-footer">
         <button class="btn btn-secondary btn-lg" (click)="fecharLicencas()">
-          <i class="nc-icon nc-minimal-left me-2"></i> Voltar
+          Voltar
         </button>
       </div>
     </div>
@@ -1053,7 +1046,7 @@
   <div class="jc-modal jc-modal-grande" (click)="$event.stopPropagation()">
     <div class="jc-modal-header">
       <div>
-        <h4><i class="fas fa-stopwatch"></i> Tempos de jogo</h4>
+        <h4>Tempos de jogo</h4>
         <p class="jc-modal-subtitulo">Parte {{ cronoParteAtual }}/{{ cronoNumeroPartes }} · {{ cronoDuracaoParteMin }} min por parte</p>
       </div>
       <span class="jc-modal-live" *ngIf="cronometroEmExecucao"><span class="jc-status-dot"></span>Em direto</span>
@@ -1066,7 +1059,7 @@
         <div class="jc-tempo-linha-topo">
           <span class="jc-tempo-nome">{{ j.nome }}</span>
           <span class="jc-tempo-valor" [class.jc-tempo-valor-vivo]="cronometroEmExecucao">{{ formatarTempoSegundos(j.tempoJogoSegundos || 0) }}</span>
-          <button type="button" class="jc-tempo-corrigir" *ngIf="mostrarRegisto" title="Corrigir tempo de jogo" (click)="abrirCorrecaoTempoJogador(j)"><i class="fas fa-pen"></i></button>
+          <button aria-label="Corrigir tempo de jogo" type="button" class="jc-tempo-corrigir" *ngIf="mostrarRegisto" title="Corrigir tempo de jogo" (click)="abrirCorrecaoTempoJogador(j)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
           <span class="jc-tempo-excl" *ngIf="j.excluidoAteSegundos">{{ tempoExclusaoRestante(j) }}</span>
         </div>
         <div class="jc-tempo-barra">
@@ -1082,7 +1075,7 @@
         <div class="jc-tempo-linha-topo">
           <span class="jc-tempo-nome">{{ j.nome }}</span>
           <span class="jc-tempo-valor">{{ formatarTempoSegundos(j.tempoJogoSegundos || 0) }}</span>
-          <button type="button" class="jc-tempo-corrigir" *ngIf="mostrarRegisto" title="Corrigir tempo de jogo" (click)="abrirCorrecaoTempoJogador(j)"><i class="fas fa-pen"></i></button>
+          <button aria-label="Corrigir tempo de jogo" type="button" class="jc-tempo-corrigir" *ngIf="mostrarRegisto" title="Corrigir tempo de jogo" (click)="abrirCorrecaoTempoJogador(j)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
           <span class="jc-tempo-excl" *ngIf="j.excluidoAteSegundos">{{ tempoExclusaoRestante(j) }}</span>
         </div>
         <div class="jc-tempo-barra">
@@ -1092,7 +1085,6 @@
     </div>
 
     <div class="jc-vazio-estado" *ngIf="!jogadoresEmCampo().length && !jogadoresBanco().length">
-      <div class="jc-vazio-icon"><i class="fas fa-stopwatch"></i></div>
       <p class="jc-vazio">Sem dados de tempos.</p>
     </div>
 

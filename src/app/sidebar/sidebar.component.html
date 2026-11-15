@@ -1,20 +1,16 @@
 <div class="sidebar-wrapper">
   <div class="logo">
-    <a class="simple-text logo-mini">
-      <div class="logo-image-small">
-        <img [src]="logoPath"> <!-- Alterado aqui -->
-      </div>
-    </a>
-    <b class="simple-text">
-       {{ titleText }}
-    </b>
+    <img class="logo-img" [src]="logoPath" alt="">
+    <b class="logo-text">{{ titleText }}</b>
   </div>
-  <ul class="nav">
-    <li *ngFor="let menuItem of menuItems" routerLinkActive="active" class="{{menuItem.class}}">
-        <a [routerLink]="[menuItem.path]" (click)="menuItem.title === 'Sair' ? logout() : null">
-            <i class="nc-icon {{menuItem.icon}}"></i>
-            <p>{{menuItem.title}}</p>
-        </a>
-    </li>
-  </ul>
+  <nav class="sm-menu" id="sm-menu" aria-label="Menu principal">
+    <ul class="nav">
+      <li *ngFor="let menuItem of menuItems" routerLinkActive="active" class="{{menuItem.class}}">
+          <a [routerLink]="[menuItem.path]" (click)="menuItem.title === 'Sair' ? logout() : null">
+              <i class="fa-solid fa-fw {{menuItem.icon}}" aria-hidden="true"></i>
+              <span>{{menuItem.title}}</span>
+          </a>
+      </li>
+    </ul>
+  </nav>
 </div>

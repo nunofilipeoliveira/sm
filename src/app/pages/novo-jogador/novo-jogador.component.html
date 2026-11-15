@@ -22,14 +22,14 @@
           <div class="form-row">
             <div class="col-md-7">
               <div class="form-group">
-                <label>Nome usal</label>
-                <input type="text" class="form-control" name="nome_completo" [(ngModel)]="jogadorData.nome">
+                <label>Nome usual</label>
+                <input type="text" class="form-control" name="nome" maxlength="30" [(ngModel)]="jogadorData.nome">
               </div>
             </div>
             <div class="col-md-7">
               <div class="form-group">
                 <label>Nome completo</label>
-                <input type="text" class="form-control" name="nome_completo" [(ngModel)]="jogadorData.nome_completo">
+                <input type="text" class="form-control" name="nome_completo" maxlength="100" [(ngModel)]="jogadorData.nome_completo">
               </div>
             </div>
             <div class="col-md-5">
@@ -39,8 +39,8 @@
                   <div class="input-group date-input-group">
                     <input type="text" class="form-control" name="data_nascimento_display" [(ngModel)]="dataNascimentoDisplay" placeholder="Selecionar data" readonly (click)="toggleDatepicker()">
                     <div class="input-group-append">
-                      <button type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
-                        <i class="nc-icon nc-calendar-60"></i>
+                      <button aria-label="Escolher data" type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
+                        <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
@@ -63,19 +63,19 @@
               <div class="col-md-4 pr-1">
                 <div class="form-group">
                   <label>Cartão Cidadão</label>
-                  <input type="text" class="form-control" placeholder="" name="cc" [(ngModel)]="jogadorData.cc">
+                  <input type="text" class="form-control" placeholder="" name="cc" maxlength="100" [(ngModel)]="jogadorData.cc">
                 </div>
               </div>
               <div class="col-md-4 px-1">
                 <div class="form-group">
                   <label>Contribuinte</label>
-                  <input type="text" class="form-control" placeholder="" name="nif" [(ngModel)]="jogadorData.nif">
+                  <input type="text" class="form-control" placeholder="" name="nif" inputmode="numeric" [(ngModel)]="jogadorData.nif">
                 </div>
               </div>
               <div class="col-md-4 pl-1">
                 <div class="form-group">
                   <label>Nº Licença</label>
-                  <input type="text" class="form-control" placeholder="" name="licenca"
+                  <input type="text" class="form-control" placeholder="" name="licenca" inputmode="numeric"
                     [(ngModel)]="jogadorData.licenca">
                 </div>
               </div>
@@ -84,7 +84,7 @@
               <div class="pl-1 ml-auto mr-auto">
                 <div class="form-group">
                   <label>Email</label>
-                  <input type="text" class="form-control" placeholder="" name="email" [(ngModel)]="jogadorData.email">
+                  <input type="text" class="form-control" placeholder="" name="email" maxlength="100" [(ngModel)]="jogadorData.email">
                 </div>
               </div>
             </div>
@@ -92,14 +92,14 @@
               <div class="col-md-6 pr-1">
                 <div class="form-group">
                   <label>Pai</label>
-                  <input type="text" class="form-control" placeholder="" name="pai_nome"
+                  <input type="text" class="form-control" placeholder="" name="pai_nome" maxlength="100"
                     [(ngModel)]="jogadorData.pai_nome">
                 </div>
               </div>
               <div class="col-md-6 pl-1">
                 <div class="form-group">
                   <label>Mãe</label>
-                  <input type="text" class="form-control" placeholder="" name="mae_nome"
+                  <input type="text" class="form-control" placeholder="" name="mae_nome" maxlength="100"
                     [(ngModel)]="jogadorData.mae_nome">
                 </div>
               </div>
@@ -108,14 +108,14 @@
               <div class="col-md-6 pr-1">
                 <div class="form-group">
                   <label>Telefone (Pai)</label>
-                  <input type="text" class="form-control" placeholder="" name="pai_telemovel"
+                  <input type="text" class="form-control" placeholder="" name="pai_telemovel" maxlength="100"
                     [(ngModel)]="jogadorData.pai_telemovel">
                 </div>
               </div>
               <div class="col-md-6 pl-1">
                 <div class="form-group">
                   <label>Telefone (Mãe)</label>
-                  <input type="text" class="form-control" placeholder="" name="mae_telemovel"
+                  <input type="text" class="form-control" placeholder="" name="mae_telemovel" maxlength="100"
                     [(ngModel)]="jogadorData.mae_telemovel">
                 </div>
               </div>
@@ -124,14 +124,14 @@
               <div class="col-md-6 pr-1">
                 <div class="form-group">
                   <label>email (Pai)</label>
-                  <input type="text" class="form-control" placeholder="" name="pai_email"
+                  <input type="text" class="form-control" placeholder="" name="pai_email" maxlength="100"
                     [(ngModel)]="jogadorData.pai_email">
                 </div>
               </div>
               <div class="col-md-6 pl-1">
                 <div class="form-group">
                   <label>email (Mãe)</label>
-                  <input type="text" class="form-control" placeholder="" name="mae_email"
+                  <input type="text" class="form-control" placeholder="" name="mae_email" maxlength="100"
                     [(ngModel)]="jogadorData.mae_email">
                 </div>
               </div>
@@ -140,7 +140,7 @@
               <div class="col-md-12">
                 <div class="form-group">
                   <label>Morada</label>
-                  <input type="text" class="form-control" placeholder="" name="morada" [(ngModel)]="jogadorData.morada">
+                  <input type="text" class="form-control" placeholder="" name="morada" maxlength="100" [(ngModel)]="jogadorData.morada">
                 </div>
               </div>
             </div>
@@ -148,14 +148,14 @@
               <div class="col-md-4 pr-1">
                 <div class="form-group">
                   <label>Cidade</label>
-                  <input type="text" class="form-control" placeholder="" name="cidade" [(ngModel)]="jogadorData.cidade">
+                  <input type="text" class="form-control" placeholder="" name="cidade" maxlength="100" [(ngModel)]="jogadorData.cidade">
                 </div>
               </div>
 
               <div class="col-md-4 pl-1">
                 <div class="form-group">
                   <label>Código Postal</label>
-                  <input type="text" class="form-control" name="codigo_postal" [(ngModel)]="jogadorData.codigo_postal">
+                  <input type="text" class="form-control" name="codigo_postal" maxlength="100" [(ngModel)]="jogadorData.codigo_postal">
                 </div>
               </div>
             </div>
@@ -163,7 +163,7 @@
               <div class="col-md-12">
                 <div class="form-group">
                   <label>Observações</label>
-                  <textarea class="form-control textarea" name="observacoes"
+                  <textarea class="form-control textarea" name="observacoes" maxlength="500"
                     [(ngModel)]="jogadorData.observacoes"></textarea>
                 </div>
               </div>
@@ -203,8 +203,8 @@
           </div>
 
           <ng-container *ngIf="idJogadorCriado === 0">
-            <button type="button" class="btn btn-warning text-white mt-4" (click)="cancelar()">Cancelar</button>
-            <button type="button" class="btn btn-primary btn-block mt-4" (click)="gravarFichaJogador()">Gravar
+            <button type="button" class="btn btn-secondary mt-4" (click)="cancelar()">Cancelar</button>
+            <button type="button" class="btn btn-primary btn-block mt-4" [disabled]="spinner" (click)="gravarFichaJogador()">Gravar
               Dados</button>
           </ng-container>
           <ng-container *ngIf="idJogadorCriado > 0">

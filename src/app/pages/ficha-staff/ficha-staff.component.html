@@ -31,13 +31,13 @@
         <div class="crop-controls">
           <button type="button" class="crop-zoom-btn" (click)="zoomOut()" [disabled]="cropUploading"
             aria-label="Diminuir zoom">
-            <i class="nc-icon nc-simple-remove"></i>
+            <i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i>
           </button>
           <input type="range" min="1" max="4" step="0.05" class="crop-zoom-slider" [value]="cropUserScale"
             (input)="onZoomSliderChange($any($event.target).value)" [disabled]="cropUploading">
           <button type="button" class="crop-zoom-btn" (click)="zoomIn()" [disabled]="cropUploading"
             aria-label="Aumentar zoom">
-            <i class="nc-icon nc-simple-add"></i>
+            <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
           </button>
         </div>
         <p class="crop-hint">Arraste a foto para posicionar e utilize o zoom para ajustar o enquadramento.</p>
@@ -109,8 +109,8 @@
                       <div class="input-group date-input-group">
                         <input type="text" class="form-control" name="data_nascimento" [(ngModel)]="dataNascimentoDisplay" placeholder="Selecionar data" readonly (click)="toggleDatepicker()">
                         <div class="input-group-append">
-                          <button type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
-                            <i class="nc-icon nc-calendar-60"></i>
+                          <button aria-label="Escolher data" type="button" class="btn btn-outline-secondary date-toggle-btn" (click)="toggleDatepicker()">
+                            <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
                           </button>
                         </div>
                       </div>
@@ -188,30 +188,30 @@
               <!-- Botões -->
               <div class="mt-4">
                 <button *ngIf="!isEditing" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
-                  <i class="nc-icon nc-ruler-pencil"></i> Editar
+                  Editar
                 </button>
 
                 <button *ngIf="isEditing" type="button" class="btn btn-success btn-sm mr-1" (click)="gravarFichaStaff()"
                   [disabled]="staffForm.invalid">
-                  <i class="nc-icon nc-check-2"></i> Gravar
+                  Gravar
                 </button>
 
                 <button *ngIf="isEditing" type="button" class="btn btn-secondary btn-sm" (click)="cancelEditing()">
-                  <i class="nc-icon nc-simple-remove"></i> Cancelar
+                  Cancelar
                 </button>
 
                 <button *ngIf="isEditing" type="button" class="btn btn-info btn-sm" (click)="triggerFileInput('perfil')">
-                  <i class="nc-icon nc-image"></i> Alterar Foto Perfil
+                  Alterar Foto Perfil
                 </button>
 
                 <button *ngIf="isEditing" type="button" class="btn btn-info btn-sm"
                   (click)="triggerFileInput('avatar')">
-                  <i class="nc-icon nc-camera-20"></i> Alterar Foto Avatar
+                  Alterar Foto Avatar
                 </button>
 
                 <!-- <button type="button" class="btn btn-info btn-sm ml-2" (click)="isCollapsed = !isCollapsed"
                   [attr.aria-expanded]="!isCollapsed" aria-controls="collapseExample" [disabled]="isEditing">
-                  <i class="nc-icon nc-minimal-{{isCollapsed ? 'down' : 'up'}}"></i> {{isCollapsed ? 'Mais dados' : 'Menos dados'}}
+                  {{isCollapsed ? 'Mais dados' : 'Menos dados'}}
                 </button>
                 -->
               </div>

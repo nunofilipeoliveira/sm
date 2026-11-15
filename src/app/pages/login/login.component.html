@@ -1,23 +1,54 @@
-<div class="parent" [style.background-color]="loginBackgroundColor" [style.background-image]="loginGradient" [style.--placeholder-color]="loginInputPlaceholderColor">
-  <div class="form-structor" [style.background-image]="'url(' + loginBackgroundImage + ')'">
-    <div class="signup">
-      <div class="form-holder">
-        <input type="text" [(ngModel)]="loginObj.user" name="user" class="input" placeholder="User" required />
-        <input type="password" class="input" [(ngModel)]="loginObj.password" name="password" placeholder="Password"
-          required />
-      </div>
-      <button type="buttom" class="submit-btn" (click)="doLogin()" [ngStyle]="{'background-color': loginButtonColor}" [class.btn-hover-hcmaia]="clubConfigService.getCurrentClubConfig().tenantId === 1" [class.btn-hover-advalongo]="clubConfigService.getCurrentClubConfig().tenantId === 2" [class.btn-hover-cis]="clubConfigService.getCurrentClubConfig().tenantId === 3">Log in</button>
-      <div class="d-flex justify-content-center">
-        <div class="spinner-border text-danger" *ngIf="spinner" styrole="status">
-          <span class="sr-only"></span>
-        </div>
-      </div>
-      <P> </P>
-      <div *ngIf="erroLogin" class="erroLogin">Login inválido</div>
-      <div *ngIf="srvIndisponivel" class="erroLogin">Site indisponivel</div>
-      <div *ngIf="showSessionExpiredMessage" class="erroLogin">Sessão expirada. Faça novo login</div>
+<main class="login" [style.background-color]="loginBackgroundColor" [style.background-image]="loginGradient">
+  <section class="login-card" aria-labelledby="login-titulo">
+
+    <!-- Emblema do clube: o destaque do cartão -->
+    <div class="login-card__crest">
+      <img class="login-card__emblema" [src]="clubConfigService.getCurrentClubLogo()" alt="">
     </div>
 
+    <div class="login-card__body">
+      <h1 class="login-card__titulo" id="login-titulo">{{ clubConfigService.getCurrentClubName() }}</h1>
+      <p class="login-card__lead">Entre com o seu utilizador e palavra-passe.</p>
 
-  </div>
-</div>
+      <form class="login-form" (ngSubmit)="doLogin()" novalidate>
+        <div class="login-campo">
+          <label for="login-user">Utilizador</label>
+          <input id="login-user" type="text" class="login-input" name="user" [(ngModel)]="loginObj.user"
+            autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        </div>
+        <div class="login-campo">
+          <label for="login-password">Palavra-passe</label>
+          <input id="login-password" type="password" class="login-input" name="password" [(ngModel)]="loginObj.password"
+            autocomplete="current-password" required />
+        </div>
+
+        <!-- Região sempre presente: o leitor de ecrã anuncia as mensagens quando aparecem -->
+        <div class="login-mensagens" role="alert" aria-live="assertive">
+          <p *ngIf="erroLogin" class="login-msg login-msg--erro">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            Não foi possível entrar. Verifique o utilizador e a palavra-passe.
+          </p>
+          <p *ngIf="srvIndisponivel" class="login-msg login-msg--erro">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            O serviço está indisponível. Tente novamente dentro de momentos.
+          </p>
+          <p *ngIf="showSessionExpiredMessage" class="login-msg login-msg--aviso">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            A sessão expirou. Entre novamente.
+          </p>
+        </div>
+
+        <button type="submit" class="login-entrar" [disabled]="spinner">
+          <span *ngIf="spinner" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          {{ spinner ? 'A entrar…' : 'Entrar' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Logo da aplicação, discreto -->
+    <footer class="login-card__rodape">
+      <span class="login-card__app"><img src="assets/favicon.ico" alt=""></span>
+      <span>Sports Manager</span>
+    </footer>
+  </section>
+</main>

@@ -1,13 +1,11 @@
-<div>
-  <div class="sidebar" data-color="white" data-active-color="danger">
+<div class="sm-shell">
+  <!-- Cabeçalho em duas linhas: barra do clube (logo + navbar-cmp) e menu horizontal (sidebar-cmp) -->
+  <header class="sm-header">
     <sidebar-cmp></sidebar-cmp>
-  </div>
-  <div class="main-panel">
-      <navbar-cmp></navbar-cmp>
-      <div class="content">
-          <router-outlet></router-outlet>
-      </div>
-      <footer-cmp></footer-cmp>
-  </div>
+    <navbar-cmp></navbar-cmp>
+  </header>
+  <main class="sm-main">
+    <router-outlet></router-outlet>
+  </main>
+  <footer-cmp></footer-cmp>
 </div>
-

@@ -115,10 +115,10 @@ export class JogoComponent implements OnInit {
   private historicoSeq: number = 0;
 
   tiposEstatisticasCampo = [
-    { key: 'assistencias', label: 'Assistência', icon: 'fa-star' },
-    { key: 'recuperacoes_bola', label: 'Recuperação', icon: 'fa-shield-halved' },
-    { key: 'perdas_bola', label: 'Perda de bola', icon: 'fa-rotate' },
-    { key: 'remates', label: 'Remate', icon: 'fa-bullseye' },
+    { key: 'assistencias', label: 'Assistência', icon: 'fa-share' },
+    { key: 'recuperacoes_bola', label: 'Recuperação', icon: 'fa-hand-back-fist' },
+    { key: 'perdas_bola', label: 'Perda de bola', icon: 'fa-turn-down' },
+    { key: 'remates', label: 'Remate', icon: 'fa-crosshairs' },
     { key: 'faltas', label: 'Falta', icon: 'fa-flag' },
     { key: 'penalty_falhado', label: 'Penalty falhado', icon: 'fa-xmark' },
     { key: 'ld_falhado', label: 'Livre falhado', icon: 'fa-xmark' }
@@ -800,27 +800,27 @@ export class JogoComponent implements OnInit {
   // Método para gerar a ficha estatística em PDF
   gerarFichaEstatistica(): void {
     try {
-      console.log('🔍 Iniciando geração da ficha estatística...');
-      console.log('📊 Dados do jogo:', this.jogo);
-      console.log('🏢 Nome do clube:', this.nomeClube);
+      console.log('Iniciando geração da ficha estatística...');
+      console.log('Dados do jogo:', this.jogo);
+      console.log('Nome do clube:', this.nomeClube);
 
       // Teste simples para verificar se o método está sendo chamado
-      alert('📊 Gerar ficha estatística');
+      alert('Gerar ficha estatística');
 
       // Verificar se os dados necessários estão disponíveis
       if (!this.jogo || !this.jogo.id) {
-        console.error('❌ Dados do jogo não estão disponíveis');
+        console.error('Dados do jogo não estão disponíveis');
         alert('Erro: Dados do jogo não estão disponíveis');
         return;
       }
 
       if (!this.nomeClube) {
-        console.error('❌ Nome do clube não está disponível');
+        console.error('Nome do clube não está disponível');
         alert('Erro: Nome do clube não está disponível');
         return;
       }
 
-      console.log('✅ Dados validados com sucesso');
+      console.log('Dados validados com sucesso');
 
       // Preparar dados do jogo para o PDF
       const gameData: GameData = {
@@ -915,15 +915,15 @@ export class JogoComponent implements OnInit {
         vermelho: jogador.vermelho || 0
       }));
 
-      console.log('📋 Dados preparados para PDF:', { gameData, players });
-      console.log('🔧 Chamando PDF service...');
+      console.log('Dados preparados para PDF:', { gameData, players });
+      console.log('Chamando PDF service...');
 
       // Gerar o PDF
       this.pdfService.generateGameStatisticsPDF(gameData, players);
 
-      console.log('✅ PDF service chamado com sucesso');
+      console.log('PDF service chamado com sucesso');
     } catch (error) {
-      console.error('❌ Erro ao gerar ficha estatística:', error);
+      console.error('Erro ao gerar ficha estatística:', error);
       alert('Erro ao gerar a ficha estatística. Por favor, tente novamente.');
     }
   }
@@ -1937,13 +1937,16 @@ export class JogoComponent implements OnInit {
   }
 
   iconeEvento(tipo: string): string {
+    // Classes do ícone (Font Awesome solid) ou do cartão (forma CSS do tema), iguais às usadas no resto do jogo
     const mapa: any = {
-      GOLO: '⚽', GOLO_SOFRIDO: '🥅', AMARELO: '🟨', AZUL: '🟦', VERMELHO: '🟥',
-      FALTA: '🚩', ASSISTENCIA: '🎯', RECUPERACAO_BOLA: '🛡️', PERDA_BOLA: '🔄',
-      REMATE: '🎯', SUBSTITUICAO: '🔄', INICIO_JOGO: '▶️', INICIO_PARTE: '⏩',
-      FIM_PARTE: '⏸️', FIM_JOGO: '🏁', CORRECAO_TEMPO: '✏️'
+      GOLO: 'fa-bullseye text-success', GOLO_SOFRIDO: 'fa-bullseye text-danger',
+      FALTA: 'fa-flag', ASSISTENCIA: 'fa-share', RECUPERACAO_BOLA: 'fa-hand-back-fist', PERDA_BOLA: 'fa-turn-down',
+      REMATE: 'fa-crosshairs', SUBSTITUICAO: 'fa-right-left', INICIO_JOGO: 'fa-play', INICIO_PARTE: 'fa-forward-step',
+      FIM_PARTE: 'fa-pause', FIM_JOGO: 'fa-flag-checkered', CORRECAO_TEMPO: 'fa-pen'
     };
-    return mapa[tipo] || '📌';
+    const cartoes: any = { AMARELO: 'amarelo', AZUL: 'azul', VERMELHO: 'vermelho' };
+    if (cartoes[tipo]) { return 'sm-cartao sm-cartao--' + cartoes[tipo]; }
+    return 'fa-solid ' + (mapa[tipo] || 'fa-circle fa-xs');
   }
 
   // ---------------- Indicador "em direto" e filtro da timeline ----------------
@@ -2221,9 +2224,9 @@ export class JogoComponent implements OnInit {
     if (ate === null || ate === undefined) return '';
     const restante = ate - this.cronoAbsolutoAtual();
     if (restante <= 0) {
-      return '🔓 Disponível';
+      return 'Disponível';
     }
-    return `⏳ ${this.cronoFormatar(restante)}`;
+    return this.cronoFormatar(restante);
   }
 
   contarTitulares(): number {

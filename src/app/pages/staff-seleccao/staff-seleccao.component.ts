@@ -5,6 +5,7 @@ import { EquipaService } from '../../services/equipa.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FiltroStaffPipe } from './filtroStaff.pipe';
+import { mensagemErroLista } from '../administracao/convite-link';
 
 
 @Component({
@@ -22,6 +23,7 @@ export class StaffSeleccaoComponent implements OnInit {
   public filtro_nome: string = "";
   public filtro_visivel: boolean = false;
   public origem_gestao_equipa: boolean = false;
+  public erro: string = '';
 
   constructor(private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router) { }
 
@@ -45,6 +47,13 @@ export class StaffSeleccaoComponent implements OnInit {
     } else {
       console.log("StaffSeleccaoComponent | Modo seleção staff origem marcação presença");
       this.origem_gestao_equipa = false;
+    }
+
+    // Equipa inválida (0, vazia ou NaN): não envia o pedido (R5, adaptada a uma página)
+    if (!(this.idEscalao > 0)) {
+      this.spinner = false;
+      this.erro = 'Não foi possível identificar a equipa. Volte à gestão de equipa e escolha a equipa.';
+      return;
     }
 
     this.equipaService.getAllStaffDisponivel(this.idEscalao).subscribe(
@@ -71,7 +80,13 @@ export class StaffSeleccaoComponent implements OnInit {
           }
         },
         error: error => {
-          console.log("StaffSeleccaoComponent | Serviço gravarFichaJogador Erro!!", error);
+          this.spinner = false;
+          console.log('StaffSeleccaoComponent | getAllStaffDisponivel Erro', error);
+          // 401: o interceptor já leva ao login e a página é destruída
+          if (error?.status === 401) { return; }
+          this.erro = mensagemErroLista(error,
+            'Não tem permissão para ver o staff desta equipa.',
+            'Não foi possível carregar a lista de staff. Verifique a ligação e tente novamente.');
         }
       });
 

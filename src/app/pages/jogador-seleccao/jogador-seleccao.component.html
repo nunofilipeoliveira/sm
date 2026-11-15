@@ -9,8 +9,16 @@
     </div>
   </div>
 
+  <!-- Erro: a lista não carregou (ou a equipa é inválida); só a mensagem e o Cancelar -->
+  <div class="p-3" *ngIf="!spinner && erro">
+    <div class="alert alert-danger" role="alert">{{ erro }}</div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelarSelecao()">
+      Cancelar
+    </button>
+  </div>
+
   <!-- Main Content -->
-  <div *ngIf="!spinner">
+  <div *ngIf="!spinner && !erro">
     <!-- Header with Counter and Actions -->
     <div class="card shadow-sm mb-3">
       <div class="card-body py-3">
@@ -18,7 +26,6 @@
           <div class="col-12 col-md-6">
             <div class="d-flex align-items-center">
               <div class="selection-counter me-3">
-                <i class="fas fa-users text-primary me-2"></i>
                 <span class="fw-bold text-primary">{{ jogadoresSelecionados.length }}</span>
                 <small class="text-muted">jogador(es) selecionado(s)</small>
               </div>
@@ -26,13 +33,13 @@
           </div>
           <div class="col-12 col-md-6 text-md-end mt-3 mt-md-0">
             <button type="button" class="btn btn-success btn-sm me-2" (click)="confirmarSelecao()" [disabled]="jogadoresSelecionados.length === 0">
-              <i class="fas fa-check me-1"></i>Confirmar Seleção
+              Confirmar Seleção
             </button>
             <button type="button" class="btn btn-outline-secondary btn-sm me-2" (click)="cancelarSelecao()">
-              <i class="fas fa-times me-1"></i>Cancelar
+              Cancelar
             </button>
             <button type="button" class="btn btn-outline-primary btn-sm" (click)="novoJogador()" *ngIf="origem_gestao_equipa && (idjogo==0 || !idjogo)">
-              <i class="fas fa-user-plus me-1"></i>Novo Jogador
+              Novo Jogador
             </button>
           </div>
         </div>
@@ -45,14 +52,14 @@
         <div class="row g-2">
           <div class="col-12">
             <label class="form-label fw-bold text-muted mb-3">
-              <i class="fas fa-users-cog me-2"></i>Filtrar por Equipa
+              Filtrar por Equipa
             </label>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-primary btn-sm" (click)="filtrarPorEquipa('todas')" [class.active]="filtro_equipa === 'todas'">
-                <i class="fas fa-globe me-1"></i>Todas as Equipas
+                Todas as Equipas
               </button>
               <button type="button" class="btn btn-outline-success btn-sm" *ngFor="let escalao of escaloesDisponiveis" (click)="filtrarPorEquipa(escalao)" [class.active]="filtro_equipa === escalao">
-                <i class="fas fa-users me-1"></i>{{ escalao }}
+                {{ escalao }}
               </button>
             </div>
           </div>
@@ -66,11 +73,11 @@
         <div class="row g-3 align-items-end">
           <div class="col-12">
             <label class="form-label fw-bold text-muted mb-2">
-              <i class="fas fa-search me-2"></i>Pesquisar Jogadores
+              Pesquisar Jogadores
             </label>
             <div class="input-group">
               <span class="input-group-text bg-light border-end-0">
-                <i class="fas fa-search text-primary"></i>
+                <i class="fa-solid fa-magnifying-glass text-primary" aria-hidden="true"></i>
               </span>
               <input type="text" class="form-control border-start-0" placeholder="Digite o nome do jogador..." [(ngModel)]="filtro_nome">
             </div>
@@ -93,7 +100,7 @@
                        onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                        alt="Avatar" class="avatar-img" />
                   <div class="selection-indicator" *ngIf="jogadoresSelecionados.includes(jogador.id_Jogador)">
-                    <i class="fas fa-check text-white"></i>
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
                   </div>
                 </div>
               </div>
@@ -104,7 +111,7 @@
               </div>
               <div class="col-auto">
                 <div class="selection-badge" [class.selected]="jogadoresSelecionados.includes(jogador.id_Jogador)">
-                  <i class="fas" [class.fa-plus]="!jogadoresSelecionados.includes(jogador.id_Jogador)" [class.fa-check]="jogadoresSelecionados.includes(jogador.id_Jogador)"></i>
+                  <i class="fa-solid" aria-hidden="true" [class.fa-plus]="!jogadoresSelecionados.includes(jogador.id_Jogador)" [class.fa-check]="jogadoresSelecionados.includes(jogador.id_Jogador)"></i>
                 </div>
               </div>
             </div>
@@ -115,7 +122,6 @@
 
     <!-- Empty State -->
     <div class="text-center py-5" *ngIf="(jogadores | filtroJogadorPipe:filtro_nome:filtro_equipa).length === 0">
-      <i class="fas fa-users text-muted" style="font-size: 3rem;"></i>
       <h5 class="text-muted mt-3">Nenhum jogador encontrado</h5>
       <p class="text-muted">Tente ajustar os filtros de pesquisa</p>
     </div>

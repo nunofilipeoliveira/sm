@@ -2,23 +2,22 @@
 <div class="modern-login-history">
 
   <!-- Floating Action Button for Filters (Mobile) -->
-  <button class="fab-filter" (click)="toggleFilters()" [class.active]="showFilters">
-    <i class="fas fa-filter"></i>
+  <button aria-label="Mostrar filtros" class="fab-filter" (click)="toggleFilters()" [class.active]="showFilters">
+    <i class="fa-solid fa-filter" aria-hidden="true"></i>
   </button>
 
   <!-- Compact Header -->
   <div class="header-section">
     <div class="header-content">
       <div class="header-title">
-        <i class="fas fa-history header-icon"></i>
         <div>
           <h1>Histórico de Logins</h1>
           <p>{{ filteredHistorico.length }} acessos registados</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="view-toggle" (click)="toggleViewMode()">
-          <i class="fas" [class]="viewMode === 'list' ? 'fa-th' : 'fa-list'"></i>
+        <button class="view-toggle" (click)="toggleViewMode()" [attr.aria-label]="viewMode === 'list' ? 'Ver em grelha' : 'Ver em lista'">
+          <i class="fa-solid" aria-hidden="true" [ngClass]="viewMode === 'list' ? 'fa-table-cells-large' : 'fa-list'"></i>
         </button>
       </div>
     </div>
@@ -29,7 +28,6 @@
     <div class="filters-content">
       <div class="filter-group">
         <label class="filter-label">
-          <i class="fas fa-user"></i>
           Utilizador
         </label>
         <select class="filter-select" [(ngModel)]="selectedUser" (change)="onFilterChange()">
@@ -41,14 +39,12 @@
       <div class="filter-row">
         <div class="filter-group half">
           <label class="filter-label">
-            <i class="fas fa-calendar"></i>
             Data Inicial
           </label>
           <input type="date" class="filter-input" [(ngModel)]="dataInicial" (change)="onFilterChange()">
         </div>
         <div class="filter-group half">
           <label class="filter-label">
-            <i class="fas fa-calendar-check"></i>
             Data Final
           </label>
           <input type="date" class="filter-input" [(ngModel)]="dataFinal" (change)="onFilterChange()">
@@ -60,9 +56,6 @@
   <!-- Mini Statistics Bar -->
   <div class="stats-bar">
     <div class="stat-item" *ngFor="let stat of statsData">
-      <div class="stat-icon" [style.background]="stat.color">
-        <i class="fas" [class]="stat.icon"></i>
-      </div>
       <div class="stat-content">
         <div class="stat-value">{{ stat.value }}</div>
         <div class="stat-label">{{ stat.label }}</div>
@@ -138,16 +131,12 @@
     <!-- Load More Button -->
     <div class="load-more-container" *ngIf="filteredHistorico.length > (currentPage + 1) * pageSize">
       <button class="load-more-btn" (click)="loadMore()">
-        <i class="fas fa-plus"></i>
         Carregar mais registos
       </button>
     </div>
 
     <!-- Empty State -->
     <div class="empty-state" *ngIf="filteredHistorico.length === 0">
-      <div class="empty-icon">
-        <i class="fas fa-search"></i>
-      </div>
       <h3>Nenhum registo encontrado</h3>
       <p>Ajuste os filtros para ver mais resultados</p>
     </div>

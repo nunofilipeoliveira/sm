@@ -1,0 +1,914 @@
+// =============================================================================
+// Tema SM: layout com menu horizontal e cartões claros.
+// Carregado no fim de paper-dashboard.scss, por isso sobrepõe-se aos estilos do Paper.
+//
+// As cores do clube vêm de ClubConfigService (primaryColor/accentColor) e são
+// aplicadas no arranque por AppComponent em --sm-primary*, --sm-accent*.
+// Aqui só se usam essas variáveis: nunca cores fixas de um clube.
+// Regra: o accent só se usa como fundo (com --sm-accent-contrast); para texto,
+// linhas e estados ativos usa-se o primary (o accent de alguns clubes é claro).
+// =============================================================================
+
+:root {
+  // Valores por omissão (substituídos pelo AppComponent)
+  --sm-primary: #273890;
+  --sm-primary-rgb: 39, 56, 144;
+  --sm-primary-contrast: #ffffff;
+  --sm-accent: #b52732;
+  --sm-accent-contrast: #ffffff;
+  --sm-primary-soft: rgba(var(--sm-primary-rgb), .08);
+  --sm-primary-soft-2: rgba(var(--sm-primary-rgb), .16);
+
+  // Neutros (iguais para todos os clubes)
+  --sm-canvas: #eef1f5;
+  --sm-surface: #ffffff;
+  --sm-surface-2: #f6f8fb;
+  --sm-line: #e1e5ec;
+  --sm-ink: #182031;
+  --sm-ink-2: #5a6475;
+  --sm-ink-3: #8a93a3;
+
+  --sm-font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sm-r-card: 10px;
+  --sm-r-ctrl: 6px;
+  --sm-header-h: 60px;
+  --sm-gap: 24px;
+
+  // Cores semânticas (iguais para todos os clubes). Todas com contraste AA:
+  // cor sólida + -contrast (botões, toasts), -soft + -ink (alertas), -line (contorno do alerta).
+  --sm-success: #1e7e45;
+  --sm-success-contrast: #ffffff;
+  --sm-success-soft: #e9f5ee;
+  --sm-success-line: #b9dcc6;
+  --sm-success-ink: #14532d;
+  --sm-danger: #c4313b;
+  --sm-danger-contrast: #ffffff;
+  --sm-danger-soft: #fdeeef;
+  --sm-danger-line: #f2c4c8;
+  --sm-danger-ink: #8a1c24;
+  --sm-warning: #f2b705;           // fundo claro: texto escuro
+  --sm-warning-contrast: #182031;
+  --sm-warning-soft: #fff6dc;
+  --sm-warning-line: #f1d98c;
+  --sm-warning-ink: #7a5200;       // texto de aviso sobre branco e fundo dos toasts de aviso
+  --sm-info: #0b6aa2;
+  --sm-info-contrast: #ffffff;
+  --sm-info-soft: #e8f2f9;
+  --sm-info-line: #b7d6eb;
+  --sm-info-ink: #0b4a72;
+
+  // Botões do Angular Material (mat-flat/raised/stroked/button) com o mesmo padrão dos .btn
+  --mdc-filled-button-container-color: var(--sm-primary);
+  --mdc-filled-button-label-text-color: var(--sm-primary-contrast);
+  --mdc-filled-button-container-shape: var(--sm-r-ctrl);
+  --mdc-filled-button-container-height: 40px;
+  --mdc-protected-button-container-color: var(--sm-primary);
+  --mdc-protected-button-label-text-color: var(--sm-primary-contrast);
+  --mdc-protected-button-container-shape: var(--sm-r-ctrl);
+  --mdc-protected-button-container-height: 40px;
+  --mdc-protected-button-container-elevation-shadow: none;
+  --mdc-protected-button-hover-container-elevation-shadow: none;
+  --mdc-protected-button-focus-container-elevation-shadow: none;
+  --mdc-protected-button-pressed-container-elevation-shadow: none;
+  --mdc-outlined-button-label-text-color: var(--sm-primary);
+  --mdc-outlined-button-outline-color: var(--sm-primary);
+  --mdc-outlined-button-container-shape: var(--sm-r-ctrl);
+  --mdc-outlined-button-container-height: 40px;
+  --mdc-text-button-label-text-color: var(--sm-primary);
+  --mdc-text-button-container-shape: var(--sm-r-ctrl);
+  --mdc-text-button-container-height: 40px;
+
+  // Bootstrap 5 e Angular Material passam a usar a cor do clube
+  --bs-primary: var(--sm-primary);
+  --bs-primary-rgb: var(--sm-primary-rgb);
+  --bs-link-color: var(--sm-primary);
+  --bs-link-color-rgb: var(--sm-primary-rgb);
+  --bs-link-hover-color: var(--sm-ink);
+  --bs-body-font-family: var(--sm-font);
+  --bs-body-color: var(--sm-ink);
+  --bs-border-color: var(--sm-line);
+  --mat-standard-button-toggle-selected-state-background-color: var(--sm-primary);
+  --mat-standard-button-toggle-selected-state-text-color: var(--sm-primary-contrast);
+  --mat-standard-button-toggle-shape: var(--sm-r-ctrl);
+  --mdc-checkbox-selected-icon-color: var(--sm-primary);
+  --mdc-checkbox-selected-focus-icon-color: var(--sm-primary);
+  --mdc-checkbox-selected-hover-icon-color: var(--sm-primary);
+  --mdc-checkbox-selected-pressed-icon-color: var(--sm-primary);
+  --mdc-switch-selected-handle-color: var(--sm-primary);
+  --mdc-switch-selected-focus-handle-color: var(--sm-primary);
+  --mdc-switch-selected-hover-handle-color: var(--sm-primary);
+  --mdc-switch-selected-pressed-handle-color: var(--sm-primary);
+  --mdc-switch-selected-track-color: var(--sm-primary-soft-2);
+  --mdc-switch-selected-focus-track-color: var(--sm-primary-soft-2);
+  --mdc-switch-selected-hover-track-color: var(--sm-primary-soft-2);
+  --mdc-switch-selected-pressed-track-color: var(--sm-primary-soft-2);
+}
+
+// --- Base -------------------------------------------------------------------
+body {
+  background-color: var(--sm-canvas);
+  color: var(--sm-ink);
+  font-family: var(--sm-font);
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--sm-font);
+  color: var(--sm-ink);
+  letter-spacing: -.01em;
+}
+
+a { color: var(--sm-primary); }
+
+:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 2px;
+}
+
+.text-primary { color: var(--sm-primary) !important; }
+.bg-primary { background-color: var(--sm-primary) !important; color: var(--sm-primary-contrast); }
+.text-muted { color: var(--sm-ink-2) !important; }
+
+// --- Estrutura (admin-layout) --------------------------------------------------
+.sm-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+// Linha 1: barra do clube (logo de sidebar-cmp + navbar-cmp). Linha 2: menu.
+.sm-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: var(--sm-header-h) auto;
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+
+  // sidebar-cmp e o seu wrapper não geram caixa: o logo e o menu entram na grelha
+  sidebar-cmp,
+  .sidebar-wrapper { display: contents; }
+
+  .logo {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px 0 var(--sm-gap);
+    min-width: 0;
+  }
+
+  .logo-img {
+    height: 40px;
+    width: 40px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 50%;
+    padding: 3px;
+  }
+
+  .logo-text {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  navbar-cmp {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .sm-menu {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    background: var(--sm-surface);
+    border-top: 3px solid var(--sm-accent);
+    border-bottom: 1px solid var(--sm-line);
+  }
+}
+
+.sm-bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: var(--sm-gap);
+
+  &__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, .28);
+    font-size: .9375rem;
+    opacity: .9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:empty { border-left: 0; }
+  }
+
+  &__toggle {
+    display: none;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: var(--sm-r-ctrl);
+    background: transparent;
+    flex-direction: column;
+    justify-content: space-between;
+
+    span {
+      display: block;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--sm-primary-contrast);
+    }
+
+    &:hover { background: rgba(255, 255, 255, .12); }
+  }
+}
+
+// Seletor de equipa: a "camisola" do clube, com a cor de destaque
+.sm-equipa {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sm-accent);
+  color: var(--sm-accent-contrast);
+  font-weight: 600;
+  font-size: .875rem;
+  cursor: pointer;
+
+  &__nome {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &:hover { filter: brightness(1.08); }
+}
+
+// Menu horizontal
+.sm-menu .nav {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 calc(var(--sm-gap) - 12px);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  li {
+    flex: 0 0 auto;
+    display: flex;
+
+    > a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 50px;
+      padding: 0 12px;
+      color: var(--sm-ink-2);
+      font-size: .875rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+
+      i { font-size: 1rem; }
+
+      &:hover { color: var(--sm-ink); background: var(--sm-surface-2); }
+    }
+
+    // Item ativo: patilha na cor do clube sobre a margem inferior
+    &.active > a {
+      color: var(--sm-primary);
+
+      &::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 0;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--sm-primary);
+      }
+    }
+
+    // "Sair" fica encostado à direita
+    &.active-pro { margin-left: auto; }
+  }
+}
+
+.sm-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--sm-gap);
+
+  // As páginas usam .container/.container-fluid com margens próprias: o shell já dá as margens
+  > * > .container,
+  > * > .container-fluid {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  > * > .container.mt-4,
+  > * > .container-fluid.mt-4 { margin-top: 0 !important; }
+}
+
+.footer {
+  padding: 16px var(--sm-gap);
+  border-top: 1px solid var(--sm-line);
+  background: var(--sm-surface);
+  color: var(--sm-ink-3);
+  font-size: .8125rem;
+
+  nav { display: none; }
+  .copyright { float: none; text-align: right; }
+}
+
+.sm-overlay { display: none; }
+
+// Mobile e tablet: o menu passa a painel lateral à esquerda, aberto pelo botão (html.nav-open).
+// O painel e o overlay começam abaixo da barra do clube, para o botão continuar visível (serve para fechar).
+@media (max-width: 991.98px) {
+  :root { --sm-gap: 16px; }
+
+  .nav-open,
+  .nav-open body { overflow: hidden; }
+
+  .sm-bar__toggle {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    padding: 14px 10px;
+
+    span { transition: transform .2s ease, opacity .2s ease; transform-origin: center; }
+
+    // Aberto: as três barras passam a um X
+    &.is-open {
+      span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+      span:nth-child(2) { opacity: 0; }
+      span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    }
+  }
+
+  .sm-header .sm-menu {
+    position: fixed;
+    z-index: 2;
+    top: var(--sm-header-h);
+    left: 0;
+    bottom: 0;
+    width: min(300px, 85vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top-width: 3px;
+    border-bottom: 0;
+    border-right: 1px solid var(--sm-line);
+    box-shadow: 12px 0 24px rgba(24, 32, 49, .16);
+    transform: translateX(-100%);
+    visibility: hidden; // fechado, não recebe foco pelo teclado
+    transition: transform .25s ease, visibility 0s linear .25s;
+  }
+
+  .nav-open .sm-header .sm-menu {
+    transform: none;
+    visibility: visible;
+    transition: transform .25s ease;
+  }
+
+  .sm-overlay {
+    display: block;
+    position: fixed;
+    z-index: 1;
+    top: var(--sm-header-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(24, 32, 49, .45);
+  }
+
+  .sm-menu .nav {
+    flex-direction: column;
+    padding: 8px 0;
+
+    li > a { flex: 1 1 auto; height: 48px; padding: 0 var(--sm-gap); }
+
+    li.active > a {
+      background: var(--sm-primary-soft);
+      &::after { left: 0; right: auto; top: 8px; bottom: 8px; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+    }
+
+    li.active-pro { margin-left: 0; border-top: 1px solid var(--sm-line); }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sm-header .logo { padding-right: 8px; }
+  .sm-header .logo-text { display: none; }
+  .sm-bar__title { visibility: hidden; padding-left: 0; border-left: 0; }
+  .sm-bar { gap: 8px; }
+  .sm-bar__title { padding-left: 10px; }
+  .sm-equipa { padding: 0 10px; max-width: 45vw; }
+}
+
+// --- Cartões -----------------------------------------------------------------
+// Paper .card e os .modern-card das páginas: superfície branca, linha fina, sem sombra.
+// O seletor .sm-shell .sm-main vence os estilos encapsulados dos componentes.
+.card {
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  box-shadow: none;
+  color: var(--sm-ink);
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--sm-line);
+  }
+
+  .card-body { padding: 20px; }
+
+  .card-title { font-size: 1.0625rem; font-weight: 700; margin: 0; }
+  .card-header .card-title { margin-top: 0; }
+  .card-category { color: var(--sm-ink-2); }
+}
+
+.sm-shell .sm-main {
+  .card,
+  .modern-card {
+    border: 1px solid var(--sm-line);
+    border-radius: var(--sm-r-card);
+    box-shadow: none !important;
+    background: var(--sm-surface);
+  }
+
+  .card-header-modern {
+    background: var(--sm-surface);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--sm-line);
+
+    h5, h4 { font-size: 1.0625rem; font-weight: 700; color: var(--sm-ink) !important; }
+    small { color: var(--sm-ink-2) !important; }
+  }
+
+  .card-body-modern { padding: 20px; }
+
+  // Ícone do cabeçalho do cartão: quadrado suave na cor do clube
+  .icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--sm-r-ctrl);
+    background: var(--sm-primary-soft);
+    color: var(--sm-primary);
+
+    i, i.text-white { color: var(--sm-primary) !important; }
+  }
+
+  .section-title-modern {
+    color: var(--sm-ink);
+    font-weight: 700;
+  }
+
+  // Indicadores (dashboard e semelhantes): número grande, etiqueta discreta
+  .metric-card-modern {
+    border: 1px solid var(--sm-line);
+    border-radius: var(--sm-r-card);
+    box-shadow: none;
+
+    &:hover { transform: none; box-shadow: none; border-color: var(--sm-primary-soft-2); }
+  }
+
+  .metric-icon-modern {
+    color: var(--sm-primary);
+    opacity: 1;
+  }
+
+  .metric-content-modern h4,
+  .metric-value-modern {
+    color: var(--sm-ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+  }
+
+  .stat-value { font-variant-numeric: tabular-nums; }
+}
+
+// --- Botões, alertas e mensagens -----------------------------------------------
+// Um só padrão para toda a app. Tudo dentro de `html:root`, que dá especificidade 0,2,1:
+// mais do que as regras encapsuladas dos componentes (.btn-info[_ngcontent-x] = 0,2,0),
+// que deixam de redefinir cores e tamanhos página a página. Os !important só vencem
+// os do Paper Dashboard, que pinta :hover/:focus com !important.
+
+// Variantes sólidas: fundo, texto sobre o fundo, cor do contorno/texto na versão outline
+$sm-btn-variantes: (
+  primary: (var(--sm-primary), var(--sm-primary-contrast), var(--sm-primary)),
+  success: (var(--sm-success), var(--sm-success-contrast), var(--sm-success)),
+  danger:  (var(--sm-danger), var(--sm-danger-contrast), var(--sm-danger)),
+  info:    (var(--sm-info), var(--sm-info-contrast), var(--sm-info)),
+  warning: (var(--sm-warning), var(--sm-warning-contrast), var(--sm-warning-ink)),
+  dark:    (var(--sm-ink), var(--sm-surface), var(--sm-ink)),
+);
+
+html:root {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--sm-r-ctrl);
+    font-family: var(--sm-font);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: none;
+    box-shadow: none;
+    opacity: 1;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, filter .15s ease;
+
+    // Ícones (Nucleo, Font Awesome) ao lado do texto, do mesmo tamanho que o texto
+    > i, > .nc-icon, > .fa, > .fas, > .far { font-size: 1em; line-height: 1; margin: 0; }
+
+    &:focus-visible {
+      outline: 2px solid var(--sm-primary) !important;
+      outline-offset: 2px;
+      box-shadow: none !important;
+    }
+
+    &:disabled,
+    &.disabled {
+      opacity: .5;
+      filter: none;
+      cursor: not-allowed;
+    }
+  }
+
+  .btn-sm { min-height: 32px; padding: 4px 12px; font-size: .8125rem; gap: 6px; }
+  .btn-lg { min-height: 48px; padding: 12px 24px; font-size: 1rem; }
+  .btn-block { display: flex; width: 100%; }
+  .btn-round { border-radius: 999px; }
+
+  @each $nome, $c in $sm-btn-variantes {
+    $fundo: nth($c, 1);
+    $texto: nth($c, 2);
+    $tinta: nth($c, 3);
+
+    .btn-#{$nome} {
+      background-color: $fundo;
+      border-color: $fundo;
+      color: $texto;
+    }
+
+    .btn-#{$nome}:hover,
+    .btn-#{$nome}:focus,
+    .btn-#{$nome}:active,
+    .btn-#{$nome}.active {
+      background-color: $fundo !important;
+      border-color: $fundo !important;
+      color: $texto !important;
+    }
+
+    .btn-#{$nome}:hover:not(:disabled),
+    .btn-#{$nome}:active:not(:disabled) { filter: brightness(.9); }
+
+    .btn-outline-#{$nome} {
+      background-color: transparent;
+      border: 1px solid $tinta !important; // o Paper usa 2px com !important
+      color: $tinta;
+    }
+
+    .btn-outline-#{$nome}:focus { background-color: transparent !important; color: $tinta !important; }
+
+    .btn-outline-#{$nome}:hover:not(:disabled),
+    .btn-outline-#{$nome}:active,
+    .btn-outline-#{$nome}.active,
+    .btn-check:checked + .btn-outline-#{$nome} {
+      background-color: $fundo !important;
+      border-color: $fundo !important;
+      color: $texto !important;
+    }
+  }
+
+  // Neutros: secundário/default (ação discreta, ex. Cancelar), light e link
+  .btn-secondary,
+  .btn-default,
+  .btn-light {
+    background-color: var(--sm-surface);
+    border-color: var(--sm-line);
+    color: var(--sm-ink);
+  }
+
+  .btn-secondary:hover, .btn-secondary:focus, .btn-secondary:active, .btn-secondary.active,
+  .btn-default:hover, .btn-default:focus, .btn-default:active, .btn-default.active,
+  .btn-light:hover, .btn-light:focus, .btn-light:active, .btn-light.active {
+    background-color: var(--sm-surface-2) !important;
+    border-color: var(--sm-ink-3) !important;
+    color: var(--sm-ink) !important;
+  }
+
+  .btn-outline-secondary,
+  .btn-outline-default {
+    background-color: transparent;
+    border: 1px solid var(--sm-line) !important;
+    color: var(--sm-ink-2);
+  }
+
+  .btn-outline-secondary:hover, .btn-outline-secondary:focus, .btn-outline-secondary:active, .btn-outline-secondary.active,
+  .btn-outline-default:hover, .btn-outline-default:focus, .btn-outline-default:active,
+  .btn-check:checked + .btn-outline-secondary {
+    background-color: var(--sm-surface-2) !important;
+    border-color: var(--sm-ink-3) !important;
+    color: var(--sm-ink) !important;
+  }
+
+  .btn-link {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--sm-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover, &:focus, &:active {
+      background-color: transparent !important;
+      border-color: transparent !important;
+      color: var(--sm-ink) !important;
+    }
+  }
+
+  .btn-close:focus-visible {
+    outline: 2px solid var(--sm-primary);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  // Alertas (Bootstrap .alert e ngb-alert): fundo suave, linha à esquerda na cor do tipo
+  .alert {
+    position: relative;
+    padding: 12px 16px;
+    border: 1px solid var(--sm-line);
+    border-left-width: 4px;
+    border-radius: var(--sm-r-ctrl);
+    background-color: var(--sm-surface-2);
+    color: var(--sm-ink);
+    font-size: .9375rem;
+    line-height: 1.45;
+    box-shadow: none;
+
+    a, .alert-link { color: inherit; font-weight: 600; text-decoration: underline; }
+    .alert-heading { color: inherit; font-size: 1rem; font-weight: 700; }
+    hr { border-color: currentColor; opacity: .2; }
+  }
+
+  .alert-dismissible {
+    padding-right: 48px;
+    .btn-close { padding: 15px 16px; }
+  }
+
+  .alert-primary {
+    background-color: var(--sm-primary-soft);
+    border-color: var(--sm-primary-soft-2);
+    border-left-color: var(--sm-primary);
+    color: var(--sm-ink);
+  }
+
+  @each $tipo in (success, danger, warning, info) {
+    .alert-#{$tipo} {
+      background-color: var(--sm-#{$tipo}-soft);
+      border-color: var(--sm-#{$tipo}-line);
+      border-left-color: var(--sm-#{$tipo}-ink);
+      color: var(--sm-#{$tipo}-ink);
+    }
+  }
+
+  // Texto de estado (mensagens curtas por baixo dos campos, contadores...)
+  .text-danger { color: var(--sm-danger) !important; }
+  .text-success { color: var(--sm-success) !important; }
+  .text-warning { color: var(--sm-warning-ink) !important; }
+  .text-info { color: var(--sm-info) !important; }
+
+  // Mensagens de validação dos formulários
+  small.text-danger,
+  .invalid-feedback {
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .form-group small.text-danger,
+  .invalid-feedback { display: block; margin-top: 4px; }
+
+  .invalid-feedback { color: var(--sm-danger); }
+
+  .form-control.is-invalid,
+  .form-select.is-invalid,
+  .form-control.ng-invalid.ng-touched,
+  .form-select.ng-invalid.ng-touched {
+    border-color: var(--sm-danger);
+
+    &:focus { box-shadow: 0 0 0 3px var(--sm-danger-soft); }
+  }
+
+  // Angular Material com color="primary"/"warn" (a classe redefine os tokens globais)
+  .mat-mdc-unelevated-button.mat-primary,
+  .mat-mdc-raised-button.mat-primary {
+    --mdc-filled-button-container-color: var(--sm-primary);
+    --mdc-filled-button-label-text-color: var(--sm-primary-contrast);
+    --mdc-protected-button-container-color: var(--sm-primary);
+    --mdc-protected-button-label-text-color: var(--sm-primary-contrast);
+  }
+
+  .mat-mdc-unelevated-button.mat-warn,
+  .mat-mdc-raised-button.mat-warn {
+    --mdc-filled-button-container-color: var(--sm-danger);
+    --mdc-filled-button-label-text-color: var(--sm-danger-contrast);
+    --mdc-protected-button-container-color: var(--sm-danger);
+    --mdc-protected-button-label-text-color: var(--sm-danger-contrast);
+  }
+
+  .mat-mdc-outlined-button.mat-warn,
+  .mat-mdc-button.mat-warn {
+    --mdc-outlined-button-label-text-color: var(--sm-danger);
+    --mdc-outlined-button-outline-color: var(--sm-danger);
+    --mdc-text-button-label-text-color: var(--sm-danger);
+  }
+
+  .mat-mdc-button-base {
+    font-family: var(--sm-font);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  // Toasts (ngx-toastr): cor sólida do tipo, texto branco (os ícones do toastr são brancos)
+  .toast-container .ngx-toastr {
+    padding: 14px 16px 14px 52px;
+    border-radius: var(--sm-r-card);
+    background-position: 16px center;
+    box-shadow: 0 12px 28px -8px rgba(24, 32, 49, .35);
+    opacity: 1;
+    font-family: var(--sm-font);
+    font-size: .9375rem;
+    line-height: 1.4;
+
+    &:hover { box-shadow: 0 12px 28px -8px rgba(24, 32, 49, .45); }
+
+    .toast-title { font-weight: 700; }
+    .toast-close-button { color: inherit; opacity: .85; text-shadow: none; }
+    .toast-progress { background-color: currentColor; opacity: .35; }
+  }
+
+  .toast-container .ngx-toastr.toast-success { background-color: var(--sm-success); color: var(--sm-success-contrast); }
+  .toast-container .ngx-toastr.toast-error { background-color: var(--sm-danger); color: var(--sm-danger-contrast); }
+  .toast-container .ngx-toastr.toast-info { background-color: var(--sm-info); color: var(--sm-info-contrast); }
+  .toast-container .ngx-toastr.toast-warning { background-color: var(--sm-warning-ink); color: var(--sm-surface); }
+
+  @media (max-width: 480px) {
+    .toast-container .ngx-toastr { width: calc(100vw - 24px); }
+  }
+}
+
+// Em ecrãs de toque, alvos maiores
+@media (pointer: coarse) {
+  html:root .btn { min-height: 44px; }
+  html:root .btn-sm { min-height: 36px; }
+}
+
+// --- Formulários ----------------------------------------------------------------
+.form-control,
+.form-select {
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  color: var(--sm-ink);
+  background-color: var(--sm-surface);
+
+  &:focus {
+    border-color: var(--sm-primary);
+    box-shadow: 0 0 0 3px var(--sm-primary-soft-2);
+    outline: 0;
+  }
+}
+
+.form-label,
+.form-group label {
+  color: var(--sm-ink-2);
+  font-weight: 600;
+  font-size: .8125rem;
+}
+
+.form-check-input:checked {
+  background-color: var(--sm-primary);
+  border-color: var(--sm-primary);
+}
+
+// --- Tabelas -----------------------------------------------------------------
+.table {
+  color: var(--sm-ink);
+  border-color: var(--sm-line);
+
+  > thead > tr > th,
+  thead th {
+    background: var(--sm-surface-2);
+    color: var(--sm-ink-2);
+    font-size: .8125rem;
+    font-weight: 600;
+    text-transform: none;
+    border-bottom: 1px solid var(--sm-line);
+    border-top: 0;
+    white-space: nowrap;
+  }
+
+  > tbody > tr > td,
+  tbody td {
+    padding: 12px 16px;
+    border-color: var(--sm-line);
+    vertical-align: middle;
+  }
+
+  > thead > tr > th { padding: 12px 16px; }
+}
+
+.table-hover > tbody > tr:hover > * { background-color: var(--sm-primary-soft); }
+
+// --- Outros ----------------------------------------------------------------------
+.badge { border-radius: 999px; font-weight: 600; }
+.badge.bg-primary { background-color: var(--sm-primary) !important; color: var(--sm-primary-contrast); }
+
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+  color: var(--sm-primary);
+  border-bottom-color: var(--sm-primary);
+}
+.nav-pills .nav-link.active { background-color: var(--sm-primary); color: var(--sm-primary-contrast); }
+
+.pagination .page-item.active .page-link {
+  background-color: var(--sm-primary);
+  border-color: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+}
+
+html:root .spinner-border.text-danger { color: var(--sm-primary) !important; } // spinners "danger" antigos: cor do clube
+
+.mat-mdc-dialog-surface { border-radius: var(--sm-r-card) !important; }
+
+// --- Ícones ---------------------------------------------------------------------
+// Um só conjunto: Font Awesome 6 Free, estilo solid (classe fa-solid), do tamanho do texto.
+// Os decorativos levam aria-hidden="true"; os botões só com ícone levam aria-label.
+.fa-solid { line-height: 1; }
+
+// Cartões do hóquei em patins (amarelo, azul, vermelho): forma de cartão, não ícone
+.sm-cartao {
+  display: inline-block;
+  width: .62em;
+  height: .86em;
+  border-radius: 2px;
+  vertical-align: -.1em;
+  box-shadow: inset 0 0 0 1px rgba(24, 32, 49, .18);
+
+  & + & { margin-left: 2px; }
+
+  &--amarelo { background-color: var(--sm-warning); }
+  &--azul { background-color: var(--sm-info); }
+  &--vermelho { background-color: var(--sm-danger); }
+}
+
+// Capitão: a letra da braçadeira
+.sm-capitao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-left: .25em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  font-size: .75em;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: .1em;
+  cursor: help;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

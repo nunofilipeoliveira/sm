@@ -7,6 +7,7 @@ import { LoginServiceService } from '../../services/login-service.service';
 import { EquipaService } from '../../services/equipa.service';
 import { UtilizadorData } from './UtilizadorData';
 import { UtilizadorParaAtivarData } from './UtilizadorParaAtivarData';
+import { mensagemErroGravar } from '../administracao/convite-link';
 import { FiltroJogadorPipe } from '../jogador-seleccao/filtroJogador.pipe';
 
 
@@ -499,6 +500,11 @@ resetPWD(): void {
     };
 
 
+    if (this.aCriar) { return; }
+    this.aCriar = true;
+    this.erroCriar = '';
+    this.userJaExiste = false;
+
     //verifica se o user já existe
 
     let tmpUser:UtilizadorData;
@@ -509,34 +515,36 @@ resetPWD(): void {
         // Se o utilizador já existe, pode-se optar por atualizar ou mostrar uma mensagem
         if(tmpUser && tmpUser.id && tmpUser.id >0){
         this.userJaExiste = true;
+        this.aCriar = false;
         console.log('User já existe', this.userJaExiste);
         }else{
           // Se não existe, pode-se prosseguir com a criação
-        this.loginws.createUserToAtivate(utilizadorParaCriar).subscribe({
-          next: (response) => {
-            console.log('Utilizador criado com sucesso:', response);
-            this.router.navigate(['/administracao']);
-          },
-          error: (err) => {
-            console.error('Erro ao criar utilizador:', err);
-            // Tratar erro
-          }
-        });
+          this.criarParaAtivar(utilizadorParaCriar);
         }
       },
       error: (err) => {
         console.error('Erro ao verificar utilizador:', err);
-        // Se não existe, pode-se prosseguir com a criação
-        this.loginws.createUserToAtivate(utilizadorParaCriar).subscribe({
-          next: (response) => {
-            console.log('Utilizador criado com sucesso:', response);
-            this.router.navigate(['/administracao']);
-          },
-          error: (err) => {
-            console.error('Erro ao criar utilizador:', err);
-            // Tratar erro
-          }
-        });
+        // Se não existe, pode-se prosseguir com a criação (o backend volta a verificar e devolve 409)
+        this.criarParaAtivar(utilizadorParaCriar);
+      }
+    });
+  }
+
+  // O backend devolve o código de ativação; "" (ou vazio) quando falhou, 409 se o user existe, 400 se o perfil é inválido
+  private criarParaAtivar(utilizadorParaCriar: UtilizadorParaAtivarData): void {
+    this.loginws.createUserToAtivate(utilizadorParaCriar).subscribe({
+      next: (codigo) => {
+        this.aCriar = false;
+        if (!codigo) {
+          this.erroCriar = 'Não foi possível criar o utilizador.';
+          return;
+        }
+        this.router.navigate(['/administracao']);
+      },
+      error: (err) => {
+        this.aCriar = false;
+        console.error('Erro ao criar utilizador:', err?.status);
+        this.erroCriar = mensagemErroGravar(err, 'Não foi possível criar o utilizador.');
       }
     });
   }

@@ -79,8 +79,8 @@ body{
   position: absolute;
   top: -5px;
   right: -5px;
-  background: #b52732;
-  color: white;
+  background: var(--sm-accent);
+  color: var(--sm-accent-contrast);
   border-radius: 50%;
   width: 24px;
   height: 24px;

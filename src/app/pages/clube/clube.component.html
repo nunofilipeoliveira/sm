@@ -48,30 +48,30 @@
                     <div class="mt-4">
                         <button *ngIf="!isEditing && !isNovoClube" type="button" class="btn btn-info btn-sm mr-1"
                             (click)="startEditing()">
-                            <i class="nc-icon nc-ruler-pencil"></i> Editar
+                            Editar
                         </button>
                         <button *ngIf="isNovoClube" type="button" class="btn btn-info btn-sm mr-1"
                             (click)="gravar()">
-                            <i class="nc-icon nc-ruler-pencil"></i> Inserir
+                            Inserir
                         </button>
                         <button *ngIf="!isEditing || isNovoClube" type="button" class="btn btn-secondary btn-sm" (click)="fechar()">
-                            <i class="nc-icon nc-simple-remove"></i> Fechar
+                            Fechar
                         </button>
 
                         <button *ngIf="isEditing && !isNovoClube" type="button" class="btn btn-success btn-sm mr-1" (click)="gravar()"
                             [disabled]="staffForm.invalid">
-                            <i class="nc-icon nc-check-2"></i> Gravar
+                            Gravar
                         </button>
 
                         <button *ngIf="isEditing && !isNovoClube" type="button" class="btn btn-secondary btn-sm" (click)="cancelar()">
-                            <i class="nc-icon nc-simple-remove"></i> Cancelar
+                            Cancelar
                         </button>
 
 
 
                         <button *ngIf="isEditing && !isNovoClube" type="button" class="btn btn-info btn-sm"
                             (click)="carregar_logotipo()">
-                            <i class="nc-icon nc-camera-20"></i> Carregar Logotipo
+                            Carregar Logotipo
                         </button>
                     </div>
                       <div *ngIf="isUploadLogo">

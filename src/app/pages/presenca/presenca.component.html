@@ -19,31 +19,31 @@
             <div class="row align-items-center">
               <div class="col-md-8 col-12">
                 <h4 class="card-title mb-0 text-primary">
-                  <i class="fas fa-calendar-check me-2"></i>{{editMode ? 'Editar Folha de Presenças' : 'Folha de
+                  {{editMode ? 'Editar Folha de Presenças' : 'Folha de
                   Presenças'}}
                 </h4>
                 <div class="mt-2">
                   <span class="badge bg-primary fs-6 me-3">
-                    <i class="fas fa-calendar-day me-1"></i>{{presencaData.data | data}}
+                    <i class="fa-solid fa-calendar-day me-1" aria-hidden="true"></i>{{presencaData.data | data}}
                   </span>
                   <span class="badge bg-info fs-6">
-                    <i class="fas fa-clock me-1"></i>{{presencaData.hora}}
+                    <i class="fa-solid fa-clock me-1" aria-hidden="true"></i>{{presencaData.hora}}
                   </span>
                 </div>
               </div>
               <div class="col-md-4 col-12 text-md-end mt-3 mt-md-0">
                 <button type="button" class="btn btn-outline-secondary me-2" (click)="voltarParaPresencas()">
-                  <i class="fas fa-arrow-left me-2"></i>Voltar
+                  Voltar
                 </button>
                 <button type="button" class="btn btn-warning" (click)="alterarFicha()" *ngIf="!editMode">
-                  <i class="fas fa-edit me-2"></i>Alterar Ficha
+                  Alterar Ficha
                 </button>
                 <button type="button" class="btn btn-danger me-2" (click)="eliminarFicha()" *ngIf="!editMode && isAdmin">
-                  <i class="fas fa-trash-alt me-2"></i>Eliminar Ficha
+                  Eliminar Ficha
                 </button>
 
                   <button type="button" class="btn btn-outline-secondary me-2" (click)="cancelEdit()" *ngIf="editMode">
-                    <i class="fas fa-times me-2"></i>Cancelar
+                    Cancelar
                   </button>
 
               </div>
@@ -59,7 +59,7 @@
         <div class="card shadow-sm">
           <div class="card-header bg-light">
             <h5 class="mb-0">
-              <i class="fas fa-users me-2"></i>Estado das Presenças
+              Estado das Presenças
             </h5>
           </div>
           <div class="card-body p-0">
@@ -68,16 +68,16 @@
                 <thead class="table-light">
                   <tr>
                     <th class="border-0 fw-bold text-muted" style="width: 60%; min-width: 200px;">
-                      <i class="fas fa-user me-1"></i>Nome
+                      Nome
                     </th>
                     <th class="border-0 fw-bold text-muted text-center" style="width: 20%; min-width: 120px;">
-                      <i class="fas fa-clipboard-check me-1"></i>Estado
+                      Estado
                     </th>
                     <th class="border-0 fw-bold text-muted text-center" style="width: 20%; min-width: 120px;">
-                      <i class="fas fa-comment me-1"></i>Motivo
+                      Motivo
                     </th>
                     <th class="border-0 fw-bold text-muted text-center" style="width: 20%; min-width: 130px;" *ngIf="canRatePerformance">
-                      <i class="fas fa-star me-1"></i>Performance
+                      Performance
                     </th>
                   </tr>
                 </thead>
@@ -85,7 +85,7 @@
                   <!-- Players Section -->
                   <tr class="table-secondary">
                     <td [attr.colspan]="canRatePerformance ? 4 : 3" class="border-0 fw-bold text-primary">
-                      <i class="fas fa-futbol me-2"></i>Jogadores
+                      Jogadores
                     </td>
                   </tr>
                   <tr *ngFor="let jogador of presencaData?.jogadoresPresenca; index as posicao"
@@ -119,7 +119,7 @@
                   <!-- Staff Section -->
                   <tr class="table-secondary">
                     <td [attr.colspan]="canRatePerformance ? 4 : 3" class="border-0 fw-bold text-primary">
-                      <i class="fas fa-user-tie me-2"></i>Staff
+                      Staff
                     </td>
                   </tr>
                   <tr *ngFor="let staff of presencaData?.staffPresenca; index as posicao"
@@ -164,14 +164,14 @@
             <div class="card-header bg-light">
               <div class="d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
-                  <i class="fas fa-users me-2"></i>Jogadores e Staff
+                  Jogadores e Staff
                 </h5>
                 <div>
                   <button type="button" class="btn btn-primary btn-sm me-2" (click)="seleccionarJogador()">
-                    <i class="fas fa-plus me-1"></i>Adicionar Jogadores
+                    Adicionar Jogadores
                   </button>
                   <button type="button" class="btn btn-success btn-sm" (click)="allPresente()">
-                    <i class="fas fa-check-circle me-1"></i>Marcar Todos Presentes
+                    Marcar Todos Presentes
                   </button>
                 </div>
               </div>
@@ -182,20 +182,20 @@
                   <thead class="table-light">
                     <tr>
                       <th class="border-0 fw-bold text-muted" style="width: 50%; min-width: 200px;">
-                        <i class="fas fa-user me-1"></i>Nome
+                        Nome
                       </th>
                       <th class="border-0 fw-bold text-muted text-center" style="width: 25%; min-width: 120px;">
-                        <i class="fas fa-clipboard-check me-1"></i>Estado
+                        Estado
                       </th>
                       <th class="border-0 fw-bold text-muted text-center" style="width: 15%; min-width: 120px;">
-                        <i class="fas fa-comment me-1"></i>Motivo
+                        Motivo
                       </th>
                       <th class="border-0 fw-bold text-muted text-center" style="width: 15%; min-width: 130px;"
                         *ngIf="canRatePerformance">
-                        <i class="fas fa-star me-1"></i>Performance
+                        Performance
                       </th>
                       <th class="border-0 fw-bold text-muted text-center" style="width: 10%; min-width: 80px;">
-                        <i class="fas fa-cogs me-1"></i>Ações
+                        Ações
                       </th>
                     </tr>
                   </thead>
@@ -203,7 +203,7 @@
                     <!-- Players Section -->
                     <tr class="table-secondary">
                       <td [attr.colspan]="canRatePerformance ? 5 : 4" class="border-0 fw-bold text-primary">
-                        <i class="fas fa-futbol me-2"></i>Jogadores
+                        Jogadores
                       </td>
                     </tr>
                     <tr *ngFor="let jogador of presencaData?.jogadoresPresenca; index as posicao"
@@ -224,19 +224,19 @@
                           </button>
                           <div ngbDropdownMenu>
                             <button ngbDropdownItem (click)="ngDropDwonClick(posicao, 'Presente')">
-                              <i class="fas fa-check-circle text-success me-2"></i>Presente
+                              <i class="fa-solid fa-circle-check text-success me-2" aria-hidden="true"></i>Presente
                             </button>
                             <button ngbDropdownItem (click)="ngDropDwonClick(posicao, 'Não convocado')">
-                              <i class="fas fa-ban text-secondary me-2"></i>Não convocado
+                              <i class="fa-solid fa-ban text-secondary me-2" aria-hidden="true"></i>Não convocado
                             </button>
                             <button ngbDropdownItem (click)="ngDropDwonClick(posicao, 'Ausente (Avisou)')">
-                              <i class="fas fa-exclamation-triangle text-warning me-2"></i>Ausente (Avisou)
+                              <i class="fa-solid fa-circle-minus text-warning me-2" aria-hidden="true"></i>Ausente (Avisou)
                             </button>
                             <button ngbDropdownItem (click)="ngDropDwonClick(posicao, 'Ausente (Não Avisou)')">
-                              <i class="fas fa-times-circle text-danger me-2"></i>Ausente (Não Avisou)
+                              <i class="fa-solid fa-circle-xmark text-danger me-2" aria-hidden="true"></i>Ausente (Não Avisou)
                             </button>
                             <button ngbDropdownItem (click)="ngDropDwonClick(posicao, 'Lesão')">
-                              <i class="fas fa-medkit text-info me-2"></i>Lesão
+                              <i class="fa-solid fa-kit-medical text-info me-2" aria-hidden="true"></i>Lesão
                             </button>
                           </div>
                         </div>
@@ -254,8 +254,8 @@
                           (valueChange)="onClassificacaoChange(posicao, $event)" size="sm"></star-rating>
                       </td>
                       <td class="border-0 text-center">
-                        <button type="button" class="btn btn-outline-danger btn-sm" (click)="retirarJogador(posicao)">
-                          <i class="fas fa-trash-alt"></i>
+                        <button aria-label="Retirar jogador" type="button" class="btn btn-outline-danger btn-sm" (click)="retirarJogador(posicao)">
+                          <i class="fa-solid fa-user-minus" aria-hidden="true"></i>
                         </button>
                       </td>
                     </tr>
@@ -263,7 +263,7 @@
                     <!-- Staff Section -->
                     <tr class="table-secondary">
                       <td [attr.colspan]="canRatePerformance ? 5 : 4" class="border-0 fw-bold text-primary">
-                        <i class="fas fa-user-tie me-2"></i>Staff
+                        Staff
                       </td>
                     </tr>
                     <tr *ngFor="let staff of presencaData?.staffPresenca; index as posicao"
@@ -284,16 +284,16 @@
                          </button>
                          <div ngbDropdownMenu>
                            <button ngbDropdownItem (click)="ngDropDwonClick_staff(posicao, 'Presente')">
-                             <i class="fas fa-check-circle text-success me-2"></i>Presente
+                             <i class="fa-solid fa-circle-check text-success me-2" aria-hidden="true"></i>Presente
                            </button>
                            <button ngbDropdownItem (click)="ngDropDwonClick_staff(posicao, 'Não convocado')">
-                             <i class="fas fa-ban text-secondary me-2"></i>Não convocado
+                             <i class="fa-solid fa-ban text-secondary me-2" aria-hidden="true"></i>Não convocado
                            </button>
                            <button ngbDropdownItem (click)="ngDropDwonClick_staff(posicao, 'Ausente (Avisou)')">
-                             <i class="fas fa-exclamation-triangle text-warning me-2"></i>Ausente (Avisou)
+                             <i class="fa-solid fa-circle-minus text-warning me-2" aria-hidden="true"></i>Ausente (Avisou)
                            </button>
                            <button ngbDropdownItem (click)="ngDropDwonClick_staff(posicao, 'Ausente (Não Avisou)')">
-                             <i class="fas fa-times-circle text-danger me-2"></i>Ausente (Não Avisou)
+                             <i class="fa-solid fa-circle-xmark text-danger me-2" aria-hidden="true"></i>Ausente (Não Avisou)
                            </button>
                          </div>
                        </div>
@@ -307,8 +307,8 @@
                        </ng-template>
                      </td>
                      <td class="border-0 text-center">
-                       <button type="button" class="btn btn-outline-danger btn-sm" (click)="retirarStaff(posicao)">
-                         <i class="fas fa-trash-alt"></i>
+                       <button aria-label="Retirar staff" type="button" class="btn btn-outline-danger btn-sm" (click)="retirarStaff(posicao)">
+                         <i class="fa-solid fa-user-minus" aria-hidden="true"></i>
                        </button>
                      </td>
                    </tr>
@@ -319,7 +319,7 @@
             <div class="card-footer bg-light">
               <div class="d-flex justify-content-end">
                 <button type="button" class="btn btn-success" (click)="saveEdit()">
-                  <i class="fas fa-save me-2"></i>Gravar Alterações
+                  Gravar Alterações
                 </button>
               </div>
             </div>
@@ -334,7 +334,7 @@
         <div class="card shadow-sm">
           <div class="card-header bg-light">
             <h5 class="mb-0">
-              <i class="fas fa-history me-2"></i>Histórico de Alterações
+              Histórico de Alterações
             </h5>
           </div>
           <div class="card-body">
@@ -348,7 +348,7 @@
             </div>
           </div>
           <div class="card-footer bg-light text-muted small">
-            <i class="fas fa-user me-1"></i>{{presencaData.data_criacao}} - {{presencaData.user_criacao}} criou a ficha
+            {{presencaData.data_criacao}} - {{presencaData.user_criacao}} criou a ficha
             de presenças
           </div>
         </div>
@@ -359,7 +359,7 @@
     <div class="row" *ngIf="!historico || historico.length === 0">
       <div class="col-12">
         <div class="alert alert-info" role="alert">
-          <i class="fas fa-info-circle me-2"></i>
+          <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
           <strong>Informação:</strong> {{presencaData.data_criacao}} - {{presencaData.user_criacao}} criou a ficha de
           presenças.
         </div>

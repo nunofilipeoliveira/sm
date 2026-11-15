@@ -3,11 +3,11 @@
   <!-- Cabeçalho -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
-      <h4 class="fw-bold mb-0 perf-titulo"><i class="fas fa-chart-line me-2 text-primary"></i>Performance dos Atletas</h4>
+      <h4 class="fw-bold mb-0 perf-titulo">Performance dos Atletas</h4>
       <small class="text-muted">Evolução do desempenho nos treinos</small>
     </div>
     <button type="button" class="btn btn-outline-primary btn-sm" (click)="carregarPerformance()" [disabled]="loading">
-      <i class="fas fa-rotate-right me-1"></i><span class="d-none d-sm-inline">Atualizar</span>
+      <span class="d-none d-sm-inline">Atualizar</span>
     </button>
   </div>
 
@@ -45,7 +45,7 @@
 
   <!-- Erro -->
   <div class="alert alert-danger" *ngIf="sbmError && !loading && !performanceDesativado">
-    <i class="fas fa-triangle-exclamation me-2"></i>Erro ao carregar os dados de performance. Tente novamente.
+    <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>Erro ao carregar os dados de performance. Tente novamente.
   </div>
 
   <ng-container *ngIf="!loading && !performanceDesativado">
@@ -82,7 +82,7 @@
       <!-- Lista de atletas (expansível) -->
       <div class="card shadow-sm">
         <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <h6 class="mb-0 fw-bold"><i class="fas fa-users me-2 text-primary"></i>{{ equipa.nome_equipa }}</h6>
+          <h6 class="mb-0 fw-bold">{{ equipa.nome_equipa }}</h6>
           <div class="d-flex align-items-center gap-2 perf-header-controles">
             <input type="text" class="form-control form-control-sm perf-pesquisa" placeholder="Pesquisar atleta..."
                    [(ngModel)]="filtroNome" aria-label="Pesquisar atleta">
@@ -111,7 +111,7 @@
                 </span>
                 <star-rating [value]="jogador.media_classificacao" [readonly]="true" size="sm"></star-rating>
                 <span class="perf-item-media">{{ jogador.media_classificacao ? (jogador.media_classificacao | number: '1.1-2') : '-' }}</span>
-                <i class="fas fa-chevron-down perf-chev" [class.perf-chev-aberto]="jogadorExpandidoId === jogador.id_jogador"></i>
+                <i class="fa-solid fa-chevron-down perf-chev" [class.perf-chev-aberto]="jogadorExpandidoId === jogador.id_jogador" aria-hidden="true"></i>
               </span>
             </button>
 
@@ -124,7 +124,7 @@
               </div>
 
               <div class="alert alert-danger py-2" *ngIf="detalheErro && !detalheLoading">
-                <i class="fas fa-triangle-exclamation me-2"></i>Erro ao carregar o histórico do atleta.
+                <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>Erro ao carregar o histórico do atleta.
               </div>
 
               <div *ngIf="!detalheLoading && !detalheErro && jogadorDetalhe">
@@ -159,7 +159,7 @@
                 <!-- Gráfico de evolução das classificações -->
                 <div *ngIf="jogadorDetalhe.evolucao.length > 0; else semAvaliacoes">
                   <h6 class="fw-bold small text-uppercase text-muted mb-2">
-                    <i class="fas fa-arrow-trend-up me-2"></i>Evolução das classificações nos treinos
+                    Evolução das classificações nos treinos
                   </h6>
                   <div class="perf-chart-box">
                     <canvas #evolucaoCanvas></canvas>
@@ -167,7 +167,7 @@
                 </div>
                 <ng-template #semAvaliacoes>
                   <p class="text-muted mb-0">
-                    <i class="fas fa-circle-info me-2"></i>Sem classificações registadas no período selecionado.
+                    <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>Sem classificações registadas no período selecionado.
                   </p>
                 </ng-template>
               </div>
@@ -176,7 +176,7 @@
         </div>
         <ng-template #semJogadores>
           <div class="card-body text-center text-muted py-4">
-            <i class="fas fa-circle-info me-2"></i>Sem dados de performance para esta equipa.
+            <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>Sem dados de performance para esta equipa.
           </div>
         </ng-template>
       </div>

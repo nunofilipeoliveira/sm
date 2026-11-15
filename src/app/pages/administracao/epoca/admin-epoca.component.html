@@ -47,7 +47,7 @@
             <h5>Equipas da época</h5>
             <div class="seccao-acoes">
                 <button class="btn btn-primary btn-sm" (click)="novaEquipa()" [disabled]="modoInsercaoEquipa">
-                    <i class="nc-icon nc-simple-add"></i> Nova equipa
+                    Nova equipa
                 </button>
             </div>
         </div>
@@ -103,11 +103,11 @@
                         <div class="acoes-linha">
                             <button (click)="gestaoEquipa(equipa.id)" class="btn btn-info btn-sm" title="Gerir equipa"
                                 [attr.aria-label]="'Gerir equipa ' + equipa.escalao">
-                                <i class="nc-icon nc-settings-gear-65"></i><span class="d-none d-md-inline"> Gerir equipa</span>
+                                <span class="d-none d-md-inline"> Gerir equipa</span>
                             </button>
                             <button (click)="apagarEquipa(equipa)" class="btn btn-danger btn-sm" title="Apagar equipa"
                                 [attr.aria-label]="'Apagar equipa ' + equipa.escalao">
-                                <i class="nc-icon nc-simple-remove"></i><span class="d-none d-md-inline"> Apagar</span>
+                                <span class="d-none d-md-inline"> Apagar</span>
                             </button>
                         </div>
                     </td>
