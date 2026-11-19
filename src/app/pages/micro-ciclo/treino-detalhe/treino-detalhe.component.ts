@@ -1,0 +1,288 @@
+import { Component, Input, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { ToastrService } from 'ngx-toastr';
+import { ConfirmacaoService } from '../../../services/confirmacao.service';
+import { JogadorSeleccaoComponent } from '../../jogador-seleccao/jogador-seleccao.component';
+import { Observable } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
+import { MicroCicloService } from '../../../services/micro-ciclo.service';
+import {
+  AcaoEstadoTreino, ICONE_ESTADO, TEXTO_ESTADO, TEXTO_QUALIDADE, TreinoConvocadoData, TreinoData, TreinoDetalheData,
+  avisoComoAdministrador, ehEvento, textoCategoria, textoTipo
+} from '../microCicloData';
+import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia } from '../micro-ciclo-datas';
+import { mensagemErro, mensagemErroGravar } from '../../administracao/convite-link';
+
+/** Resultado do modal para o contentor (micro-ciclo.component). */
+export type ResultadoDetalhe =
+  | { acao: 'recarregar' }
+  | { acao: 'editar' | 'copiar'; treino: TreinoData }
+  | { acao: 'navegar'; url: string[]; queryParams?: Record<string, any> };
+
+// Detalhe do treino: resumo, convocatória (R16), ausências (R41), histórico (R32) e ações por estado e perfil.
+@Component({
+  selector: 'app-treino-detalhe',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './treino-detalhe.component.html',
+  styleUrls: ['./treino-detalhe.component.scss']
+})
+export class TreinoDetalheComponent implements OnInit {
+  @Input({ required: true }) idTreino!: number;
+  @Input() isAdmin = false;
+
+  det: TreinoDetalheData | null = null;
+  loading = true;
+  erroCarregar = '';
+  erro = '';
+  conflito = false;
+  aGravar = false;
+  /** Houve alguma alteração gravada: o contentor recarrega a semana ao fechar. */
+  alterou = false;
+
+  // Ajustes locais da convocatória até "Gravar convocatória"
+  retirar = new Set<number>();
+  adicionar = new Map<number, string>();
+  repor = false;
+
+  // Rejeitar e cancelar pedem motivo
+  pedirMotivo: 'REJEITAR' | 'CANCELAR' | null = null;
+  motivo = '';
+
+  readonly textoEstado = TEXTO_ESTADO;
+  readonly iconeEstado = ICONE_ESTADO;
+  readonly textoCategoria = textoCategoria;
+  readonly formataTimestamp = formataTimestamp;
+
+  constructor(public modal: NgbActiveModal, private microCicloService: MicroCicloService, private modalService: NgbModal,
+    private confirmacao: ConfirmacaoService, private toastr: ToastrService) { }
+
+  ngOnInit(): void { this.carregar(); }
+
+  get t(): TreinoData { return this.det!.treino; }
+
+  carregar(): void {
+    this.loading = true;
+    this.erroCarregar = '';
+    this.conflito = false;
+    this.microCicloService.getTreino(this.idTreino).subscribe({
+      next: (d) => { this.aplicar(d); this.loading = false; },
+      error: (err) => {
+        console.error('TreinoDetalhe | carregar | erro', err);
+        this.loading = false;
+        this.erroCarregar = err?.status === 403
+          ? 'Não tem acesso a este treino.'
+          : mensagemErro(err, 'Não foi possível carregar o treino.');
+      }
+    });
+  }
+
+  private aplicar(d: TreinoDetalheData): void {
+    this.det = d;
+    this.linhaDecisao = this.calcularDecisao(d);
+    this.retirar.clear();
+    this.adicionar.clear();
+    this.repor = false;
+  }
+
+  // --- Apresentação -----------------------------------------------------------
+  /** v5 (R123): evento do clube, sem equipa (grupo). */
+  get evento(): boolean { return ehEvento(this.t); }
+  get titulo(): string {
+    const t = this.t;
+    return (this.evento ? (t.nomeGrupo ?? '') : t.nomeEquipa) + (t.subGrupo ? ` (${t.subGrupo})` : '');
+  }
+  get quando(): string {
+    const d = deYyyymmdd(this.t.data);
+    return `${nomeDia(d)}, ${formataDiaMes(d)}, ${intervalo(this.t.horaInicio, this.t.horaFim)}`;
+  }
+  get tipo(): string { return textoTipo(this.t); }
+
+  /** v3 (R66): "Aprovado por X, como treinador da equipa, em dd/mm/aaaa hh:mm"; null se o backend não enviar a decisão. */
+  linhaDecisao: { rotulo: string; texto: string } | null = null;
+
+  private calcularDecisao(d: TreinoDetalheData): { rotulo: string; texto: string } | null {
+    if (!d?.decisao || !d.decididoPor) { return null; }
+    const como = d.qualidadeDecisao ? `, como ${TEXTO_QUALIDADE[d.qualidadeDecisao]}` : '';
+    const quando = formataTimestamp(d.dataDecisao, true);
+    return {
+      rotulo: d.decisao === 'APROVADO' ? 'Aprovado por' : 'Rejeitado por',
+      texto: `${d.decididoPor}${como}${quando ? ' em ' + quando : ''}`
+    };
+  }
+  get comecou(): boolean { return inicioPassou(this.t.data, this.t.horaInicio); }
+
+  estadoConvocado(c: TreinoConvocadoData): string {
+    if (this.repor) { return 'Por omissão (a repor)'; }
+    if (c.convocado && this.retirar.has(c.idJogador)) { return 'A retirar'; }
+    if (!c.convocado && this.adicionar.has(c.idJogador)) { return 'A acrescentar'; }
+    if (c.novoNaEquipa && !c.convocado) { return 'Novo na equipa, não convocado'; }
+    if (!c.convocado) { return 'Retirado'; }
+    return c.avisou ? 'Convocado, avisou que não vem' : 'Convocado';
+  }
+
+  get novosAcrescentar(): { id: number; nome: string }[] {
+    const existentes = new Set(this.det?.convocatoria.map(c => c.idJogador));
+    return [...this.adicionar].filter(([id]) => !existentes.has(id)).map(([id, nome]) => ({ id, nome }));
+  }
+
+  get temAjustes(): boolean { return this.repor || this.retirar.size > 0 || this.adicionar.size > 0; }
+
+  // Ações conforme o estado e o que o backend permite (pode*)
+  get podeAprovar(): boolean { return !!this.det?.podeAprovar && this.t.estado === 'PENDENTE' && !this.comecou; }
+  get podeAjustar(): boolean { return !!this.det?.podeAjustar && !this.evento; }
+  get podeSubmeter(): boolean { return this.isAdmin && this.t.estado === 'REJEITADO'; }
+  get podeEditar(): boolean { return !!this.det?.podeEditar && !['CANCELADO', 'REALIZADO'].includes(this.t.estado); }
+  get podeCancelar(): boolean { return this.isAdmin && !['CANCELADO', 'REALIZADO'].includes(this.t.estado); }
+  get podeEliminar(): boolean { return this.isAdmin && this.t.estado === 'RASCUNHO'; }
+  /** v4 [O] (Q50, FR-v4-10): reativar um treino cancelado, antes da hora de início. O backend valida o resto. */
+  get podeReativar(): boolean { return this.isAdmin && this.t.estado === 'CANCELADO' && !this.comecou; }
+  get podeMarcar(): boolean { return !!this.det?.podeMarcarPresenca && !this.evento && this.t.estado === 'APROVADO' && !this.t.idPresenca; }
+
+  // --- Convocatória ------------------------------------------------------------
+  alternar(c: TreinoConvocadoData): void {
+    this.repor = false;
+    if (c.convocado) {
+      this.retirar.has(c.idJogador) ? this.retirar.delete(c.idJogador) : this.retirar.add(c.idJogador);
+    } else {
+      this.adicionar.has(c.idJogador) ? this.adicionar.delete(c.idJogador) : this.adicionar.set(c.idJogador, c.nome);
+    }
+  }
+
+  textoAlternar(c: TreinoConvocadoData): string {
+    if (c.convocado) { return this.retirar.has(c.idJogador) ? 'Manter' : 'Retirar'; }
+    return this.adicionar.has(c.idJogador) ? 'Não acrescentar' : 'Convocar';
+  }
+
+  /**
+   * v5 (R147, R148; W10): "Acrescentar jogadores" abre o mesmo seletor da convocatória do jogo (pesquisa, filtro por
+   * escalão, escolha múltipla), sem os já convocados nem os já escolhidos. Os escolhidos ficam por gravar.
+   */
+  abrirSeletorJogadores(): void {
+    const ref = this.modalService.open(JogadorSeleccaoComponent, { size: 'lg', modalDialogClass: 'modal-fullscreen-md-down' });
+    const convocados = (this.det?.convocatoria ?? []).filter(c => c.convocado).map(c => c.idJogador);
+    Object.assign(ref.componentInstance, {
+      idEscalao: this.t.idEquipa, origem_gestao_equipa: false, excluirIds: [...convocados, ...this.adicionar.keys()],
+      mensagemSemSelecao: 'inline'
+    });
+    ref.result.then((r: { action?: string; data?: { id_jogador: number; nome_jogador: string }[] }) => {
+      if (r?.action !== 'presenca_multiple' || !r.data) { return; }
+      this.repor = false;
+      r.data.forEach(j => this.adicionar.set(j.id_jogador, j.nome_jogador));
+    }, () => { });
+  }
+
+  retirarAcrescentado(id: number): void { this.adicionar.delete(id); }
+
+  async marcarRepor(): Promise<void> {
+    if (!(await this.confirmacao.confirmar({
+      titulo: 'Repor a convocatória por omissão?',
+      texto: 'Todos os jogadores ativos da equipa ficam convocados e saem os acrescentados.',
+      botaoConfirmar: 'Repor convocatória'
+    }))) { return; }
+    this.retirar.clear();
+    this.adicionar.clear();
+    this.repor = true;
+  }
+
+  descartarAjustes(): void { this.aplicar(this.det!); }
+
+  private pedidoConvocatoria(): Observable<TreinoDetalheData> {
+    return this.microCicloService.ajustarConvocatoria(this.idTreino, [...this.adicionar.keys()], [...this.retirar], this.repor);
+  }
+
+  gravarConvocatoria(): void {
+    this.executar(this.pedidoConvocatoria(), 'Convocatória gravada.', (d) => this.aplicar(d));
+  }
+
+  // --- Estado ------------------------------------------------------------------
+  async aprovar(): Promise<void> {
+    // v3 (R69): ADMIN sem a equipa confirma que aprova como administrador
+    const aviso = avisoComoAdministrador(this.t, 'aprovar');
+    const acao = this.temAjustes ? 'Ajustar e aprovar' : 'Aprovar';
+    if (aviso && !(await this.confirmacao.confirmar({
+      titulo: `${acao} o treino?`, texto: `${this.titulo}, ${this.quando}.`, detalhes: [aviso], botaoConfirmar: `${acao} treino`
+    }))) { return; }
+    const versao = this.t.versao;
+    // "Ajustar e aprovar": a convocatória não muda a versão, por isso os dois pedidos usam a mesma (D12)
+    const pedido = this.temAjustes
+      ? this.pedidoConvocatoria().pipe(switchMap(() => this.microCicloService.mudarEstadoTreino(this.idTreino, 'APROVAR', versao)))
+      : this.microCicloService.mudarEstadoTreino(this.idTreino, 'APROVAR', versao);
+    this.executar(pedido, 'Treino aprovado.', () => this.carregar());
+  }
+
+  async reativar(): Promise<void> {
+    if (!(await this.confirmacao.confirmar({
+      titulo: 'Reativar o treino?', texto: `${this.titulo}, ${this.quando}. Volta a Pendente e o treinador tem de o aprovar.`,
+      botaoConfirmar: 'Reativar treino'
+    }))) { return; }
+    this.executar(this.microCicloService.mudarEstadoTreino(this.idTreino, 'REATIVAR', this.t.versao),
+      'Treino reativado: aguarda aprovação.', () => this.carregar());
+  }
+
+  submeter(): void {
+    this.executar(this.microCicloService.mudarEstadoTreino(this.idTreino, 'SUBMETER', this.t.versao),
+      'Treino submetido de novo para aprovação.', () => this.carregar());
+  }
+
+  abrirMotivo(acao: 'REJEITAR' | 'CANCELAR'): void {
+    this.pedirMotivo = acao;
+    this.motivo = '';
+  }
+
+  async confirmarMotivo(): Promise<void> {
+    const motivo = this.motivo.trim();
+    if (!this.pedirMotivo || !motivo) { return; }
+    const acao: AcaoEstadoTreino = this.pedirMotivo;
+    const aviso = acao === 'REJEITAR' ? avisoComoAdministrador(this.t, 'rejeitar') : '';
+    if (aviso && !(await this.confirmacao.confirmar({
+      titulo: 'Rejeitar o treino?', texto: `${this.titulo}, ${this.quando}.`, detalhes: [aviso], botaoConfirmar: 'Rejeitar treino', perigo: true
+    }))) { return; }
+    this.executar(this.microCicloService.mudarEstadoTreino(this.idTreino, acao, this.t.versao, motivo),
+      acao === 'REJEITAR' ? 'Treino rejeitado.' : 'Treino cancelado.', () => { this.pedirMotivo = null; this.carregar(); });
+  }
+
+  async eliminar(): Promise<void> {
+    if (!(await this.confirmacao.confirmar({
+      titulo: 'Apagar o treino?', texto: `${this.titulo}, ${this.quando}.`, botaoConfirmar: 'Apagar treino', perigo: true
+    }))) { return; }
+    this.aGravar = true;
+    this.microCicloService.eliminarTreino(this.idTreino).subscribe({
+      next: () => {
+        this.aGravar = false;
+        this.toastr.success('Treino apagado.');
+        this.modal.close({ acao: 'recarregar' } as ResultadoDetalhe);
+      },
+      error: (err) => this.falhou(err, 'Não foi possível apagar o treino.')
+    });
+  }
+
+  private executar<T>(pedido: Observable<T>, ok: string, depois: (r: T) => void): void {
+    this.aGravar = true;
+    this.erro = '';
+    this.conflito = false;
+    pedido.subscribe({
+      next: (r) => { this.aGravar = false; this.alterou = true; this.toastr.success(ok); depois(r); },
+      error: (err) => this.falhou(err, 'Não foi possível gravar.')
+    });
+  }
+
+  private falhou(err: any, omissao: string): void {
+    console.error('TreinoDetalhe | erro', err);
+    this.aGravar = false;
+    // 409 de versão (CA24): alguém mudou o treino entretanto
+    this.conflito = err?.status === 409 && /alterado entretanto/i.test(err?.error?.message ?? '');
+    this.erro = this.conflito ? 'O treino foi alterado entretanto. Recarregue.' : mensagemErroGravar(err, omissao);
+  }
+
+  // --- Saída --------------------------------------------------------------------
+  editar(): void { this.modal.close({ acao: 'editar', treino: this.t } as ResultadoDetalhe); }
+  copiar(): void { this.modal.close({ acao: 'copiar', treino: this.t } as ResultadoDetalhe); }
+  marcarPresenca(): void {
+    this.modal.close({ acao: 'navegar', url: ['/mpresenca'], queryParams: { treino: this.idTreino } } as ResultadoDetalhe);
+  }
+  verPresenca(): void { this.modal.close({ acao: 'navegar', url: ['/presenca', this.t.idPresenca] } as ResultadoDetalhe); }
+  fechar(): void { this.alterou ? this.modal.close({ acao: 'recarregar' } as ResultadoDetalhe) : this.modal.dismiss(); }
+}

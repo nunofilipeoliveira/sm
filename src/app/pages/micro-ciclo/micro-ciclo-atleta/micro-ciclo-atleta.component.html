@@ -1,0 +1,73 @@
+<div class="mca">
+    <header class="mca-cab">
+        <h2 class="mca-titulo">Micro Ciclo</h2>
+        <div class="mca-vista" role="group" aria-label="Vista">
+            <button type="button" class="mca-vista__btn" [class.is-active]="vista === 'meus'" [attr.aria-pressed]="vista === 'meus'"
+                (click)="mudarVista('meus')">Os meus treinos</button>
+            <button type="button" class="mca-vista__btn" [class.is-active]="vista === 'clube'" [attr.aria-pressed]="vista === 'clube'"
+                (click)="mudarVista('clube')">Calendário do clube</button>
+        </div>
+    </header>
+
+    <!-- Os meus treinos: o bloco que estava na ficha, com "Não vou" -->
+    <app-meus-treinos *ngIf="vista === 'meus'" [idJogador]="idJogador" [dia]="dia"></app-meus-treinos>
+
+    <!-- Calendário do clube: só leitura, os seus treinos e jogos em destaque -->
+    <section *ngIf="vista === 'clube'" class="mca-clube" aria-labelledby="mca-clube-titulo">
+        <div class="mca-barra">
+            <h3 id="mca-clube-titulo" class="mca-sub">{{ tituloClube }}</h3>
+            <div class="mca-ctrl">
+                <div class="mca-vista" role="group" aria-label="Semana">
+                    <button type="button" class="mca-vista__btn" [class.is-active]="!seguinte" [attr.aria-pressed]="!seguinte"
+                        (click)="mudarSemana(false)">Esta semana</button>
+                    <button type="button" class="mca-vista__btn" [class.is-active]="seguinte" [attr.aria-pressed]="seguinte"
+                        (click)="mudarSemana(true)">Semana seguinte</button>
+                </div>
+                <button type="button" class="btn btn-outline-secondary mca-so" [attr.aria-pressed]="soMeus" (click)="alternarSoMeus()">
+                    <i *ngIf="soMeus" class="fa-solid fa-check" aria-hidden="true"></i>Só os meus
+                </button>
+            </div>
+        </div>
+
+        <div *ngIf="loading" class="d-flex justify-content-center py-3">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erro" class="alert alert-danger" role="alert">
+            {{ erro }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarClube()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="clube && !loading">
+            <p *ngIf="semItens" class="mca-vazio">
+                {{ soMeus ? 'Não tens treinos nem jogos nesta semana.' : 'Ainda não há treinos aprovados nem jogos nesta semana.' }}
+            </p>
+
+            <!-- ≥ 992px: o calendário do staff, em leitura -->
+            <app-calendario-semana *ngIf="largo && !semItens" [dias]="diasCal" [somenteLeitura]="true" [destaqueIds]="destaqueIds"
+                [corDe]="corEquipa" (abrirJogo)="abrirJogo($event)"></app-calendario-semana>
+
+            <!-- < 992px: lista por dia, pela mesma ordem -->
+            <ol *ngIf="!largo && !semItens" class="mca-dias">
+                <li *ngFor="let d of diasLista" class="mca-dia" [class.mca-dia--hoje]="d.hoje">
+                    <h4 class="mca-dia__nome">{{ d.hoje ? 'Hoje' : d.nome }}<span class="mca-dia__data">{{ d.diaMes }}</span></h4>
+                    <p *ngIf="d.itens.length === 0" class="mca-sem">Sem treinos</p>
+                    <ul class="mca-itens">
+                        <li *ngFor="let it of d.itens; trackBy: trackItem">
+                            <app-jogo-cartao *ngIf="it.jogo as j" [jogo]="j" [modoAtleta]="true" [cor]="corEquipa(j.idEquipa)"></app-jogo-cartao>
+                            <div *ngIf="it.item as i" class="mca-item" [class.mca-item--meu]="i.meu" [style.--eq]="fundo(i)" [style.--eq-txt]="texto(i)" [style.--eq-bordo]="bordo(i)">
+                                <span class="mca-item__hora">{{ horas(i) }}</span>
+                                <span class="mca-item__nome">
+                                    <span *ngIf="i.idGrupo" class="mca-item__tag">Evento</span>{{ nome(i) }}<ng-container *ngIf="i.subGrupo"> ({{ i.subGrupo }})</ng-container>
+                                </span>
+                                <span *ngIf="tipo(i) as tp" class="mca-item__linha">{{ tp }}</span>
+                                <span *ngIf="i.local" class="mca-item__linha"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ i.local }}</span>
+                                <span *ngIf="i.meu && i.observacoes" class="mca-item__linha">{{ i.observacoes }}</span>
+                                <span *ngIf="i.meu" class="mca-item__tag">O teu treino</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+            </ol>
+        </ng-container>
+    </section>
+</div>

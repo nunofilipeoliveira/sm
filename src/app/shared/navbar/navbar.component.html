@@ -4,6 +4,7 @@
     <i class="fa-solid fa-users" aria-hidden="true"></i>
     <span class="sm-equipa__nome">{{this.escalao_descritivo}}</span>
   </button>
+  <app-notificacoes *ngIf="microCicloAtivo"></app-notificacoes>
   <button type="button" class="sm-bar__toggle" [class.is-open]="sidebarVisible" (click)="sidebarToggle()"
     aria-controls="sm-menu" [attr.aria-expanded]="sidebarVisible" [attr.aria-label]="sidebarVisible ? 'Fechar menu' : 'Abrir menu'">
     <span></span><span></span><span></span>

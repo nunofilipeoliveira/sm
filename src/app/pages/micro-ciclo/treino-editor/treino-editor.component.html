@@ -1,0 +1,151 @@
+<form (ngSubmit)="gravar()" novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title h5" id="treino-editor-titulo">{{ titulo }}</h2>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="modal.dismiss()"></button>
+    </div>
+
+    <div class="modal-body">
+        <div *ngIf="aprovado && !mudouEssencial && !mudouInformativo" class="alert alert-warning" role="note">
+            Mudar a data, as horas, a equipa ou o tipo volta a pedir aprovação ao treinador.
+        </div>
+        <div *ngIf="aprovado && mudouEssencial" class="alert alert-warning" role="status">
+            Ao gravar, o treino volta a Pendente e o treinador tem de o aprovar de novo.
+        </div>
+        <div *ngIf="aprovado && !mudouEssencial && mudouInformativo" class="alert alert-info" role="status">
+            O treinador será informado; o treino continua aprovado.
+        </div>
+        <div *ngIf="rejeitado" class="alert alert-warning" role="note">
+            Ao gravar, o treino volta a ser enviado ao treinador.
+        </div>
+        <div *ngIf="ausenciasADescartar > 0" class="alert alert-danger" role="status">
+            Mudar a equipa repõe a convocatória e descarta
+            {{ ausenciasADescartar === 1 ? '1 ausência avisada' : ausenciasADescartar + ' ausências avisadas' }}.
+        </div>
+
+        <!-- v5 (R122): só ao criar, e só o ADMIN; na edição o backend não converte um no outro -->
+        <div *ngIf="podeEscolherEvento" class="te-seg mb-3" role="group" aria-label="O que vai criar">
+            <button type="button" class="te-seg__op te-seg__btn" [class.is-active]="!evento" [attr.aria-pressed]="!evento" (click)="evento = false">Treino de equipa</button>
+            <button type="button" class="te-seg__op te-seg__btn" [class.is-active]="evento" [attr.aria-pressed]="evento" (click)="evento = true">Evento do clube</button>
+        </div>
+
+        <ng-container *ngIf="evento">
+            <div class="mb-3">
+                <label for="te-grupo" class="form-label">Grupo *</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="te-grupo" name="grupo" class="form-select te-grupo" [(ngModel)]="idGrupo" #fGr="ngModel">
+                        <option [ngValue]="0" disabled>Escolha o grupo</option>
+                        <option *ngFor="let g of gruposAtivos" [ngValue]="g.idGrupo">{{ g.nome }}</option>
+                    </select>
+                    <button *ngIf="!criarGrupo" type="button" class="btn btn-outline-primary" (click)="criarGrupo = true">Novo grupo…</button>
+                </div>
+                <small class="text-danger" *ngIf="erros['grupo'] && fGr.touched">{{ erros['grupo'] }}</small>
+                <div *ngIf="criarGrupo" class="te-novo-grupo mt-2">
+                    <label for="te-ng-nome" class="form-label">Nome do novo grupo</label>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <input id="te-ng-nome" name="novoGrupoNome" class="form-control te-grupo" maxlength="60" placeholder="Ex.: Veteranos" [(ngModel)]="novoGrupoNome">
+                        <input type="color" name="novoGrupoCor" class="te-cor" [(ngModel)]="novoGrupoCor" aria-label="Cor do novo grupo">
+                        <button type="button" class="btn btn-primary" [disabled]="!novoGrupoNome.trim() || aGravarGrupo" (click)="gravarNovoGrupo()">Criar grupo</button>
+                        <button type="button" class="btn btn-outline-secondary" (click)="criarGrupo = false">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-check mb-3">
+                <input id="te-ja-aprovado" name="jaAprovado" type="checkbox" class="form-check-input" [(ngModel)]="jaAprovado">
+                <label for="te-ja-aprovado" class="form-check-label">Já aprovado (não precisa de aprovação)</label>
+                <small class="text-muted d-block">Desligado, só um administrador o pode aprovar.</small>
+            </div>
+            <div class="mb-3">
+                <label for="te-desc-ev" class="form-label">Descritivo</label>
+                <input id="te-desc-ev" name="subGrupoEvento" class="form-control" maxlength="50" placeholder="Ex.: Jogo de convívio" [(ngModel)]="subGrupo">
+            </div>
+        </ng-container>
+
+        <fieldset class="mb-3" *ngIf="!evento">
+            <legend class="form-label">Tipo</legend>
+            <div class="te-seg" role="radiogroup" aria-label="Tipo de treino">
+                <label *ngFor="let t of tipos" class="te-seg__op" [class.is-active]="tipo === t.id">
+                    <input type="radio" name="tipo" class="visually-hidden" [value]="t.id" [(ngModel)]="tipo">
+                    {{ t.texto }}
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="mb-3" *ngIf="!evento && tipo === 'OUTRO'">
+            <label for="te-desc" class="form-label">Descrição *</label>
+            <input id="te-desc" name="tipoDescricao" class="form-control" maxlength="50" placeholder="Ex.: Vídeo, Ginásio"
+                [(ngModel)]="tipoDescricao" #fDesc="ngModel" [attr.aria-invalid]="!!erros['tipoDescricao'] && fDesc.touched"
+                aria-describedby="te-desc-erro">
+            <small id="te-desc-erro" class="text-danger" *ngIf="erros['tipoDescricao'] && fDesc.touched">{{ erros['tipoDescricao'] }}</small>
+        </div>
+
+        <div class="row g-3 mb-3" *ngIf="!evento">
+            <div class="col-12 col-sm-7">
+                <label for="te-equipa" class="form-label">Equipa *</label>
+                <select id="te-equipa" name="equipa" class="form-select" [(ngModel)]="idEquipa" #fEq="ngModel"
+                    aria-describedby="te-equipa-erro">
+                    <option [ngValue]="0" disabled>Escolha a equipa</option>
+                    <option *ngFor="let e of equipas" [ngValue]="e.id">{{ e.escalao }}</option>
+                </select>
+                <small id="te-equipa-erro" class="text-danger" *ngIf="erros['equipa'] && fEq.touched">{{ erros['equipa'] }}</small>
+            </div>
+            <div class="col-12 col-sm-5">
+                <label for="te-sub" class="form-label">Sub-grupo</label>
+                <input id="te-sub" name="subGrupo" class="form-control" maxlength="50" placeholder="Ex.: Guarda-redes"
+                    [(ngModel)]="subGrupo">
+                <small class="text-danger" *ngIf="erros['subGrupo']">{{ erros['subGrupo'] }}</small>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-sm-6">
+                <label for="te-data" class="form-label">Dia *</label>
+                <input id="te-data" type="date" name="data" class="form-control te-alto" [min]="minIso" [max]="maxIso"
+                    [(ngModel)]="dataIso" #fData="ngModel" aria-describedby="te-data-erro">
+                <small id="te-data-erro" class="text-danger" *ngIf="erros['data'] && fData.touched">{{ erros['data'] }}</small>
+            </div>
+            <div class="col-6 col-sm-3">
+                <label for="te-ini" class="form-label">Início *</label>
+                <input id="te-ini" type="time" name="horaInicio" class="form-control te-alto" [(ngModel)]="horaInicio"
+                    #fIni="ngModel" aria-describedby="te-ini-erro">
+            </div>
+            <div class="col-6 col-sm-3">
+                <label for="te-fim" class="form-label">Fim{{ tipo === 'ESCALAO' && !evento ? ' *' : '' }}</label>
+                <input id="te-fim" type="time" name="horaFim" class="form-control te-alto" [(ngModel)]="horaFim"
+                    #fFim="ngModel" aria-describedby="te-fim-erro">
+            </div>
+            <div class="col-12 mt-1" *ngIf="(erros['horaInicio'] && fIni.touched) || (erros['horaFim'] && fFim.touched)">
+                <small id="te-ini-erro" class="text-danger d-block" *ngIf="erros['horaInicio'] && fIni.touched">{{ erros['horaInicio'] }}</small>
+                <small id="te-fim-erro" class="text-danger d-block" *ngIf="erros['horaFim'] && fFim.touched">{{ erros['horaFim'] }}</small>
+            </div>
+            <div class="col-12 mt-1" *ngIf="tipo !== 'ESCALAO'">
+                <small class="text-muted">Sem hora de fim, aparece "a partir das" hora de início.</small>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="te-local" class="form-label">Local</label>
+            <input id="te-local" name="local" class="form-control" maxlength="100" list="te-locais" [(ngModel)]="local">
+            <datalist id="te-locais">
+                <option *ngFor="let l of locais" [value]="l"></option>
+            </datalist>
+            <small class="text-danger" *ngIf="erros['local']">{{ erros['local'] }}</small>
+        </div>
+
+        <div class="mb-1">
+            <label for="te-obs" class="form-label">Observações</label>
+            <textarea id="te-obs" name="observacoes" class="form-control" rows="3" maxlength="500"
+                [(ngModel)]="observacoes"></textarea>
+            <small class="text-danger" *ngIf="erros['observacoes']">{{ erros['observacoes'] }}</small>
+        </div>
+
+        <div *ngIf="erro" class="alert alert-danger mt-3 mb-0" role="alert">{{ erro }}</div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!valido || aGravar">
+            <span *ngIf="aGravar" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            {{ aGravar ? 'A gravar…' : 'Gravar treino' }}
+        </button>
+    </div>
+</form>

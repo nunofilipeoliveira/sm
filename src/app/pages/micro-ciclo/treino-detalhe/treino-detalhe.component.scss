@@ -1,0 +1,90 @@
+.td-resumo { margin-bottom: 20px; }
+
+.td-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 600;
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+}
+.td-estado--pendente { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }
+.td-estado--aprovado { background: var(--sm-success-soft); color: var(--sm-success-ink); }
+.td-estado--rejeitado { background: var(--sm-danger-soft); color: var(--sm-danger-ink); }
+.td-estado--realizado { background: var(--sm-info-soft); color: var(--sm-info-ink); }
+
+.td-quando {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.td-dados {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+
+  div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 8px; }
+  dt { font-weight: 600; color: var(--sm-ink-2); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+.td-aviso { color: var(--sm-warning-ink); font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+
+.td-seccao {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--sm-line);
+}
+
+.td-h { font-size: 1rem; font-weight: 700; margin: 0 0 10px; color: var(--sm-ink); }
+
+.td-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--sm-line);
+  }
+  li:last-child { border-bottom: 0; }
+}
+
+.td-fora { color: var(--sm-ink-2); }
+
+.td-sub { display: block; font-size: .8125rem; color: var(--sm-ink-2); }
+.td-sub--aviso { color: var(--sm-warning-ink); font-weight: 600; }
+
+.td-btn-linha { flex: 0 0 auto; min-height: 40px; }
+
+.td-ajustes { margin-top: 14px; }
+
+.td-hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+  white-space: pre-wrap;
+  li { padding: 4px 0; }
+}
+
+.td-acoes { flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.td-acoes .btn { margin: 0; }
+
+@media (max-width: 575.98px) {
+  .td-dados div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .td-acoes .btn { flex: 1 1 100%; }
+}

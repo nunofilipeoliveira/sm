@@ -3,9 +3,10 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { NavbarComponent } from './navbar.component';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
+import { NotificacoesComponent } from '../notificacoes/notificacoes.component';
 
 @NgModule({
-    imports: [ RouterModule, CommonModule, NgbModule ],
+    imports: [ RouterModule, CommonModule, NgbModule, NotificacoesComponent ],
     declarations: [ NavbarComponent ],
     exports: [ NavbarComponent ]
 })

@@ -7,6 +7,7 @@ import { of } from 'rxjs'
 import { map, catchError } from 'rxjs/operators';
 import { EquipaService } from './equipa.service';
 import { PresencaService } from './presenca.service';
+import { FuncionalidadeService } from './funcionalidade.service';
 import { UtilizadorData } from '../pages/gestaoutilizador/UtilizadorData';
 import { UtilizadorParaAtivarData } from '../pages/gestaoutilizador/UtilizadorParaAtivarData';
 import e from 'express';
@@ -26,7 +27,7 @@ export class LoginServiceService {
   private AUTH_TOKEN_KEY = 'AuthToken'; // Chave para armazenar o token no localStorage
   private estadoAdministracao: EstadoAdministracao = estadoAdministracaoInicial();
 
-  constructor(private http: HttpClient, private router: Router, private equipaService: EquipaService, private presencaService: PresencaService) {
+  constructor(private http: HttpClient, private router: Router, private equipaService: EquipaService, private presencaService: PresencaService, private funcionalidadeService: FuncionalidadeService) {
     this.isAuthenticated().subscribe((isAuth: boolean) => {
       this.userLoggedIn.next(isAuth);
     }); // Inicializa com o estado de autenticação atual
@@ -171,6 +172,7 @@ export class LoginServiceService {
     this.estadoAdministracao = estadoAdministracaoInicial();
     this.equipaService.clear(); // Limpa os dados da equipa
     this.presencaService.clear(); // Limpa os dados de presença
+    this.funcionalidadeService.limpar(); // A próxima sessão volta a ler as funcionalidades do clube
     this.userLoggedIn.next(false); // Notifica que o utilizador fez logout
     this.router.navigate(['/']); // Redireciona para a página de login
 
@@ -382,7 +384,7 @@ export class LoginServiceService {
 }
 
 export interface EstadoAdministracao {
-  seccao: 'utilizadores' | 'atletas' | 'epoca';
+  seccao: 'utilizadores' | 'atletas' | 'epoca' | 'funcionalidades';
   utilizadores: { pesquisa: string; perfil: string; estado: string; ordem: string; pagina: number };
   atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number };
 }

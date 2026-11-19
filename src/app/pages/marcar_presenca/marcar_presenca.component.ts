@@ -16,6 +16,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { EquipaData } from '../equipa/equipaData';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
 import { PerformanceService } from '../../services/performance.service';
+import { FuncionalidadeService, MICRO_CICLO } from '../../services/funcionalidade.service';
+import { MicroCicloService } from '../../services/micro-ciclo.service';
+import { TreinoData } from '../micro-ciclo/microCicloData';
+import { deYyyymmdd, formataDiaMes, intervalo, minutos, nomeDia } from '../micro-ciclo/micro-ciclo-datas';
+import { TreinosPlaneadosComponent } from './treinos-planeados/treinos-planeados.component';
+import { mensagemErroGravar } from '../administracao/convite-link';
 
 
 
@@ -25,7 +31,7 @@ export class NgbdDropdownBasic { }
 @Component({
   selector: 'icons-cmp',
   standalone: true,
-  imports: [NgbDatepickerModule, NgbAlertModule, FormsModule, CommonModule, NgbDropdownModule, NgbAccordionModule, NgbTimepickerModule, StarRatingComponent],
+  imports: [NgbDatepickerModule, NgbAlertModule, FormsModule, CommonModule, NgbDropdownModule, NgbAccordionModule, NgbTimepickerModule, StarRatingComponent, TreinosPlaneadosComponent],
   templateUrl: './marcar_presenca.component.html',
   styleUrl: './marcar_presenca.component.css'
 })
@@ -93,7 +99,20 @@ export class Marcar_presencaComponent implements OnInit {
   public sbmvalidacao = false;
   public sbmErroDia = false;
 
-  constructor(private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private presencaService: PresencaService, private loginws: LoginServiceService, private route: ActivatedRoute, private performanceService: PerformanceService) {
+  // Micro Ciclo (§6.4). Com a funcionalidade desligada nada disto é usado e o fluxo é o de sempre (R59).
+  public microCicloAtivo = false;
+  public aguardarPlano = false;            // a ler a configuração: esconde o passo 1 para não "piscar"
+  public mostrarTreinosPlaneados = false;
+  public idTreino = 0;                     // 0 = presença manual
+  public idEquipaTreino = 0;               // equipa do treino (modo treino), para "Adicionar Jogador"
+  public treinoResumo = '';
+  public idPresencaManual: number | null = null;
+  public avisoPlaneado: { tipo: 'mesma' | 'intervalo'; treino: TreinoData } | null = null;
+  public avisoPendente = '';
+  public erroPlano = '';
+
+  constructor(private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private presencaService: PresencaService, private loginws: LoginServiceService, private route: ActivatedRoute, private performanceService: PerformanceService,
+    private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService) {
 
     this.equipaData = {
       id: 0,
@@ -131,6 +150,165 @@ export class Marcar_presencaComponent implements OnInit {
       // Nova presença: aplica a configuração de performance da equipa ativa
       const idEquipaAtiva = this.equipaService.getEquipa()?.id ?? 0;
       this.aplicarConfigPerformance(idEquipaAtiva);
+      this.iniciarMicroCiclo();
+    }
+  }
+
+  // --- Micro Ciclo -------------------------------------------------------------------
+
+  /** Nova presença: com o Micro Ciclo ligado, começa pelos treinos planeados ou pelo treino do ?treino=. */
+  private iniciarMicroCiclo(): void {
+    this.aguardarPlano = true;
+    this.funcionalidadeService.garantir().subscribe(() => {
+      this.aguardarPlano = false;
+      this.microCicloAtivo = this.funcionalidadeService.ativa(MICRO_CICLO);
+      if (!this.microCicloAtivo) { return; }
+      const idTreino = Number(this.route.snapshot.queryParamMap.get('treino')) || 0;
+      if (idTreino > 0) {
+        this.usarTreino(idTreino);
+      } else {
+        this.mostrarTreinosPlaneados = true;
+      }
+    });
+  }
+
+  get idEquipaCabecalho(): number {
+    return this.equipaService.getEquipa()?.id || Number(localStorage.getItem('idequipa_escalao') ?? 0);
+  }
+
+  /** Modo treino (R53): equipa, data e hora vêm do treino; não se chama isPresencaByEquipaDataHora. */
+  usarTreino(idTreino: number, treino?: TreinoData): void {
+    this.avisoPlaneado = null;
+    this.avisoPendente = '';
+    this.erroPlano = '';
+    this.sbmErroDia = false;
+    this.spinner = true;
+    this.equipaService.ensureEquipaLoaded().subscribe({
+      next: (equipaData) => {
+        if (equipaData) { this.equipaData = equipaData; }
+        this.microCicloService.getPresencaTreino(idTreino).subscribe({
+          next: (r) => {
+            const p = r.presenca;
+            this.idTreino = idTreino;
+            this.idEquipaTreino = p.id_escalao;
+            this.idPresencaManual = r.idPresencaManual ?? null;
+            this.dataTreino = { year: Math.floor(p.data / 10000), month: Math.floor(p.data / 100) % 100, day: p.data % 100 };
+            const [h, m] = (p.hora ?? '00:00').split(':');
+            this.time = { hour: Number(h), minute: Number(m) };
+            this.presencaJogadores = (p.jogadoresPresenca ?? []).map(j => ({
+              ...j, motivo: j.motivo ?? '', estado: j.estado ?? '', estilo_estado: this.estiloEstado(j.estado), apagar: false,
+              classificacao: j.classificacao ?? null
+            }));
+            this.presencaStaff = (p.staffPresenca ?? []).map(s => ({
+              ...s, motivo: s.motivo ?? '', estado: s.estado ?? '', estilo_estado: this.estiloEstado(s.estado)
+            }));
+            const d = deYyyymmdd(p.data);
+            const sub = treino?.subGrupo ? ` (${treino.subGrupo})` : '';
+            const horas = treino ? intervalo(treino.horaInicio, treino.horaFim) : p.hora;
+            this.treinoResumo = `Treino de ${p.escalao_descricao}${sub}, ${nomeDia(d)} ${formataDiaMes(d)}, ${horas}`;
+            this.mostrarTreinosPlaneados = false;
+            this.collapse_first = true;
+            this.collapse_second = false;
+            this.spinner = false;
+          },
+          error: (err) => {
+            console.error('Marcar_presencaComponent | getPresencaTreino | erro', err);
+            this.spinner = false;
+            this.erroPlano = mensagemErroGravar(err, 'Não foi possível abrir a presença deste treino.');
+            this.voltarTreinosPlaneados();
+            setTimeout(() => this.scrollToAlerts(), 100);
+          }
+        });
+      },
+      error: (error) => {
+        console.error('Marcar_presencaComponent | Error loading equipa', error);
+        this.spinner = false;
+        this.abrirMarcacao = false;
+      }
+    });
+  }
+
+  treinoManual(): void {
+    this.mostrarTreinosPlaneados = false;
+    this.erroPlano = '';
+  }
+
+  voltarTreinosPlaneados(): void {
+    this.idTreino = 0;
+    this.idEquipaTreino = 0;
+    this.idPresencaManual = null;
+    this.treinoResumo = '';
+    this.presencaJogadores = [];
+    this.presencaStaff = [];
+    this.avisoPlaneado = null;
+    this.avisoPendente = '';
+    this.collapse_first = false;
+    this.collapse_second = true;
+    this.mostrarTreinosPlaneados = true;
+  }
+
+  /** R56.4: liga o treino à presença manual que já existe à mesma hora. */
+  ligarPresencaExistente(): void {
+    if (!this.idTreino || !this.idPresencaManual) { return; }
+    this.spinner = true;
+    this.microCicloService.ligarPresencaTreino(this.idTreino, this.idPresencaManual).subscribe({
+      next: (r) => { this.spinner = false; this.router.navigate(['/presenca', r?.idPresenca ?? this.idPresencaManual]); },
+      error: (err) => {
+        this.spinner = false;
+        this.erroPlano = mensagemErroGravar(err, 'Não foi possível ligar o treino à presença existente.');
+        setTimeout(() => this.scrollToAlerts(), 100);
+      }
+    });
+  }
+
+  continuarManual(): void {
+    this.avisoPlaneado = null;
+    this.validateDateAndShowTeam();
+  }
+
+  /** Fluxo manual com o Micro Ciclo ligado (R56.1, .2, .5): procura treinos planeados à hora escolhida. */
+  private verificarPlanoEValidar(): void {
+    const data = this.dataTreino.year * 10000 + this.dataTreino.month * 100 + this.dataTreino.day;
+    const m = this.time.hour * 60 + this.time.minute;
+    this.avisoPlaneado = null;
+    this.avisoPendente = '';
+    this.microCicloService.getTreinosEquipaDia(this.equipaData.id, data).subscribe({
+      next: (r) => {
+        const dia = r?.dia ?? [];
+        const contem = (t: TreinoData) => {
+          const ini = minutos(t.horaInicio);
+          const fim = t.horaFim ? minutos(t.horaFim) : ini + 60; // D23
+          return m >= ini && m < fim;
+        };
+        const aprovados = dia.filter(t => t.estado === 'APROVADO' && !t.idPresenca);
+        const mesma = aprovados.find(t => minutos(t.horaInicio) === m);
+        const noIntervalo = aprovados.find(contem);
+        if (mesma || noIntervalo) {
+          this.avisoPlaneado = { tipo: mesma ? 'mesma' : 'intervalo', treino: (mesma ?? noIntervalo)! };
+          this.scrollToAlerts();
+          return;
+        }
+        const pendente = dia.find(t => t.estado === 'PENDENTE' && contem(t));
+        if (pendente) {
+          this.avisoPendente = `Há um treino por aprovar desta equipa das ${intervalo(pendente.horaInicio, pendente.horaFim)}. A presença manual não fica ligada a esse treino.`;
+        }
+        this.validateDateAndShowTeam();
+      },
+      error: (err) => {
+        console.error('Marcar_presencaComponent | getTreinosEquipaDia | erro', err);
+        this.validateDateAndShowTeam(); // não bloqueia a marcação manual
+      }
+    });
+  }
+
+  private estiloEstado(estado: string | null | undefined): string {
+    switch (estado) {
+      case 'Ausente (Avisou)': return 'background-color: palegoldenrod';
+      case 'Presente': return 'background-color: lightgreen;';
+      case 'Não convocado': return 'background-color:lightgray';
+      case 'Ausente (Não Avisou)': return 'background-color: gold;';
+      case 'Lesão': return 'background-color: BlueViolet;';
+      default: return '';
     }
   }
 
@@ -508,7 +686,8 @@ export class Marcar_presencaComponent implements OnInit {
     this.presencaService.setStaffPresenca(this.presencaStaff);
     this.presencaService.setPresencaTmp(this.presenca);
     const modalRef = this.modalService.open(JogadorSeleccaoComponent, { size: 'lg' });
-    modalRef.componentInstance.idEscalao = this.equipaService.getEquipa().id;
+    // Modo treino: jogadores disponíveis para a equipa do treino; senão, a do cabeçalho (como antes)
+    modalRef.componentInstance.idEscalao = this.idTreino > 0 && this.idEquipaTreino > 0 ? this.idEquipaTreino : this.equipaService.getEquipa().id;
     modalRef.componentInstance.origem_gestao_equipa = false;
     modalRef.result.then(
       (result) => {
@@ -609,7 +788,12 @@ export class Marcar_presencaComponent implements OnInit {
           console.log("Marcar_presencaComponent | staff length", this.equipaData.staff?.length || 0);
 
           // After loading team data, validate date and show team members
-          this.validateDateAndShowTeam();
+          // (com o Micro Ciclo ligado, numa presença nova, verifica antes os treinos planeados: R56)
+          if (this.microCicloAtivo && this.idFicha == 0 && this.idTreino == 0) {
+            this.verificarPlanoEValidar();
+          } else {
+            this.validateDateAndShowTeam();
+          }
         } else {
           console.error("Marcar_presencaComponent | No equipa data available");
           this.abrirMarcacao = false;
@@ -748,7 +932,25 @@ export class Marcar_presencaComponent implements OnInit {
       console.log("gravar | equipaData 9");
 
 
-      if (this.idFicha == 0) {
+      if (this.idFicha == 0 && this.idTreino > 0) {
+        // Presença de um treino planeado (D19): o backend impõe equipa, data e hora do treino e liga a presença
+        this.erroPlano = '';
+        this.microCicloService.marcarPresencaTreino(this.idTreino, presenca).subscribe({
+          next: (r) => {
+            this.spinner = false;
+            this.sbmSuccess = true;
+            this.idFicha = r?.idPresenca ?? 0; // "Sair" vai para a presença
+            setTimeout(() => this.scrollToAlerts(), 100);
+          },
+          error: (err) => {
+            console.error('Marcar_presencaComponent | marcarPresencaTreino | erro', err);
+            this.spinner = false;
+            this.sbmError = true;
+            this.erroPlano = mensagemErroGravar(err, '');
+            this.scrollToAlerts();
+          }
+        });
+      } else if (this.idFicha == 0) {
 
         this.presencaService.createPresenca(presenca).subscribe(
           {

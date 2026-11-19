@@ -1,0 +1,90 @@
+// Página do atleta: o mesmo vocabulário do staff (tom claro, faixa escura), sem ações além do "Não vou".
+.mca { padding-bottom: 24px; }
+
+.mca-cab, .mca-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.mca-titulo { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 700; color: var(--sm-ink); }
+.mca-sub { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--sm-ink); }
+.mca-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.mca-vista {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+}
+.mca-vista__btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--sm-r-ctrl) - 2px);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  &.is-active { background: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+.mca-so { margin: 0; min-height: 44px; gap: 6px; }
+.mca-so[aria-pressed='true'] { border-color: var(--sm-primary); color: var(--sm-primary); }
+
+.mca-clube {
+  padding: 16px;
+  border: 1px solid var(--sm-line);
+  border-top: 4px solid var(--sm-primary);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+.mca-vazio { margin: 0; color: var(--sm-ink-2); }
+
+.mca-dias { list-style: none; margin: 0; padding: 0; }
+.mca-dia { padding: 10px 0; border-bottom: 1px solid var(--sm-line); &:last-child { border-bottom: 0; } }
+.mca-dia__nome { margin: 0 0 6px; font-size: .95rem; font-weight: 700; display: flex; gap: 6px; align-items: baseline;
+  &::first-letter { text-transform: uppercase; } }
+.mca-dia__data { font-weight: 400; font-size: .8125rem; color: var(--sm-ink-2); }
+.mca-dia--hoje .mca-dia__nome { color: var(--sm-primary); }
+.mca-sem { margin: 0; color: var(--sm-ink-3); font-size: .875rem; }
+
+.mca-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.mca-item {
+  --eq: #E2E8F0;
+  --eq-bordo: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--eq-bordo);
+  border-left-width: 4px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--eq);
+  color: var(--eq-txt, var(--sm-ink));
+  font-size: .875rem;
+  opacity: .8;
+}
+.mca-item--meu { opacity: 1; box-shadow: 0 0 0 2px var(--eq-bordo); }
+.mca-item__hora { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mca-item__nome { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.mca-item__linha { display: flex; gap: 5px; align-items: baseline; font-size: .8125rem; color: var(--eq-txt, var(--sm-ink-2)); }
+.mca-item__tag {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sm-surface);
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .mca-clube { padding: 12px; }
+  .mca-vista { width: 100%; }
+  .mca-vista__btn { flex: 1 1 0; padding: 0 6px; }
+}

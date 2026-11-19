@@ -1,0 +1,37 @@
+// Tipo do treino: controlo segmentado (o mesmo desenho do filtro do dashboard), com rádios por baixo
+.te-seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+}
+
+.te-seg__op {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  border-radius: calc(var(--sm-r-ctrl) - 2px);
+  color: var(--sm-ink-2);
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--sm-primary);
+    color: var(--sm-primary-contrast);
+  }
+
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+fieldset { border: 0; padding: 0; margin: 0; }
+
+.te-alto { min-height: 44px; }
+
+.te-seg__btn { border: 0; background: transparent; }
+.te-grupo { flex: 1 1 200px; width: auto; min-width: 0; }
+.te-cor { width: 44px; height: 38px; padding: 2px; border: 1px solid var(--sm-line); border-radius: var(--sm-r-ctrl); background: var(--sm-surface); }
+.te-novo-grupo { padding: 10px; border: 1px dashed var(--sm-line); border-radius: var(--sm-r-ctrl); }

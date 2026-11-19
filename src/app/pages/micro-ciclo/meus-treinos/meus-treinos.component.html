@@ -1,0 +1,105 @@
+<section class="mt" aria-labelledby="mt-titulo">
+    <header class="mt-cab">
+        <h2 id="mt-titulo" class="mt-titulo">{{ titulo }}</h2>
+        <div class="mt-semana" role="group" aria-label="Semana">
+            <button type="button" class="mt-semana__btn" [class.is-active]="!seguinte" [attr.aria-pressed]="!seguinte"
+                (click)="mudarSemana(false)">Esta semana</button>
+            <button type="button" class="mt-semana__btn" [class.is-active]="seguinte" [attr.aria-pressed]="seguinte"
+                (click)="mudarSemana(true)">Semana seguinte</button>
+        </div>
+    </header>
+
+    <div *ngIf="loading" class="d-flex justify-content-center py-3">
+        <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+    </div>
+    <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
+        {{ erroCarregar }}
+        <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+    </div>
+
+    <ng-container *ngIf="!loading && !erroCarregar">
+        <p *ngIf="semTreinos" class="mt-vazio">
+            {{ seguinte ? 'Ainda não há treinos aprovados para a próxima semana.' : 'Não tens treinos aprovados esta semana.' }}
+        </p>
+
+        <ol *ngIf="!semTreinos" class="mt-dias">
+            <li *ngFor="let d of dias" [id]="'mt-dia-' + d.data" class="mt-dia" [class.mt-dia--hoje]="d.hoje" [class.mt-dia--vazio]="d.treinos.length === 0 && d.jogos.length === 0">
+                <h3 class="mt-dia__nome">{{ abrevDe(d) }}<span class="mt-dia__data">{{ d.diaMes }}</span></h3>
+                <p *ngIf="d.treinos.length === 0 && d.jogos.length === 0" class="mt-sem">Sem treinos</p>
+                <div *ngIf="d.treinos.length > 0 || d.jogos.length > 0" class="mt-itens">
+
+                <app-jogo-cartao *ngFor="let j of d.jogos" [jogo]="j" [modoAtleta]="true" [style.order]="ordemJogo(d, j)"></app-jogo-cartao>
+                <article *ngFor="let t of d.treinos" [style.order]="ordemTreino(d, t)" [style.--eq]="corFundo(t)" [style.--eq-txt]="corTexto(t)" [style.--eq-bordo]="corBordo(t)" class="mt-treino" [class.mt-treino--cancelado]="t.estado === 'CANCELADO'"
+                    [class.mt-treino--falta]="t.ausencia" [attr.aria-label]="t.nomeEquipa + ', ' + intervalo(t.horaInicio, t.horaFim)">
+                    <div class="mt-treino__linha">
+                        <span class="mt-hora">{{ intervalo(t.horaInicio, t.horaFim) }}</span>
+                        <span *ngIf="t.estado === 'CANCELADO'" class="mt-tag mt-tag--cancelado">
+                            <i class="fa-solid fa-ban" aria-hidden="true"></i>Cancelado
+                        </span>
+                        <span *ngIf="t.convocatoriaAlterada" class="mt-tag mt-tag--novo">Convocatória alterada</span>
+                        <span *ngIf="t.estado === 'REALIZADO'" class="mt-tag">
+                            <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Realizado
+                        </span>
+                    </div>
+                    <p class="mt-equipa">
+                        <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>
+                        {{ t.tipo === 'ESCALAO' ? t.nomeEquipa : textoTipo(t) + ', ' + t.nomeEquipa }}<ng-container *ngIf="t.subGrupo"> ({{ t.subGrupo }})</ng-container>
+                    </p>
+                    <p *ngIf="t.local" class="mt-info"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t.local }}</p>
+                    <p *ngIf="t.observacoes" class="mt-info">{{ t.observacoes }}</p>
+                    <p *ngIf="t.sobreposto" class="mt-aviso">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>À mesma hora de outro treino teu
+                    </p>
+
+                    <!-- Ausência (R37–R40) -->
+                    <ng-container *ngIf="podeAgir(t)">
+                        <div *ngIf="t.ausencia" class="mt-ausencia" role="status">
+                            <p class="mb-1">
+                                <i class="fa-solid fa-circle-minus" aria-hidden="true"></i>
+                                <strong>Avisaste que não vais</strong>: {{ textoCategoria(t.ausencia.categoria) }}<ng-container *ngIf="t.ausencia.motivo">, {{ t.ausencia.motivo }}</ng-container>
+                            </p>
+                            <p *ngIf="t.ausencia.dataIndicacao" class="mt-info mb-0">Avisaste em {{ formataTimestamp(t.ausencia.dataIndicacao, true) }}</p>
+                            <p *ngIf="t.ausencia.pendenteConfirmacao" class="mt-aviso mb-0">Este treino mudou. Confirma se continuas a não ir.</p>
+                        </div>
+
+                        <p *ngIf="t.prazoTerminado" class="mt-info">O prazo para avisar terminou. Fala com o teu treinador.</p>
+
+                        <div *ngIf="idForm !== t.id" class="mt-acoes">
+                            <button *ngIf="!t.ausencia" type="button" class="btn btn-outline-danger" [disabled]="t.prazoTerminado || aGravar === t.id"
+                                (click)="abrirForm(t)">Não vou</button>
+                            <button *ngIf="t.ausencia?.pendenteConfirmacao" type="button" class="btn btn-primary"
+                                [disabled]="t.prazoTerminado || aGravar === t.id" (click)="enviar(t, 'CONFIRMAR')">Continuo a não ir</button>
+                            <button *ngIf="t.ausencia" type="button" class="btn btn-outline-primary" [disabled]="t.prazoTerminado || aGravar === t.id"
+                                (click)="enviar(t, 'ANULAR')">Afinal vou</button>
+                        </div>
+
+                        <form *ngIf="idForm === t.id" class="mt-form" (ngSubmit)="indicar(t)">
+                            <fieldset>
+                                <legend class="mt-form__legenda">Porque não vais?</legend>
+                                <div class="mt-cats">
+                                    <label *ngFor="let c of categorias" class="mt-cat" [class.is-active]="categoria === c.id">
+                                        <input type="radio" class="visually-hidden" [name]="'cat-' + t.id" [value]="c.id" [(ngModel)]="categoria">
+                                        {{ c.texto }}
+                                    </label>
+                                </div>
+                            </fieldset>
+                            <label [for]="'mt-motivo-' + t.id" class="form-label mt-2">
+                                {{ motivoObrigatorio ? 'Explica o motivo *' : 'Mais detalhes (opcional)' }}
+                            </label>
+                            <input [id]="'mt-motivo-' + t.id" name="motivo" class="form-control mt-alto" [maxlength]="max" [(ngModel)]="motivo"
+                                [attr.aria-describedby]="'mt-conta-' + t.id">
+                            <small [id]="'mt-conta-' + t.id" class="mt-info d-block text-end">{{ motivo.length }}/{{ max }}</small>
+                            <div class="mt-acoes">
+                                <button type="submit" class="btn btn-danger" [disabled]="!formValido || aGravar === t.id">Confirmar</button>
+                                <button type="button" class="btn btn-outline-secondary" (click)="fecharForm()">Cancelar</button>
+                            </div>
+                        </form>
+                    </ng-container>
+
+                    <div *ngIf="erros[t.id]" class="alert alert-danger mt-2 mb-0" role="alert">{{ erros[t.id] }}</div>
+                </article>
+                </div>
+            </li>
+        </ol>
+    </ng-container>
+</section>

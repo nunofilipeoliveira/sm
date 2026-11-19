@@ -1,0 +1,369 @@
+// Micro Ciclo: a semana como um quadro de planeamento. O número do dia é o elemento tipográfico forte;
+// o resto fica sóbrio (tema --sm-*). Grelha: 7 colunas ≥ 992px; compacta com scroll próprio entre 768 e 991px;
+// vista por dia abaixo de 768px.
+
+.mc { padding-bottom: 24px; }
+
+// --- Cabeçalho ------------------------------------------------------------------
+.mc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 8px;
+}
+
+.mc-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.mc-semana {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--sm-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-estado {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 600;
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+  border: 1px solid var(--sm-line);
+}
+.mc-estado--publicado { background: var(--sm-success-soft); color: var(--sm-success-ink); border-color: var(--sm-success-line); }
+.mc-estado--cancelado { background: var(--sm-danger-soft); color: var(--sm-danger-ink); border-color: var(--sm-danger-line); }
+
+.mc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  .btn { margin: 0; min-height: 44px; }
+}
+
+.mc-icone { width: 44px; padding: 0; justify-content: center; }
+.mc-data { width: auto; min-height: 44px; }
+
+.mc-contadores {
+  margin: 0 0 12px;
+  color: var(--sm-ink-2);
+  font-size: .9rem;
+}
+
+.mc-destaque {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--sm-warning-line);
+  border-left: 4px solid var(--sm-warning);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
+  strong { font-size: 1.25rem; }
+}
+
+.mc-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  .btn { margin: 0; }
+}
+
+.mc-vazio {
+  margin: 8px 0 20px;
+  padding: 24px;
+  border: 1px dashed var(--sm-ink-3);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  max-width: 720px;
+}
+.mc-vazio__titulo { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; }
+.mc-vazio__texto { color: var(--sm-ink-2); margin-bottom: 14px; max-width: 60ch; }
+.mc-copiar { max-width: 260px; }
+
+.mc-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  > div { flex: 1 1 160px; min-width: 0; max-width: 260px; }
+  .form-label { margin-bottom: 2px; font-size: .8125rem; }
+}
+
+// --- Grelha ---------------------------------------------------------------------
+.mc-grelha-scroll { overflow-x: auto; }
+
+.mc-grelha {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr)); // 768–991px: compacta, scroll só aqui (Q19)
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+@media (min-width: 992px) {
+  .mc-grelha-scroll { overflow-x: visible; }
+  .mc-grelha { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+
+.mc-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 220px;
+  padding: 8px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+
+.mc-dia--hoje {
+  background: var(--sm-primary-soft);
+  border-color: var(--sm-primary-soft-2);
+}
+
+.mc-dia__cab {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid var(--sm-line);
+}
+
+.mc-dia__abrev { font-size: .8125rem; font-weight: 600; color: var(--sm-ink-2); }
+.mc-dia__num {
+  font-size: 1.75rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--sm-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mc-dia--hoje .mc-dia__num { color: var(--sm-primary); }
+.mc-dia--passado .mc-dia__num,
+.mc-dia--passado .mc-dia__abrev { color: var(--sm-ink-3); }
+
+.mc-dia__hoje {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+}
+
+.mc-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-sem { margin: 0; color: var(--sm-ink-3); font-size: .8125rem; }
+
+.mc-add { width: 100%; margin: auto 0 0; min-height: 44px; }
+
+// "Fora do plano" (R55): cinzento, tracejado, só leitura
+.mc-fora {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px dashed var(--sm-ink-3);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+  font-size: .8125rem;
+  text-decoration: none;
+
+  &:hover { color: var(--sm-ink); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.mc-fora__hora { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-fora__tag { display: inline-flex; align-items: baseline; gap: 5px; font-weight: 600; }
+
+// --- Telemóvel ------------------------------------------------------------------
+.mc-vista {
+  display: flex;
+  padding: 3px;
+  margin-bottom: 10px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+}
+
+.mc-vista__btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: calc(var(--sm-r-ctrl) - 2px);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font-weight: 600;
+
+  &.is-active { background: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+.mc-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.mc-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-height: 56px;
+  padding: 4px 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+
+  &.mc-tab--hoje { border-color: var(--sm-primary); }
+  &.is-active { background: var(--sm-primary); border-color: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+
+.mc-tab__abrev { font-size: .7rem; font-weight: 600; }
+.mc-tab__num { font-size: 1.1rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+// Marca de "tem treinos": um ponto (forma, não só cor)
+.mc-tab__marca {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  &.is-cheia { background: currentColor; }
+}
+
+.mc-dia--painel { min-height: 0; margin-bottom: 10px; }
+.mc-dia__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc * { transition: none !important; }
+}
+
+// --- Grelha / Calendário (ADMIN ≥ 992px) ---------------------------------------------
+.mc-vista--largo { max-width: 320px; }
+.mc-dica { margin: 0 0 10px; font-size: .8125rem; color: var(--sm-ink-2); max-width: 80ch; }
+
+// --- Cores das equipas -------------------------------------------------------------------
+.mc-cores {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+.mc-cores__titulo {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; border-radius: 4px; }
+}
+.mc-cores__texto { margin: 6px 0 10px; font-size: .8125rem; color: var(--sm-ink-2); }
+.mc-cores__lista { list-style: none; margin: 0; padding: 0; }
+.mc-cores__equipa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sm-line);
+}
+.mc-cores__amostra { width: 14px; height: 32px; border-radius: 3px; flex: 0 0 auto; }
+.mc-cores__nome { flex: 0 1 12em; min-width: 8em; font-weight: 600; }
+.mc-cores__paleta { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.mc-cor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: #ffffff; // todas as cores da paleta têm contraste AA com branco
+  cursor: pointer;
+
+  &[aria-checked='true'] { border-color: var(--sm-ink); box-shadow: inset 0 0 0 2px #ffffff; }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+  &:disabled { opacity: .5; cursor: progress; }
+}
+
+.mc-cor--auto {
+  width: auto;
+  padding: 0 10px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .75rem;
+  font-weight: 600;
+  &[aria-checked='true'] { border: 2px solid var(--sm-ink); color: var(--sm-ink); box-shadow: none; }
+}
+
+// --- v5: aprovar em lote -------------------------------------------------------------
+.mc-lotes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+.mc-lote { display: flex; flex-direction: column; gap: 2px; max-width: 360px; .btn { margin: 0; min-height: 44px; } }
+.mc-lote__porque { color: var(--sm-ink-2); font-size: .8125rem; }
+
+// --- v5: cor livre com pré-visualização ------------------------------------------------
+.mc-cores__prev {
+  display: inline-flex;
+  align-items: center;
+  min-width: 8em;
+  min-height: 36px;
+  padding: 0 10px;
+  border-left: 4px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  color: var(--sm-ink);
+  font-weight: 600;
+}
+.mc-cores__ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex: 1 1 320px; }
+.mc-cores__picker {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  cursor: pointer;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+.mc-cores__hex { width: 6.5em; font-variant-numeric: tabular-nums; }
+.mc-cores__aviso { flex-basis: 100%; display: flex; gap: 5px; align-items: baseline; color: var(--sm-warning-ink); font-weight: 600; }
+.mc-cor { color: var(--sm-ink); } // sugestões claras: o visto em tinta escura
+.mc-cor[aria-pressed='true'] { border-color: var(--sm-ink); box-shadow: inset 0 0 0 2px #ffffff; }
+.mc-cor--auto[aria-pressed='true'] { border: 2px solid var(--sm-ink); color: var(--sm-ink); box-shadow: none; }
+.mc-grupo__nome { width: 14em; max-width: 100%; }

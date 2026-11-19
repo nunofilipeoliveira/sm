@@ -1,0 +1,161 @@
+// Bloco do atleta: uma agenda vertical da semana, legível a 320px. Os dias sem treino ficam numa linha curta.
+.mt {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--sm-line);
+  border-top: 4px solid var(--sm-primary);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+
+.mt-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.mt-titulo { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--sm-ink); }
+
+.mt-semana {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+}
+
+.mt-semana__btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--sm-r-ctrl) - 2px);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  &.is-active { background: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+.mt-vazio { margin: 0; color: var(--sm-ink-2); }
+
+.mt-dias { list-style: none; margin: 0; padding: 0; }
+
+.mt-dia {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sm-line);
+  &:last-child { border-bottom: 0; }
+  > .mt-itens, > .mt-sem { grid-column: 2; }
+}
+
+.mt-dia__nome {
+  grid-row: 1 / span 10;
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--sm-ink);
+  &::first-letter { text-transform: uppercase; }
+}
+.mt-dia__data { display: block; font-weight: 400; font-size: .8125rem; color: var(--sm-ink-2); }
+.mt-dia--hoje .mt-dia__nome { color: var(--sm-primary); }
+.mt-dia--vazio .mt-dia__nome { color: var(--sm-ink-2); font-weight: 600; }
+
+.mt-itens { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.mt-sem { margin: 0; color: var(--sm-ink-3); font-size: .875rem; align-self: center; }
+
+.mt-treino {
+  padding: 10px 12px;
+  border: 1px solid var(--sm-line);
+  border-left: 4px solid var(--sm-success);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+}
+.mt-treino--falta { border-left-color: var(--sm-warning); }
+.mt-treino--cancelado {
+  border-left-color: var(--sm-ink-3);
+  color: var(--sm-ink-2);
+  .mt-hora, .mt-equipa { text-decoration: line-through; }
+}
+
+.mt-treino__linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mt-hora { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.mt-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  background: var(--sm-info-soft);
+  color: var(--sm-info-ink);
+}
+.mt-tag--cancelado { background: var(--sm-surface); color: var(--sm-ink-2); border: 1px solid var(--sm-line); }
+
+.mt-equipa { margin: 2px 0; font-weight: 600; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.mt-info { margin: 2px 0; font-size: .8125rem; color: var(--eq-txt, var(--sm-ink-2)); display: flex; gap: 5px; align-items: baseline; }
+.mt-aviso { margin: 4px 0; font-size: .8125rem; font-weight: 600; color: var(--sm-warning-ink); display: flex; gap: 5px; align-items: baseline; }
+
+.mt-ausencia {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
+  font-size: .875rem;
+  i { margin-right: 4px; }
+}
+
+.mt-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  .btn { margin: 0; min-height: 44px; }
+}
+
+.mt-form { margin-top: 10px; }
+.mt-form fieldset { border: 0; margin: 0; padding: 0; }
+.mt-form__legenda { font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
+
+.mt-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.mt-cat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-weight: 600;
+  cursor: pointer;
+  &.is-active { background: var(--sm-primary); border-color: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+
+.mt-alto { min-height: 44px; }
+
+@media (max-width: 420px) {
+  .mt { padding: 12px; }
+  .mt-dia { grid-template-columns: minmax(0, 1fr); }
+  .mt-dia__nome { grid-row: auto; display: flex; gap: 6px; align-items: baseline; }
+  .mt-dia__data { display: inline; }
+  .mt-dia > .mt-itens, .mt-dia > .mt-sem { grid-column: 1; }
+  .mt-semana { width: 100%; }
+  .mt-semana__btn { flex: 1 1 0; padding: 0 6px; }
+}
+
+// O treino na cor escolhida da sua equipa, com a faixa escura; o estado da ausência continua na faixa
+.mt-treino { background: var(--eq, var(--sm-surface-2)); color: var(--eq-txt, inherit); border-left-color: var(--eq-bordo, var(--sm-success)); }
+.mt-treino--falta { border-left-color: var(--sm-warning); }
+.mt-tag--novo { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }

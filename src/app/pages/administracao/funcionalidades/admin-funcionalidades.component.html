@@ -1,0 +1,44 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Funcionalidades do clube</h5>
+        </div>
+        <p class="text-muted small mb-3">
+            Ligue só o que o clube usa. Desligar esconde a funcionalidade a todos, sem apagar dados.
+        </p>
+
+        <div *ngIf="loading && lista.length === 0" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroLista" class="alert alert-danger" role="alert">
+            {{ erroLista }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+        <p *ngIf="!loading && !erroLista && lista.length === 0" class="text-muted">
+            Ainda não há funcionalidades para configurar.
+        </p>
+
+        <ul *ngIf="lista.length > 0" class="func-lista">
+            <li *ngFor="let f of lista" class="func-item" [class.func-ligada]="f.ativo">
+                <div class="func-texto">
+                    <h6 class="func-nome" [id]="'func-nome-' + f.codigo">{{ f.nome }}</h6>
+                    <p *ngIf="f.descricao" class="func-descricao" [id]="'func-desc-' + f.codigo">{{ f.descricao }}</p>
+                    <span class="sub-linha" [id]="'func-alt-' + f.codigo">{{ alteracao(f) }}</span>
+                </div>
+                <div class="form-check form-switch func-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" [id]="'func-' + f.codigo"
+                        [checked]="f.ativo" [disabled]="!isAdmin || aGravar !== null" (change)="mudar(f, $event)"
+                        [attr.aria-labelledby]="'func-nome-' + f.codigo + ' func-estado-' + f.codigo"
+                        [attr.aria-describedby]="(f.descricao ? 'func-desc-' + f.codigo + ' ' : '') + 'func-alt-' + f.codigo">
+                    <label class="form-check-label" [for]="'func-' + f.codigo" [id]="'func-estado-' + f.codigo">
+                        {{ f.ativo ? 'Ligado' : 'Desligado' }}
+                    </label>
+                    <span *ngIf="aGravar === f.codigo" class="spinner-border spinner-border-sm ms-2" role="status">
+                        <span class="visually-hidden">A gravar</span>
+                    </span>
+                </div>
+            </li>
+        </ul>
+        <small *ngIf="!isAdmin && lista.length > 0" class="text-muted">Só o administrador do clube pode alterar.</small>
+    </div>
+</div>

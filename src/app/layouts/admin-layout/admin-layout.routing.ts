@@ -21,6 +21,9 @@ import { ConvocatoriaComponent } from '../../pages/convocatoria/convocatoria.com
 import { EstatisticasComponent } from '../../pages/estatisticas/estatisticas.component';
 import { PerformanceComponent } from '../../pages/performance/performance.component';
 import { PerfilGuard } from '../../guard/perfil.guard';
+import { FuncionalidadeGuard } from '../../guard/funcionalidade.guard';
+import { MicroCicloComponent } from '../../pages/micro-ciclo/micro-ciclo.component';
+import { MICRO_CICLO } from '../../services/funcionalidade.service';
 
 export const AdminLayoutRoutes: Routes = [
   { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard, PerfilGuard] }, // Nova rota para o dashboard
@@ -46,5 +49,7 @@ export const AdminLayoutRoutes: Routes = [
   { path: 'convocatoria/:id', component: ConvocatoriaComponent, canActivate: [AuthGuard, PerfilGuard] },
   { path: 'estatisticas', component: EstatisticasComponent, canActivate: [AuthGuard, PerfilGuard] },
   { path: 'performance', component: PerformanceComponent, canActivate: [AuthGuard, PerfilGuard], data: { perfis: ['ADMIN', 'TREINADOR'] } },
+  // Micro Ciclo: só com a funcionalidade ligada no clube; v5 (W13): também a página de entrada do ATLETA
+  { path: 'microciclo', component: MicroCicloComponent, canActivate: [AuthGuard, PerfilGuard, FuncionalidadeGuard], data: { perfis: ['ADMIN', 'TREINADOR', 'UTILIZADOR'], funcionalidade: MICRO_CICLO, atleta: true } },
 
 ];

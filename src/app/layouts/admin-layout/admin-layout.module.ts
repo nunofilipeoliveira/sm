@@ -15,6 +15,7 @@ import { AdministracaoComponent } from '../../pages/administracao/administracao.
 import { ListaJogosComponent } from '../../pages/lista-jogos/lista-jogos.component';
 import { ConvocatoriaComponent } from '../../pages/convocatoria/convocatoria.component';
 import { EstatisticasComponent } from '../../pages/estatisticas/estatisticas.component';
+import { MicroCicloComponent } from '../../pages/micro-ciclo/micro-ciclo.component';
 
 
 @NgModule({
@@ -32,7 +33,8 @@ import { EstatisticasComponent } from '../../pages/estatisticas/estatisticas.com
     AdministracaoComponent,
     ListaJogosComponent,
     ConvocatoriaComponent,
-    EstatisticasComponent
+    EstatisticasComponent,
+    MicroCicloComponent
   ],
   declarations: [
     AdminLayoutComponent

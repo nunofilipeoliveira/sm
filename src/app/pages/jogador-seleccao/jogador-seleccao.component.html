@@ -32,6 +32,7 @@
             </div>
           </div>
           <div class="col-12 col-md-6 text-md-end mt-3 mt-md-0">
+            <small *ngIf="avisoSemSelecao" class="text-danger d-block mb-1" role="alert">{{ avisoSemSelecao }}</small>
             <button type="button" class="btn btn-success btn-sm me-2" (click)="confirmarSelecao()" [disabled]="jogadoresSelecionados.length === 0">
               Confirmar Seleção
             </button>

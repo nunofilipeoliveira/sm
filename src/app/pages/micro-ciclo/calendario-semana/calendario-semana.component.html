@@ -1,0 +1,110 @@
+<div class="cal" [class.cal--editavel]="podeEditar" [class.cal--a-arrastar]="interacao?.movido">
+    <p *ngIf="podeEditar" id="cal-ajuda" class="visually-hidden">
+        Para mudar o dia ou as horas de um treino com o teclado, abra o treino e use Editar.
+    </p>
+
+    <div class="cal-barra">
+        <span class="cal-janela">Das {{ hhmm(janelaIni) }} às {{ hhmm(janelaFim) }}</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarDiaInteiro()" [attr.aria-pressed]="diaInteiro">
+            {{ diaInteiro ? 'Mostrar só as horas com treinos' : 'Mostrar o dia inteiro' }}
+        </button>
+    </div>
+
+    <div class="cal-corpo" #corpo [style.max-height.px]="alturaCorpo">
+        <!-- Cabeçalho dos dias (fixo no scroll) -->
+        <div class="cal-cab">
+            <div *ngFor="let d of dias; let i = index" class="cal-cab__dia" [class.is-hoje]="d.hoje" [class.is-passado]="d.passado">
+                <div class="cal-cab__linha">
+                    <span class="cal-cab__abrev">{{ d.abrev }}</span>
+                    <span class="cal-cab__num">{{ d.date.getDate() }}</span>
+                    <span *ngIf="d.hoje" class="cal-cab__hoje">Hoje</span>
+                    <button *ngIf="podeEditar && !somenteLeitura && !d.passado" type="button" class="cal-cab__add" (click)="adicionar.emit(d)"
+                        [attr.aria-label]="'Adicionar treino, ' + d.nome + ', ' + d.diaMes">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <!-- Jogos sem hora não têm lugar na janela: ficam aqui -->
+                <button *ngFor="let j of semHora[i]" type="button" class="cal-cab__jogo" [style.--eq]="corJogo(j)"
+                    (click)="abrirJogo.emit(j)" [attr.aria-label]="'Jogo ' + equipaJogo(j) + ', ' + d.nome + ', hora a definir, contra ' + (j.nomeAdversario || 'Adversário')">
+                    <i class="fa-solid fa-person-skating" aria-hidden="true"></i>Jogo, hora a definir
+                </button>
+            </div>
+        </div>
+
+        <div class="cal-grelha" [style.height.px]="alturaGrelha">
+            <!-- Linhas de hora, com a etiqueta dentro da primeira coluna (sem coluna de horas) -->
+            <div class="cal-linhas" aria-hidden="true">
+                <div *ngFor="let m of horas" class="cal-linha" [style.top.px]="topo(m)">
+                    <span class="cal-linha__txt">{{ etiquetaHora(m) }}</span>
+                </div>
+            </div>
+
+            <div *ngFor="let d of dias; let i = index" #coluna class="cal-col" [class.is-hoje]="d.hoje" [class.is-passado]="d.passado"
+                (pointerdown)="iniciarCriar($event, i)">
+
+                <div *ngFor="let b of blocos[i]" class="cal-bloco" [class.is-origem]="emInteracao(b)"
+                    [class.is-esbatido]="comDestaque && !emDestaque(b)" [class.is-destaque]="comDestaque && emDestaque(b)"
+                    [style.top.px]="topo(b.ini)" [style.height.px]="altura(b.ini, b.fim)"
+                    [style.left]="'calc(' + (100 * b.faixa / b.faixas) + '% + 2px)'"
+                    [style.width]="'calc(' + (100 / b.faixas) + '% - 4px)'">
+
+                    <!-- Treino planeado -->
+                    <ng-container *ngIf="b.treino as t">
+                        <button type="button" class="cal-b cal-b--{{ t.estado | lowercase }}" [class.is-sem-fim]="b.semFim"
+                            [class.is-editavel]="editavel(b, d)" [style.--eq]="cor(t)" [style.--eq-txt]="corTexto(t)" [style.--eq-bordo]="corBordo(t)"
+                            [attr.aria-label]="rotulo(b, d)" [attr.aria-describedby]="editavel(b, d) ? 'cal-ajuda' : null"
+                            (pointerdown)="iniciarMover($event, b, i)" (click)="clicar(b)">
+                            <span class="cal-b__hora">{{ intervaloDe(t) }}</span>
+                            <span class="cal-b__equipa"><ng-container *ngIf="evento(t)"></ng-container>{{ nomeTreino(t) }}<ng-container *ngIf="t.subGrupo"> ({{ t.subGrupo }})</ng-container></span>
+                            <span *ngIf="t.tipo !== 'ESCALAO' && !evento(t)" class="cal-b__linha">
+                                <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ textoTipo(t) }}
+                            </span>
+                            <span *ngIf="t.estado" class="cal-b__estado">
+                                <i class="fa-solid {{ iconeEstado[t.estado] }}" aria-hidden="true"></i>{{ textoEstado[t.estado] }}
+                            </span>
+                            <span *ngIf="etiquetaDestaque(b) as etq" class="cal-b__etq">{{ etq }}</span>
+                        </button>
+                        <ng-container *ngIf="editavel(b, d)">
+                            <span class="cal-pega cal-pega--ini" aria-hidden="true" (pointerdown)="iniciarRedimensionar($event, b, i, 'ini')"></span>
+                            <span class="cal-pega cal-pega--fim" aria-hidden="true" (pointerdown)="iniciarRedimensionar($event, b, i, 'fim')"></span>
+                        </ng-container>
+                        <button *ngIf="podeEditar && !somenteLeitura" type="button" class="cal-copiar" (click)="copiar.emit(t)"
+                            [attr.aria-label]="'Copiar ' + t.nomeEquipa + ', ' + intervaloDe(t) + ' para outros dias'" title="Copiar para outros dias">
+                            <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </ng-container>
+
+                    <!-- Jogo: só leitura (W11) -->
+                    <button *ngIf="b.jogo as j" type="button" class="cal-b cal-b--jogo" [style.--eq]="corJogo(j)" [style.--eq-txt]="corTextoJogo(j)" [style.--eq-bordo]="corBordoJogo(j)"
+                        [attr.aria-label]="rotulo(b, d)" (click)="clicar(b)">
+                        <span class="cal-b__jogo-cab">
+                            <i class="fa-solid fa-person-skating" aria-hidden="true"></i>Jogo {{ j.hora }}
+                            <span class="cal-b__local">{{ textoCasaFora(j) }}</span>
+                        </span>
+                        <span class="cal-b__adv">
+                            <img [src]="simbolo(j)" (error)="semSimbolo($event)" alt="" width="18" height="18">
+                            {{ j.nomeAdversario || 'Adversário' }}
+                        </span>
+                        <span class="cal-b__linha">{{ equipaJogo(j) }}</span>
+                        <span *ngIf="etiquetaDestaque(b) as etq" class="cal-b__etq">{{ etq }}</span>
+                    </button>
+
+                    <!-- Presença manual ("Fora do plano"), só leitura -->
+                    <button *ngIf="b.fora as f" type="button" class="cal-b cal-b--fora" [attr.aria-label]="rotulo(b, d)" (click)="clicar(b)">
+                        <span class="cal-b__hora">{{ f.hora }}</span>
+                        <span class="cal-b__equipa">{{ f.nomeEquipa }}</span>
+                        <span class="cal-b__linha"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>Fora do plano</span>
+                    </button>
+                </div>
+
+                <!-- Pré-visualização de criar, mover ou redimensionar -->
+                <div *ngIf="fantasma && fantasma.dia === i" class="cal-fantasma" [class.is-invalido]="fantasma.invalido"
+                    [style.top.px]="topo(fantasma.ini)" [style.height.px]="altura(fantasma.ini, fantasma.fim)" aria-hidden="true">
+                    {{ hhmm(fantasma.ini) }}–{{ hhmm(fantasma.fim) }}
+                </div>
+
+                <div *ngIf="d.hoje && agora !== null" class="cal-agora" [style.top.px]="topo(agora!)" aria-hidden="true"></div>
+            </div>
+        </div>
+    </div>
+</div>

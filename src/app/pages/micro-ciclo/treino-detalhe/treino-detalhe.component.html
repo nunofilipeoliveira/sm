@@ -1,0 +1,150 @@
+<div class="modal-header">
+    <h2 class="modal-title h5">{{ det ? titulo : 'Treino' }}</h2>
+    <button type="button" class="btn-close" aria-label="Fechar" (click)="fechar()"></button>
+</div>
+
+<div class="modal-body">
+    <div *ngIf="loading" class="d-flex justify-content-center py-4">
+        <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+    </div>
+    <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
+        {{ erroCarregar }}
+        <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+    </div>
+
+    <ng-container *ngIf="det && !loading">
+        <div *ngIf="erro" class="alert alert-danger" role="alert">
+            {{ erro }}
+            <button *ngIf="conflito" type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="carregar()">Recarregar</button>
+        </div>
+
+        <!-- Resumo -->
+        <section class="td-resumo" aria-label="Resumo do treino">
+            <span class="td-estado td-estado--{{ t.estado | lowercase }}">
+                <i class="fa-solid {{ iconeEstado[t.estado] }}" aria-hidden="true"></i>{{ textoEstado[t.estado] }}
+            </span>
+            <p class="td-quando">
+                <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>{{ quando }}
+            </p>
+            <dl class="td-dados">
+                <div *ngIf="evento"><dt>Tipo</dt><dd>Evento do clube</dd></div>
+                <div *ngIf="!evento"><dt>Tipo</dt><dd>{{ tipo }}</dd></div>
+                <div *ngIf="t.local"><dt>Local</dt><dd>{{ t.local }}</dd></div>
+                <div *ngIf="t.observacoes"><dt>Observações</dt><dd>{{ t.observacoes }}</dd></div>
+                <div *ngIf="t.motivoEstado && (t.estado === 'REJEITADO' || t.estado === 'CANCELADO')">
+                    <dt>Motivo</dt><dd>{{ t.motivoEstado }}</dd>
+                </div>
+                <div *ngIf="linhaDecisao as dec"><dt>{{ dec.rotulo }}</dt><dd>{{ dec.texto }}</dd></div>
+                <!-- Backend sem a v3: linha de antes -->
+                <div *ngIf="!linhaDecisao && t.aprovadoPor"><dt>Aprovado por</dt>
+                    <dd>{{ t.aprovadoPor }}<span *ngIf="t.dataAprovacao"> em {{ formataTimestamp(t.dataAprovacao, true) }}</span></dd>
+                </div>
+            </dl>
+            <p *ngIf="t.naoAprovadoATempo" class="td-aviso">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Não aprovado a tempo: a hora de início já passou.
+            </p>
+            <div *ngIf="t.avisos?.length" class="alert alert-warning mb-0" role="note">
+                <p class="mb-1 fw-semibold">Sobreposições</p>
+                <ul class="mb-0 ps-3"><li *ngFor="let a of t.avisos">{{ a }}</li></ul>
+            </div>
+        </section>
+
+        <!-- Ausências avisadas (R41) -->
+        <section *ngIf="!evento && det.ausencias.length > 0" class="td-seccao" aria-labelledby="td-aus">
+            <h3 id="td-aus" class="td-h">Avisaram que não vêm ({{ det.ausencias.length }})</h3>
+            <ul class="td-lista">
+                <li *ngFor="let a of det.ausencias">
+                    <i class="fa-solid fa-circle-minus text-warning" aria-hidden="true"></i>
+                    <div>
+                        <span class="fw-semibold">{{ a.nome }}</span>
+                        <span class="td-sub">{{ textoCategoria(a.categoria) }}<ng-container *ngIf="a.motivo">: {{ a.motivo }}</ng-container></span>
+                        <span class="td-sub">Avisou em {{ formataTimestamp(a.dataIndicacao, true) }}</span>
+                        <span *ngIf="a.pendenteConfirmacao" class="td-sub td-sub--aviso">Indicada antes da alteração do treino</span>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Convocatória (R16) -->
+        <!-- v5 (R127): um evento não tem convocatória, ausências nem presença -->
+        <section *ngIf="!evento" class="td-seccao" aria-labelledby="td-conv">
+            <h3 id="td-conv" class="td-h">Convocatória ({{ t.numConvocados }} convocados)</h3>
+            <ul class="td-lista">
+                <li *ngFor="let c of det.convocatoria" [class.td-fora]="!c.convocado && !adicionar.has(c.idJogador)">
+                    <div class="flex-grow-1">
+                        <span class="fw-semibold">{{ c.nome }}</span>
+                        <span *ngIf="c.equipaOrigem" class="td-sub">{{ c.equipaOrigem }}</span>
+                        <span class="td-sub">{{ estadoConvocado(c) }}</span>
+                    </div>
+                    <button *ngIf="podeAjustar && !repor" type="button" class="btn btn-sm btn-outline-secondary td-btn-linha"
+                        (click)="alternar(c)" [attr.aria-label]="textoAlternar(c) + ' ' + c.nome">
+                        <i *ngIf="c.convocado && !retirar.has(c.idJogador)" class="fa-solid fa-user-minus" aria-hidden="true"></i>
+                        <span>{{ textoAlternar(c) }}</span>
+                    </button>
+                </li>
+                <li *ngFor="let n of novosAcrescentar">
+                    <div class="flex-grow-1">
+                        <span class="fw-semibold">{{ n.nome }}</span>
+                        <span class="td-sub">A acrescentar</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary td-btn-linha" (click)="retirarAcrescentado(n.id)"
+                        [attr.aria-label]="'Não acrescentar ' + n.nome">Não acrescentar</button>
+                </li>
+            </ul>
+            <p *ngIf="det.convocatoria.length === 0 && novosAcrescentar.length === 0" class="text-muted">Sem jogadores convocados.</p>
+
+            <div *ngIf="podeAjustar" class="td-ajustes">
+                <div class="td-acrescentar">
+                    <button type="button" class="btn btn-outline-primary" (click)="abrirSeletorJogadores()">Acrescentar jogadores</button>
+                    <small class="text-muted d-block mt-1">Pesquise e escolha vários jogadores de outras equipas. Ficam por gravar até "Gravar convocatória".</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary" (click)="marcarRepor()" [disabled]="repor">
+                        Repor convocatória por omissão
+                    </button>
+                    <ng-container *ngIf="temAjustes">
+                        <button type="button" class="btn btn-primary" (click)="gravarConvocatoria()" [disabled]="aGravar">Gravar convocatória</button>
+                        <button type="button" class="btn btn-outline-secondary" (click)="descartarAjustes()">Descartar alterações</button>
+                    </ng-container>
+                </div>
+            </div>
+        </section>
+
+        <!-- Histórico (ADMIN e TREINADOR; o backend envia vazio aos outros) -->
+        <section *ngIf="det.historico.length > 0" class="td-seccao" aria-labelledby="td-hist">
+            <h3 id="td-hist" class="td-h">Histórico</h3>
+            <ul class="td-hist">
+                <li *ngFor="let h of det.historico">{{ h }}</li>
+            </ul>
+        </section>
+
+        <!-- Motivo de rejeição ou cancelamento -->
+        <section *ngIf="pedirMotivo" class="td-seccao td-motivo" aria-labelledby="td-mot">
+            <h3 id="td-mot" class="td-h">{{ pedirMotivo === 'REJEITAR' ? 'Rejeitar o treino' : 'Cancelar o treino' }}</h3>
+            <label for="td-motivo" class="form-label">Motivo *</label>
+            <textarea id="td-motivo" class="form-control" rows="2" maxlength="255" [(ngModel)]="motivo"></textarea>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="button" class="btn btn-danger" [disabled]="!motivo.trim() || aGravar" (click)="confirmarMotivo()">
+                    {{ pedirMotivo === 'REJEITAR' ? 'Rejeitar treino' : 'Cancelar treino' }}
+                </button>
+                <button type="button" class="btn btn-outline-secondary" (click)="pedirMotivo = null">Voltar</button>
+            </div>
+        </section>
+    </ng-container>
+</div>
+
+<div class="modal-footer td-acoes" *ngIf="det && !loading">
+    <button *ngIf="podeAprovar" type="button" class="btn btn-success" [disabled]="aGravar" (click)="aprovar()">
+        {{ temAjustes ? 'Ajustar e aprovar' : 'Aprovar' }}
+    </button>
+    <button *ngIf="podeAprovar" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="abrirMotivo('REJEITAR')">Rejeitar</button>
+    <button *ngIf="podeSubmeter" type="button" class="btn btn-primary" [disabled]="aGravar" (click)="submeter()">Submeter de novo</button>
+    <button *ngIf="podeMarcar" type="button" class="btn btn-primary" [disabled]="!comecou" (click)="marcarPresenca()">Marcar presença</button>
+    <button *ngIf="t.estado === 'REALIZADO' && t.idPresenca" type="button" class="btn btn-outline-primary" (click)="verPresenca()">Ver presença</button>
+    <button *ngIf="podeEditar" type="button" class="btn btn-outline-primary" (click)="editar()">Editar</button>
+    <button *ngIf="isAdmin" type="button" class="btn btn-outline-primary" (click)="copiar()">Copiar para outros dias</button>
+    <button *ngIf="podeCancelar" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="abrirMotivo('CANCELAR')">Cancelar treino</button>
+    <button *ngIf="podeReativar" type="button" class="btn btn-outline-primary" [disabled]="aGravar" (click)="reativar()">Reativar treino</button>
+    <button *ngIf="podeEliminar" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="eliminar()">Apagar</button>
+    <span *ngIf="podeMarcar && !comecou" class="td-sub w-100 text-end">Pode marcar a presença a partir das {{ t.horaInicio }}.</span>
+</div>

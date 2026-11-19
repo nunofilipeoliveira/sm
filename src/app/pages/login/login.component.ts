@@ -8,6 +8,7 @@ import { LoginServiceService } from '../../services/login-service.service';
 import { EquipaService } from '../../services/equipa.service';
 import { ActivatedRoute } from '@angular/router';
 import { ClubConfigService } from '../../services/club-config.service';
+import { FuncionalidadeService, MICRO_CICLO } from '../../services/funcionalidade.service';
 
 
 @Component({
@@ -34,7 +35,7 @@ export class LoginComponent implements OnInit{
   // Imagem de fundo do login
   loginBackgroundImage: string = '';
 
-  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService) { }
+  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService, private funcionalidadeService: FuncionalidadeService) { }
 
   ngOnInit(){
 
@@ -94,6 +95,7 @@ this.route.queryParams.subscribe(params => {
 
             // Armazena os dados de login (incluindo o token, se a interface loginData foi atualizada)
             this.loginws.setLogin(this.loginwsdata);
+            this.funcionalidadeService.limpar(); // a sessão nova lê a configuração atual do clube
 
             localStorage.removeItem('token');
             localStorage.setItem('token', JSON.stringify(this.loginwsdata));
@@ -132,7 +134,14 @@ redirect(longids: loginData) {
     if ((longids.perfil ?? '').toUpperCase() === 'ATLETA') {
       localStorage.removeItem('idequipa_escalao');
       localStorage.removeItem('descritivo_escalao');
-      this.router.navigate(['/fichaJogador', longids.idJogador]);
+      // v5 (R140, Q75): com o Micro Ciclo ligado, entra no Micro Ciclo; desligado (ou erro), na ficha
+      this.funcionalidadeService.garantir().subscribe(() => {
+        if (this.funcionalidadeService.ativa(MICRO_CICLO)) {
+          this.router.navigate(['/microciclo']);
+        } else {
+          this.router.navigate(['/fichaJogador', longids.idJogador]);
+        }
+      });
     } else if (longids.escalaoEpoca && longids.escalaoEpoca.length > 1) {
       localStorage.removeItem('idequipa_escalao');
       localStorage.removeItem('descritivo_escalao');

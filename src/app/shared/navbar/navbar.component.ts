@@ -1,12 +1,14 @@
 
-import { Component, OnInit, Renderer2, ViewChild, ElementRef, HostListener } from '@angular/core';
-import { ROUTES } from '../../sidebar/sidebar.component';
+import { Component, OnInit, OnDestroy, Renderer2, ViewChild, ElementRef, HostListener } from '@angular/core';
+import { ROUTES, MICRO_CICLO_MENU } from '../../sidebar/sidebar.component';
 import { Router } from '@angular/router';
 import { Location} from '@angular/common';
 import { PoppupEscalaoComponent } from '../../pages/poppup-escalao/poppup-escalao.component';
 import { MatDialog } from '@angular/material/dialog';
 import { LoginServiceService } from '../../services/login-service.service';
 import { EquipaService } from '../../services/equipa.service';
+import { FuncionalidadeService, MICRO_CICLO } from '../../services/funcionalidade.service';
+import { Subscription } from 'rxjs';
 
 
 @Component({
@@ -14,18 +16,20 @@ import { EquipaService } from '../../services/equipa.service';
     templateUrl: 'navbar.component.html'
 })
 
-export class NavbarComponent implements OnInit{
+export class NavbarComponent implements OnInit, OnDestroy{
     private listTitles: any[]= [];
     location: Location;
     private nativeElement: Node;
     escalao_descritivo:string|null ='';
     sidebarVisible: boolean;
     isAtleta: boolean = false; // o atleta não tem escalão para escolher
+    microCicloAtivo = false;   // sino das notificações só com o Micro Ciclo ligado
+    private funcionalidadesSub?: Subscription;
 
     public isCollapsed = true;
 
 
-    constructor(location:Location, private renderer : Renderer2, private element : ElementRef, private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaWS: EquipaService) {
+    constructor(location:Location, private renderer : Renderer2, private element : ElementRef, private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaWS: EquipaService, private funcionalidadeService: FuncionalidadeService) {
         this.location = location;
         this.nativeElement = element.nativeElement;
         this.sidebarVisible = false;
@@ -37,16 +41,22 @@ export class NavbarComponent implements OnInit{
 
     ngOnInit(){
         this.isAtleta = this.loginws.isAtleta();
-        this.listTitles = ROUTES.filter(listTitle => listTitle);
+        this.listTitles = [...ROUTES, MICRO_CICLO_MENU];
         var navbar : HTMLElement = this.element.nativeElement;
         //this.toggleButton = navbar.getElementsByClassName('navbar-toggle')[0];
         this.router.events.subscribe((event) => {
           this.sidebarClose();
        });
        this.escalao_descritivo=localStorage.getItem("descritivo_escalao");
+       // v5 (R149): também o atleta tem o sino, com o Micro Ciclo ligado
+       this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => this.microCicloAtivo = this.funcionalidadeService.ativa(MICRO_CICLO));
+       this.funcionalidadeService.garantir().subscribe();
+    }
+    ngOnDestroy(): void {
+        this.funcionalidadesSub?.unsubscribe();
     }
     getTitle(){
-      var titlee = this.location.prepareExternalUrl(this.location.path());
+      var titlee = this.location.prepareExternalUrl(this.location.path()).split('?')[0];
       if(titlee.charAt(0) === '#'){
           titlee = titlee.slice( 1 );
       }

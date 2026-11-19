@@ -5,6 +5,7 @@ import { ClubConfigService } from '../services/club-config.service';
 import { EquipaService } from '../services/equipa.service';
 import { PerformanceConfigService } from '../services/performance-config.service';
 import { Subscription } from 'rxjs';
+import { FuncionalidadeService, MICRO_CICLO } from '../services/funcionalidade.service';
 
 export interface RouteInfo {
   path: string;
@@ -24,6 +25,9 @@ export const ROUTES: RouteInfo[] = [
 
 ];
 
+// Fora de ROUTES para não aparecer com a funcionalidade desligada; entra a seguir a Dashboard (syncMicroCicloMenu)
+export const MICRO_CICLO_MENU: RouteInfo = { path: '/microciclo', title: 'Micro Ciclo', icon: 'fa-calendar-week', class: '' };
+
 
 
 
@@ -38,6 +42,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   public titleText: string = 'HC Maia'; // Nova propriedade para controlar o texto
   private tmpUser: string = '';
   private perfConfigSub?: Subscription;
+  private funcionalidadesSub?: Subscription;
 
   historicologinsMenu: RouteInfo = { path: '/historicologins', title: 'Historico_Logins', icon: 'fa-clock-rotate-left', class: '' };
   jogosMenu: RouteInfo = { path: '/listajogos', title: 'Jogos', icon: 'fa-person-skating', class: '' };
@@ -50,17 +55,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
 
   constructor(private loginws: LoginServiceService, private router: Router, private clubConfigService: ClubConfigService,
-    private equipaService: EquipaService, private perfConfigService: PerformanceConfigService) { }
+    private equipaService: EquipaService, private perfConfigService: PerformanceConfigService,
+    private funcionalidadeService: FuncionalidadeService) { }
   ngOnInit() {
-    // O atleta só tem a própria ficha e o Sair
+    // O atleta só tem a própria ficha e o Sair; v5 (R135): com o Micro Ciclo ligado, também "Micro Ciclo", primeiro
     if (this.loginws.isAtleta()) {
       const clubConfigAtleta = this.clubConfigService.getCurrentClubConfig();
       this.logoPath = clubConfigAtleta.logoPath;
       this.titleText = clubConfigAtleta.name;
-      this.menuItems = [
-        { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'fa-id-card', class: '' },
-        this.sairMenu
-      ];
+      const ficha: RouteInfo = { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'fa-id-card', class: '' };
+      this.menuItems = [ficha, this.sairMenu];
+      this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => {
+        this.menuItems = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU, ficha, this.sairMenu] : [ficha, this.sairMenu];
+      });
+      this.funcionalidadeService.garantir().subscribe();
       return;
     }
 
@@ -96,10 +104,28 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (idEquipaAtual > 0) {
       this.perfConfigService.carregarConfig(idEquipaAtual);
     }
+
+    // Item "Micro Ciclo" só com a funcionalidade ligada no clube
+    this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => this.syncMicroCicloMenu());
+    this.funcionalidadeService.garantir().subscribe();
   }
 
   ngOnDestroy(): void {
     this.perfConfigSub?.unsubscribe();
+    this.funcionalidadesSub?.unsubscribe();
+  }
+
+  /** Insere "Micro Ciclo" logo a seguir a "Dashboard" com a funcionalidade ligada; retira-o se desligada. */
+  private syncMicroCicloMenu(): void {
+    const idx = this.menuItems.findIndex(item => item.path === MICRO_CICLO_MENU.path);
+    if (this.funcionalidadeService.ativa(MICRO_CICLO)) {
+      if (idx === -1) {
+        const iDashboard = this.menuItems.findIndex(item => item.path === '/dashboard');
+        this.menuItems.splice(iDashboard + 1, 0, MICRO_CICLO_MENU);
+      }
+    } else if (idx !== -1) {
+      this.menuItems.splice(idx, 1);
+    }
   }
 
   /** Adiciona o item do menu Performance (apenas se permitido por perfil). */

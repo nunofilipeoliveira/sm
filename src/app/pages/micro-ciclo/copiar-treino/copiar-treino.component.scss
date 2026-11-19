@@ -1,0 +1,30 @@
+fieldset { border: 0; margin: 0; padding: 0; }
+.ct-resumo { font-weight: 600; margin-bottom: 12px; }
+
+.ct-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+
+.ct-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  cursor: pointer;
+  text-align: center;
+
+  &.is-ativo { background: var(--sm-primary); border-color: var(--sm-primary); color: var(--sm-primary-contrast); }
+  &.is-desativado { background: var(--sm-surface-2); color: var(--sm-ink-3); cursor: not-allowed; }
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+
+.ct-dia__abrev { font-weight: 700; font-size: .8125rem; }
+.ct-dia__num { font-size: .7rem; }
+.ct-dia__orig { font-size: .65rem; font-weight: 700; }
+
+.ct-aviso { margin: 8px 0 0; color: var(--sm-warning-ink); font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+.ct-semanas { max-width: 280px; }

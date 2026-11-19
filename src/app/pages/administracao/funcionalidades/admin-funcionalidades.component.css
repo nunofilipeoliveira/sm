@@ -1,0 +1,70 @@
+/* Lista de funcionalidades: texto à esquerda, interruptor à direita; em ecrãs estreitos o interruptor passa para baixo */
+.func-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.func-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--sm-line);
+  border-left: 4px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+}
+
+.func-item + .func-item {
+  margin-top: 8px;
+}
+
+/* Ligada: a linha de 4px à esquerda passa à cor de sucesso, como nos alertas */
+.func-item.func-ligada {
+  border-left-color: var(--sm-success);
+}
+
+.func-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 70ch;
+}
+
+.func-nome {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.func-descricao {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+
+.func-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-left: 0;
+  min-height: 44px; /* alvo de toque */
+}
+
+.func-switch .form-check-input {
+  float: none;
+  margin: 0;
+  width: 2.75em;
+  height: 1.5em;
+  cursor: pointer;
+}
+
+.func-switch .form-check-input:disabled {
+  cursor: not-allowed;
+}
+
+.func-switch .form-check-label {
+  min-width: 5.5em;
+  cursor: pointer;
+}

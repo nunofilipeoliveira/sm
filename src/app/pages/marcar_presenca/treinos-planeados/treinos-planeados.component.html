@@ -1,0 +1,77 @@
+<section class="card shadow-sm mb-4" aria-labelledby="tp-titulo">
+    <div class="card-header bg-light tp-cab">
+        <h5 id="tp-titulo" class="mb-0">Treinos planeados</h5>
+        <div class="tp-nav" role="group" aria-label="Escolher dia">
+            <button type="button" class="btn btn-outline-secondary tp-icone" (click)="mudarDia(-1)" aria-label="Dia anterior">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <span class="tp-dia" aria-live="polite">{{ tituloDia }}</span>
+            <button type="button" class="btn btn-outline-secondary tp-icone" (click)="mudarDia(1)" aria-label="Dia seguinte">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <!-- Em atraso (R52, Q38) -->
+        <div *ngIf="porMarcar.length > 0" class="tp-atraso" role="region" aria-labelledby="tp-atraso-titulo">
+            <h6 id="tp-atraso-titulo" class="tp-atraso__titulo">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Por marcar ({{ porMarcar.length }})
+            </h6>
+            <ul class="tp-lista">
+                <li *ngFor="let t of porMarcar" class="tp-item">
+                    <div class="tp-info">
+                        <span class="tp-hora">{{ diaDe(t) }}, {{ intervalo(t.horaInicio, t.horaFim) }}</span>
+                        <span class="tp-sub">{{ textoTipo(t) }}<ng-container *ngIf="t.subGrupo">, {{ t.subGrupo }}</ng-container></span>
+                    </div>
+                    <button type="button" class="btn btn-primary" (click)="escolher.emit(t)">Marcar presença</button>
+                </li>
+            </ul>
+        </div>
+
+        <div *ngIf="loading" class="d-flex justify-content-center py-3">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erro" class="alert alert-warning" role="alert">{{ erro }}</div>
+
+        <p *ngIf="!loading && !erro && treinosDia.length === 0" class="text-muted mb-3">
+            Não há treinos planeados para este dia. Escolha outro dia ou adicione um treino manual.
+        </p>
+
+        <ul *ngIf="!loading && treinosDia.length > 0" class="tp-lista">
+            <li *ngFor="let t of treinosDia" class="tp-item" [class.tp-item--pendente]="t.estado === 'PENDENTE'">
+                <div class="tp-info">
+                    <span class="tp-hora">
+                        <i class="fa-solid fa-clock" aria-hidden="true"></i>{{ intervalo(t.horaInicio, t.horaFim) }}
+                    </span>
+                    <span class="tp-sub">
+                        <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ textoTipo(t) }}<ng-container *ngIf="t.subGrupo">, {{ t.subGrupo }}</ng-container>
+                    </span>
+                    <span *ngIf="t.local" class="tp-sub"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t.local }}</span>
+                    <span class="tp-sub">
+                        {{ t.numConvocados }} convocados<ng-container *ngIf="t.numAusencias > 0">, {{ t.numAusencias }} {{ t.numAusencias === 1 ? 'avisou que não vem' : 'avisaram que não vêm' }}</ng-container>
+                    </span>
+                    <span class="tp-estado tp-estado--{{ (realizado(t) ? 'REALIZADO' : t.estado) | lowercase }}">
+                        <i class="fa-solid {{ iconeEstado[realizado(t) ? 'REALIZADO' : t.estado] }}" aria-hidden="true"></i>
+                        {{ t.estado === 'PENDENTE' ? 'Por aprovar' : textoEstado[realizado(t) ? 'REALIZADO' : t.estado] }}
+                    </span>
+                </div>
+                <div class="tp-acao">
+                    <ng-container *ngIf="porMarcarAgora(t)">
+                        <button type="button" class="btn btn-primary" [disabled]="!comecou(t)" (click)="escolher.emit(t)"
+                            [attr.aria-describedby]="comecou(t) ? null : 'tp-disp-' + t.id">Marcar presença</button>
+                        <small *ngIf="!comecou(t)" [id]="'tp-disp-' + t.id" class="tp-sub">Disponível a partir das {{ t.horaInicio }}</small>
+                    </ng-container>
+                    <a *ngIf="realizado(t)" class="btn btn-outline-primary" [routerLink]="['/presenca', t.idPresenca]">Ver presença</a>
+                    <a *ngIf="t.estado === 'PENDENTE'" class="tp-link" [routerLink]="['/microciclo']"
+                        [queryParams]="{ semana: semanaDe(t), treino: t.id }">Ver no Micro Ciclo</a>
+                </div>
+            </li>
+        </ul>
+
+        <div class="tp-manual">
+            <button type="button" class="btn btn-outline-primary" (click)="manual.emit()">Adicionar treino manual</button>
+            <small class="text-muted">Para um treino que não está no plano: escolha a data e a hora.</small>
+        </div>
+    </div>
+</section>

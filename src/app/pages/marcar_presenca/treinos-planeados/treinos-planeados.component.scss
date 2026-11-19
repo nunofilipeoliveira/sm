@@ -1,0 +1,103 @@
+.tp-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.tp-nav { display: flex; align-items: center; gap: 8px; }
+.tp-nav .btn { margin: 0; }
+.tp-icone { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.tp-dia { min-width: 9.5em; text-align: center; font-weight: 600; }
+
+.tp-atraso {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--sm-warning-line);
+  border-left: 4px solid var(--sm-warning);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+}
+
+.tp-atraso__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--sm-warning-ink);
+}
+
+.tp-lista { list-style: none; margin: 0 0 16px; padding: 0; }
+
+.tp-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sm-line);
+  &:last-child { border-bottom: 0; }
+}
+
+.tp-item--pendente { color: var(--sm-ink-2); }
+
+.tp-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
+
+.tp-hora {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-sub {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+}
+
+.tp-estado {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+}
+.tp-estado--aprovado { background: var(--sm-success-soft); color: var(--sm-success-ink); }
+.tp-estado--realizado { background: var(--sm-info-soft); color: var(--sm-info-ink); }
+
+.tp-acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  .btn { margin: 0; min-height: 44px; }
+}
+
+.tp-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+.tp-manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sm-line);
+  .btn { margin: 0; min-height: 44px; }
+}
+
+@media (max-width: 575.98px) {
+  .tp-acao { align-items: stretch; width: 100%; }
+}

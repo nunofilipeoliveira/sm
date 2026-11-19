@@ -31,6 +31,12 @@ export class JogadorSeleccaoComponent implements OnInit {
   idjogo: number = 0;
   public jogadoresSelecionados: number[] = [];
   public erro: string = '';
+  // v5 (W10), entradas opcionais com a omissão igual ao comportamento atual (os outros 4 usos não as passam):
+  /** Ids de jogadores a não mostrar (ex.: os já convocados para o treino). */
+  public excluirIds: number[] = [];
+  /** "inline": o aviso de seleção vazia aparece no próprio modal em vez do alert() nativo. */
+  public mensagemSemSelecao: 'alert' | 'inline' = 'alert';
+  public avisoSemSelecao = '';
 
   constructor(private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal) { }
 
@@ -81,12 +87,13 @@ export class JogadorSeleccaoComponent implements OnInit {
     this.equipaService.getJogadoresDisponiveis(this.idEscalao, modoObterJogadores).subscribe(
       {
         next: data => {
-          this.jogadores = data;
+          this.jogadores = this.excluirIds.length > 0
+            ? (data ?? []).filter((j: JogadorSeleccao) => !this.excluirIds.includes(j.id_Jogador)) : data;
           console.log("JogadorSeleccaoComponent | jogadores disponiveis", this.jogadores);
           this.spinner = false;
           if (data != null) {
             // Generate unique escaloes from the players data
-            this.escaloesDisponiveis = [...new Set((data as JogadorSeleccao[]).map(j => j.escalao))].sort();
+            this.escaloesDisponiveis = [...new Set((this.jogadores as JogadorSeleccao[]).map(j => j.escalao))].sort();
             console.log("JogadorSeleccaoComponent | escaloes disponiveis", this.escaloesDisponiveis);
           } else {
 
@@ -129,7 +136,11 @@ export class JogadorSeleccaoComponent implements OnInit {
     console.log("JogadorSeleccaoComponent | Confirmar seleção múltipla");
     console.log("JogadorSeleccaoComponent | origem_gestao_equipa:", this.origem_gestao_equipa);
     if (this.jogadoresSelecionados.length === 0) {
-      alert('Selecione pelo menos um jogador.');
+      if (this.mensagemSemSelecao === 'inline') {
+        this.avisoSemSelecao = 'Selecione pelo menos um jogador.';
+      } else {
+        alert('Selecione pelo menos um jogador.');
+      }
       return;
     }
 

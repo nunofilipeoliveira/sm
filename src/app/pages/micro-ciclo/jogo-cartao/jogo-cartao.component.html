@@ -1,0 +1,37 @@
+<a *ngIf="link" class="jc" [routerLink]="['/jogo', jogo.id]" [attr.aria-label]="rotulo" [style.--eq]="corFinal" [style.--eq-txt]="corTexto" [style.--eq-bordo]="corBordo">
+    <span class="jc__cab">
+        <i class="fa-solid fa-person-skating" aria-hidden="true"></i>
+        <span>Jogo</span>
+        <span class="jc__hora">{{ jogo.hora || 'Hora a definir' }}</span>
+        <span class="jc__local">{{ casaFora }}</span>
+    </span>
+    <span class="jc__corpo">
+        <span class="jc__adv">
+            <img [src]="simbolo" (error)="semSimbolo($event)" alt="" width="24" height="24">
+            <span>{{ adversario }}</span>
+        </span>
+        <span class="jc__linha">{{ equipa }}</span>
+        <span *ngIf="jogo.competicao" class="jc__linha">{{ jogo.competicao }}</span>
+        <span *ngIf="resultado" class="jc__res">Resultado {{ resultado }}</span>
+        <span *ngIf="etiquetaAtleta" class="jc__etq">{{ etiquetaAtleta }}</span>
+    </span>
+</a>
+<!-- Atleta que não está convocado: não abre a página do jogo (Q65) -->
+<div *ngIf="!link" class="jc jc--leitura" role="group" [attr.aria-label]="rotulo" [style.--eq]="corFinal" [style.--eq-txt]="corTexto" [style.--eq-bordo]="corBordo">
+    <span class="jc__cab">
+        <i class="fa-solid fa-person-skating" aria-hidden="true"></i>
+        <span>Jogo</span>
+        <span class="jc__hora">{{ jogo.hora || 'Hora a definir' }}</span>
+        <span class="jc__local">{{ casaFora }}</span>
+    </span>
+    <span class="jc__corpo">
+        <span class="jc__adv">
+            <img [src]="simbolo" (error)="semSimbolo($event)" alt="" width="24" height="24">
+            <span>{{ adversario }}</span>
+        </span>
+        <span class="jc__linha">{{ equipa }}</span>
+        <span *ngIf="jogo.competicao" class="jc__linha">{{ jogo.competicao }}</span>
+        <span *ngIf="resultado" class="jc__res">Resultado {{ resultado }}</span>
+        <span *ngIf="etiquetaAtleta" class="jc__etq">{{ etiquetaAtleta }}</span>
+    </span>
+</div>

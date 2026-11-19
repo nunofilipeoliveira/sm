@@ -1,0 +1,36 @@
+<button type="button" class="nt-sino" (click)="alternar()" [attr.aria-label]="rotulo" [attr.aria-expanded]="aberto"
+    aria-controls="nt-painel">
+    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+    <span *ngIf="naoLidas > 0" class="nt-contador" aria-hidden="true">{{ contador }}</span>
+</button>
+
+<div *ngIf="aberto" id="nt-painel" class="nt-painel" role="dialog" aria-labelledby="nt-titulo">
+    <div class="nt-cab">
+        <h2 id="nt-titulo" class="nt-titulo">Notificações</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fechar()">Fechar</button>
+    </div>
+
+    <div class="nt-corpo">
+        <div *ngIf="loading" class="d-flex justify-content-center py-3">
+            <div class="spinner-border spinner-border-sm text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erro" class="alert alert-danger m-2" role="alert">{{ erro }}</div>
+        <p *ngIf="!loading && !erro && lista.length === 0" class="nt-vazio">{{ isAtleta ? 'Sem notificações. Aqui aparecem as mudanças à tua convocatória.' : 'Sem notificações. Os avisos dos atletas e das aprovações aparecem aqui.' }}</p>
+
+        <ul *ngIf="lista.length > 0" class="nt-lista">
+            <li *ngFor="let n of lista" class="nt-item" [class.nt-item--nova]="!n.lida">
+                <button type="button" class="nt-abrir" (click)="abrir(n)">
+                    <span class="nt-texto">{{ n.texto }}</span>
+                    <span *ngIf="n.motivo" class="nt-motivo">Motivo: {{ n.motivo }}</span>
+                    <span class="nt-meta">{{ formataTimestamp(n.dataCriacao, true) }}, {{ n.lida ? 'lida' : 'por ler' }}</span>
+                </button>
+                <button *ngIf="!n.lida" type="button" class="btn btn-sm btn-outline-secondary nt-lida" (click)="marcarLida(n)"
+                    [attr.aria-label]="'Marcar como lida: ' + n.texto">Marcar como lida</button>
+            </li>
+        </ul>
+    </div>
+
+    <div *ngIf="temPorLer" class="nt-rodape">
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="marcarTodas()">Marcar todas como lidas</button>
+    </div>
+</div>

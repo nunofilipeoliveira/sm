@@ -6,13 +6,14 @@ import { PresencaService } from '../../services/presenca.service';
 import { JogoService } from '../../services/jogo.service';
 import { EquipaData } from '../equipa/equipaData';
 import { JogoData } from '../lista-jogos/jogoData';
+import { LembretePendentesComponent } from '../micro-ciclo/lembrete-pendentes/lembrete-pendentes.component';
 
 Chart.register(...registerables);
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LembretePendentesComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })

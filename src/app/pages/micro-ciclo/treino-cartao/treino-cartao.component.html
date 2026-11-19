@@ -1,0 +1,37 @@
+<div class="tc-wrap" [class.tc-wrap--aprovar]="aprovavel || podeCopiar">
+<button type="button" class="tc tc--{{ treino.estado | lowercase }}" [style.--eq]="corBordo" [style.--eq-soft]="cor" [style.--eq-txt]="corTexto" [attr.aria-label]="rotulo"
+    (click)="abrir.emit(treino)">
+    <span class="tc__hora">{{ horas }}</span>
+    <span *ngIf="evento" class="tc__tag">Evento</span>
+    <span class="tc__equipa">{{ nome }}</span>
+    <span *ngIf="treino.subGrupo" class="tc__sub">{{ treino.subGrupo }}</span>
+    <span *ngIf="treino.tipo !== 'ESCALAO' && !evento" class="tc__linha">
+        <i *ngIf="treino.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ tipo }}
+    </span>
+    <span *ngIf="treino.local" class="tc__linha">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ treino.local }}
+    </span>
+    <span class="tc__estado">
+        <i class="fa-solid {{ iconeEstado[treino.estado] }}" aria-hidden="true"></i>{{ textoEstado[treino.estado] }}
+    </span>
+    <span *ngIf="treino.naoAprovadoATempo" class="tc__alerta">Não aprovado a tempo</span>
+    <span *ngIf="!evento" class="tc__contas">
+        <span>{{ treino.numConvocados }} convocados</span>
+        <span *ngIf="treino.numAusencias > 0" class="tc__aus">
+            <i class="fa-solid fa-circle-minus" aria-hidden="true"></i>{{ treino.numAusencias }}
+            {{ treino.numAusencias === 1 ? 'avisou que não vem' : 'avisaram que não vêm' }}
+        </span>
+    </span>
+    <span *ngIf="sobreposto" class="tc__alerta" [title]="treino.avisos!.join('\n')">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Sobreposição
+    </span>
+</button>
+<div *ngIf="aprovavel || podeCopiar" class="tc-acoes" [style.--eq]="corBordo">
+    <button *ngIf="aprovavel" type="button" class="tc-aprovar" (click)="aprovar.emit(treino)"
+        [attr.aria-label]="'Aprovar ' + nomeCurto + ', ' + horas">Aprovar</button>
+    <button *ngIf="podeCopiar" type="button" class="tc-copiar" (click)="copiar.emit(treino)"
+        [attr.aria-label]="'Copiar ' + nomeCurto + ', ' + horas + ' para outros dias'" title="Copiar para outros dias">
+        <i class="fa-solid fa-copy" aria-hidden="true"></i>
+    </button>
+</div>
+</div>

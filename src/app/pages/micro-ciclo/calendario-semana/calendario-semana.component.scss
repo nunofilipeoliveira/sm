@@ -1,0 +1,322 @@
+// Calendário da semana (≥ 992px), v4: sem coluna de horas; a largura toda é dos 7 dias.
+// O bloco cheio na cor da equipa é o elemento forte; as linhas de hora são discretas e a etiqueta "18h" fica
+// dentro da primeira coluna. Como nos cartões: rascunho e pendente "a lápis" (riscas e contorno tracejado),
+// aprovado e realizado "a tinta" (cheio); o jogo tem contorno duplo e não se arrasta.
+
+.cal {
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  user-select: none;
+  overflow: hidden;
+}
+
+.cal-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--sm-line);
+  .btn { margin: 0; }
+}
+.cal-janela { font-size: .8125rem; color: var(--sm-ink-2); font-variant-numeric: tabular-nums; }
+
+.cal-corpo { overflow-y: auto; scrollbar-gutter: stable; }
+
+.cal-cab,
+.cal-grelha {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-cab {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--sm-surface);
+  border-bottom: 1px solid var(--sm-line);
+}
+
+.cal-cab__dia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px 6px 8px;
+  border-left: 1px solid var(--sm-line);
+  &:first-child { border-left: 0; }
+  &.is-hoje { background: var(--sm-primary-soft); }
+  &.is-passado .cal-cab__num, &.is-passado .cal-cab__abrev { color: var(--sm-ink-3); }
+}
+
+.cal-cab__linha { display: flex; align-items: baseline; gap: 6px; }
+.cal-cab__abrev { font-size: .8125rem; font-weight: 600; color: var(--sm-ink-2); }
+.cal-cab__num { font-size: 1.5rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sm-ink); }
+.is-hoje .cal-cab__num { color: var(--sm-primary); }
+.cal-cab__hoje {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 700;
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+}
+
+.cal-cab__add {
+  margin-left: auto;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-primary);
+  &:hover { background: var(--sm-primary-soft); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+.cal-cab__jogo {
+  --eq: #475569;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 3px double var(--eq);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: .72rem;
+  font-weight: 600;
+  text-align: left;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+.cal-grelha { position: relative; }
+
+// Linhas de hora (por cima do fundo, por baixo dos blocos)
+.cal-linhas { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.cal-linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--sm-line);
+}
+.cal-linha__txt {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  font-size: .6875rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-ink-3);
+}
+
+.cal-col {
+  position: relative;
+  border-left: 1px solid var(--sm-line);
+  .cal-linhas + & { border-left: 0; }
+  &.is-hoje { background-color: var(--sm-primary-soft); }
+  &.is-passado { background-color: var(--sm-surface-2); }
+}
+
+.cal--editavel .cal-col:not(.is-passado) { cursor: crosshair; }
+.cal--a-arrastar, .cal--a-arrastar * { cursor: grabbing !important; }
+
+// --- Blocos ----------------------------------------------------------------------------
+.cal-bloco {
+  position: absolute;
+  z-index: 1;
+  min-width: 0;
+  &.is-origem { opacity: .35; }
+  &:hover, &:focus-within { z-index: 3; }
+}
+
+.cal-b {
+  --eq: #E2E8F0;
+  --eq-bordo: #475569;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 3px 6px;
+  // Fundo na cor escolhida, bordo escuro, texto branco ou escuro conforme o contraste
+  border: 1px solid var(--eq-bordo);
+  border-left-width: 4px;
+  border-radius: var(--sm-r-ctrl);
+  background-color: var(--eq);
+  color: var(--eq-txt, var(--sm-ink));
+  font: inherit;
+  font-size: .75rem;
+  line-height: 1.25;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+
+  &.is-editavel { cursor: grab; touch-action: none; }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+
+.cal-b__hora { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal-b__equipa { font-weight: 600; overflow-wrap: anywhere; }
+.cal-b__linha, .cal-b__estado { display: inline-flex; align-items: baseline; gap: 4px; }
+.cal-b__estado { font-weight: 700; }
+
+// "A lápis": riscas escuras por cima da cor (mantêm o contraste do texto claro) e contorno tracejado
+.cal-b--rascunho,
+.cal-b--pendente {
+  background-image: repeating-linear-gradient(135deg, rgba(24, 32, 49, .07) 0 6px, transparent 6px 12px);
+  outline: 1px dashed var(--eq-bordo);
+  outline-offset: -4px;
+}
+
+.cal-b--rejeitado { box-shadow: inset 0 0 0 3px var(--sm-danger); }
+
+.cal-b--cancelado,
+.cal-b--fora {
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+  border: 1px dashed var(--sm-ink-3);
+}
+.cal-b--cancelado .cal-b__hora,
+.cal-b--cancelado .cal-b__equipa { text-decoration: line-through; }
+
+// Jogo: fundo claro, contorno duplo na cor da equipa e a faixa de cima cheia (texto no contraste calculado)
+.cal-b--jogo {
+  padding: 0;
+  border: 4px double var(--eq-bordo);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+}
+.cal-b__jogo-cab {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 5px;
+  background: var(--eq);
+  color: var(--eq-txt, var(--sm-ink));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cal-b__local { margin-left: auto; font-weight: 600; }
+.cal-b__adv {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px 0;
+  font-weight: 600;
+  img { width: 18px; height: 18px; object-fit: contain; flex: 0 0 auto; }
+}
+.cal-b--jogo .cal-b__linha { padding: 0 5px; color: var(--sm-ink-2); }
+
+// Sem hora de fim: altura fixa e a borda de baixo aberta (tracejada)
+.cal-b.is-sem-fim { border-bottom: 2px dashed currentColor; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+// Pegas: a de cima muda o início, a de baixo o fim (como numa reunião)
+.cal-pega {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  z-index: 2;
+  cursor: ns-resize;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 24px;
+    height: 3px;
+    margin-left: -12px;
+    border-radius: 2px;
+    background: var(--sm-ink);
+    box-shadow: 0 0 0 1px #ffffff;
+    opacity: 0;
+  }
+}
+.cal-pega--ini { top: 0; &::after { top: 2px; } }
+.cal-pega--fim { bottom: 0; &::after { bottom: 2px; } }
+.cal-bloco:hover .cal-pega::after { opacity: .8; }
+
+// "Copiar para outros dias": visível ao passar o rato ou com o foco
+.cal-copiar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  opacity: 0;
+
+  &:focus-visible { opacity: 1; outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+.cal-bloco:hover .cal-copiar,
+.cal-bloco:focus-within .cal-copiar { opacity: 1; }
+
+// --- Pré-visualização e linha de agora ---------------------------------------------
+.cal-fantasma {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 4;
+  padding: 2px 6px;
+  border: 2px dashed var(--sm-primary);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-primary-soft-2);
+  color: var(--sm-primary);
+  font-size: .75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+
+  &.is-invalido { border-color: var(--sm-danger); background: var(--sm-danger-soft); color: var(--sm-danger-ink); }
+}
+
+.cal-agora {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 2px;
+  background: var(--sm-danger);
+  pointer-events: none;
+  &::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sm-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal * { transition: none !important; }
+}
+
+// --- v5: destaque (treinador: as suas equipas; atleta: os seus treinos e jogos) -------------------
+.cal-bloco.is-esbatido { opacity: .55; }
+.cal-bloco.is-destaque .cal-b { box-shadow: 0 0 0 2px var(--eq-bordo); }
+.cal-b__etq {
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: .7rem;
+  font-weight: 700;
+}

@@ -1,0 +1,23 @@
+// Modal de confirmação: só o essencial, com os tokens do tema.
+.cf-texto { margin: 0 0 8px; color: var(--sm-ink); max-width: 60ch; white-space: pre-line; }
+
+.cf-detalhes {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border-left: 4px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+  font-size: .875rem;
+
+  li + li { margin-top: 2px; }
+}
+
+.cf-acoes {
+  gap: 8px;
+  .btn { margin: 0; min-height: 44px; }
+}
+
+@media (max-width: 575.98px) {
+  .cf-acoes .btn { flex: 1 1 100%; }
+}

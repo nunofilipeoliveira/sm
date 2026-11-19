@@ -1,0 +1,345 @@
+<!-- v5 (W13): o atleta tem a sua página (Os meus treinos / Calendário do clube) -->
+<app-micro-ciclo-atleta *ngIf="isAtleta"></app-micro-ciclo-atleta>
+
+<div class="mc" *ngIf="!isAtleta">
+
+    <!-- Semana e navegação (R20) -->
+    <header class="mc-topo">
+        <div class="mc-titulo">
+            <h2 class="mc-semana">{{ tituloSemana }}</h2>
+            <span *ngIf="mc" class="mc-estado mc-estado--{{ mc.estado | lowercase }}">{{ textoEstadoMc[mc.estado] }}</span>
+            <span *ngIf="semana && !mc" class="mc-estado">Sem plano</span>
+        </div>
+        <nav class="mc-nav" aria-label="Escolher semana">
+            <button type="button" class="btn btn-outline-secondary mc-icone" (click)="anterior()" aria-label="Semana anterior">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="irHoje()" [disabled]="estaSemana">Esta semana</button>
+            <button type="button" class="btn btn-outline-secondary mc-icone" (click)="seguinte()" aria-label="Semana seguinte">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <label for="mc-ir-data" class="visually-hidden">Ir para a semana de uma data</label>
+            <input id="mc-ir-data" type="date" class="form-control mc-data" [value]="segundaIso" (change)="irData($any($event.target).value)">
+            <button *ngIf="podeExportar" type="button" class="btn btn-outline-primary" [disabled]="aGerarPdf" (click)="exportarPdf()">
+                {{ aGerarPdf ? 'A gerar PDF…' : 'Exportar PDF' }}
+            </button>
+        </nav>
+    </header>
+
+    <p *ngIf="contadores.length > 0" class="mc-contadores">
+        <span *ngFor="let c of contadores; let ultimo = last">{{ c.texto }}{{ ultimo ? '' : ', ' }}</span>
+    </p>
+
+    <!-- Avisos de sobreposição devolvidos ao gravar (os resultados das ações vão para toasts) -->
+    <div *ngIf="avisos.length > 0" class="alert alert-warning alert-dismissible" role="status">
+        <ul class="mb-0 ps-3"><li *ngFor="let a of avisos">{{ a }}</li></ul>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="avisos = []"></button>
+    </div>
+
+    <div *ngIf="loading && !semana" class="d-flex justify-content-center py-5">
+        <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+    </div>
+    <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
+        {{ erroCarregar }}
+        <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+    </div>
+
+    <ng-container *ngIf="semana">
+        <!-- Estado da semana -->
+        <div *ngIf="semana.somenteLeitura" class="alert alert-info" role="note">
+            Só de leitura: esta semana já terminou ou é de outra época.
+        </div>
+        <div *ngIf="mc?.estado === 'CANCELADO'" class="alert alert-danger" role="note">
+            Micro ciclo cancelado<ng-container *ngIf="mc?.motivoCancelamento">: {{ mc?.motivoCancelamento }}</ng-container>
+        </div>
+        <!-- ADMIN (v3, Q46): dois números, cada um aplica o seu filtro -->
+        <div *ngIf="isAdmin && pendentesClube > 0" class="mc-destaque mc-destaque--admin" role="status">
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+            <button *ngIf="minhasEquipas.length > 0" type="button" class="mc-destaque__num" (click)="verPendentes('minhas')"
+                [attr.aria-label]="'Ver os ' + pendentesMinhas + ' treinos das suas equipas à espera de aprovação'">
+                <strong>{{ pendentesMinhas }}</strong> das suas equipas à espera de aprovação
+            </button>
+            <button type="button" class="mc-destaque__num" (click)="verPendentes('todas')"
+                [attr.aria-label]="'Ver os ' + pendentesClube + ' treinos pendentes no clube'">
+                <strong>{{ pendentesClube }}</strong> {{ pendentesClube === 1 ? 'pendente' : 'pendentes' }} no clube
+            </button>
+        </div>
+        <div *ngIf="!isAdmin && paraAprovar > 0" class="mc-destaque" role="status">
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+            <span><strong>{{ paraAprovar }}</strong> {{ paraAprovar === 1 ? 'treino à espera da sua aprovação' : 'treinos à espera da sua aprovação' }}</span>
+        </div>
+
+        <!-- v5 (R118–R121): aprovar em lote; sem nada aprovável, o botão fica desativado com a explicação -->
+        <div *ngIf="lotes.length > 0" class="mc-lotes" role="group" aria-label="Aprovar em lote">
+            <div *ngFor="let l of lotes; trackBy: trackLote" class="mc-lote">
+                <button type="button" class="btn btn-success" [disabled]="aGravar || l.itens.length === 0" (click)="aprovarLote(l)"
+                    [attr.aria-describedby]="l.itens.length === 0 ? 'mc-lote-' + l.ambito : null">
+                    {{ l.texto }}<ng-container *ngIf="l.itens.length > 0"> ({{ l.itens.length }})</ng-container>
+                </button>
+                <small *ngIf="l.itens.length === 0" class="mc-lote__porque" [id]="'mc-lote-' + l.ambito">
+                    Não há treinos pendentes que possa aprovar{{ l.fora.length ? ': ' + l.fora.join('; ') : '' }}.
+                </small>
+            </div>
+        </div>
+
+        <div *ngIf="isAdmin && rejeitados.length > 0" class="alert alert-danger" role="note">
+            <p class="mb-1 fw-semibold">{{ rejeitados.length === 1 ? '1 treino rejeitado' : rejeitados.length + ' treinos rejeitados' }}</p>
+            <ul class="mb-0 ps-3">
+                <li *ngFor="let r of rejeitados">
+                    <a href="javascript:void(0)" (click)="abrirTreino(r)">{{ r.nomeGrupo || r.nomeEquipa }} {{ r.horaInicio }}</a>:
+                    {{ r.motivoEstado }}
+                </li>
+            </ul>
+        </div>
+        <div *ngIf="isAdmin && equipasSemTreinador.length > 0" class="alert alert-warning" role="note">
+            Sem treinador para notificar: {{ equipasSemTreinador.join(', ') }}.
+        </div>
+
+        <!-- Ações do ADMIN (R6) -->
+        <div *ngIf="isAdmin && mc && !semana.somenteLeitura" class="mc-acoes">
+            <button *ngIf="mc.estado === 'RASCUNHO'" type="button" class="btn btn-primary" [disabled]="aGravar" (click)="publicar()">Publicar micro ciclo</button>
+            <button *ngIf="mc.estado === 'RASCUNHO'" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="eliminar()">Apagar rascunho</button>
+            <button *ngIf="mc.estado === 'PUBLICADO'" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="abrirCancelar()">Cancelar micro ciclo</button>
+            <button *ngIf="mc.estado === 'CANCELADO' && semana.reativacao" type="button" class="btn btn-primary" [disabled]="aGravar" (click)="reativar()">Reativar micro ciclo</button>
+        </div>
+
+        <!-- Sem plano (R21) -->
+        <section *ngIf="!mc" class="mc-vazio" aria-labelledby="mc-vazio-titulo">
+            <h3 id="mc-vazio-titulo" class="mc-vazio__titulo">Ainda não há plano para esta semana</h3>
+            <ng-container *ngIf="isAdmin && !semana.somenteLeitura">
+                <p class="mc-vazio__texto">Crie o micro ciclo vazio ou copie os treinos de outra semana. Fica em rascunho até publicar.</p>
+                <div class="mc-acoes">
+                    <button type="button" class="btn btn-primary" [disabled]="aGravar" (click)="criar(false)">Criar micro ciclo</button>
+                    <button type="button" class="btn btn-outline-primary" [disabled]="aGravar" (click)="criar(true)">
+                        {{ copiarDeIso ? 'Copiar a semana escolhida' : 'Copiar semana anterior' }}
+                    </button>
+                </div>
+                <div class="mc-copiar">
+                    <label for="mc-copiar-de" class="form-label">Copiar de outra semana (opcional)</label>
+                    <input id="mc-copiar-de" type="date" class="form-control" [(ngModel)]="copiarDeIso">
+                </div>
+            </ng-container>
+        </section>
+
+        <!-- Cores das equipas (ADMIN, v5): qualquer cor, apresentada aclarada; sugestões claras e "Automática" -->
+        <details *ngIf="isAdmin && equipasPainel.length > 0 && !semana.somenteLeitura" class="mc-cores">
+            <summary class="mc-cores__titulo">Cores das equipas</summary>
+            <p class="mc-cores__texto">A cor fica guardada na equipa para toda a época. Nos cartões aparece num tom claro, com texto escuro.</p>
+            <ul class="mc-cores__lista">
+                <li *ngFor="let e of equipasPainel" class="mc-cores__equipa">
+                    <span class="mc-cores__prev" [style.background]="corAtual(e.id)" [style.color]="contrasteDe(corAtual(e.id))" [style.border-left-color]="tomEscuro(corAtual(e.id))"
+                        [id]="'mc-cor-' + e.id">{{ e.escalao }}</span>
+                    <div class="mc-cores__ctrl">
+                        <input type="color" class="mc-cores__picker" [value]="corAtual(e.id).toLowerCase()" [disabled]="aGravarCor === e.id"
+                            (change)="escolherCor(e, $any($event.target).value.toUpperCase())" [attr.aria-label]="'Escolher cor para ' + e.escalao">
+                        <input type="text" class="form-control form-control-sm mc-cores__hex" maxlength="7" placeholder="#RRGGBB"
+                            [value]="textoCor(e.id)" (input)="corEditada[e.id] = $any($event.target).value"
+                            (keydown.enter)="gravarCorTexto(e)" (blur)="corEditada[e.id] !== undefined && gravarCorTexto(e)"
+                            [attr.aria-label]="'Cor de ' + e.escalao + ' no formato #RRGGBB'">
+                        <div class="mc-cores__paleta" role="group" [attr.aria-label]="'Sugestões de cor para ' + e.escalao">
+                            <button *ngFor="let c of sugestoes" type="button" class="mc-cor" [style.background]="c.cor"
+                                [attr.aria-pressed]="corGuardada(e.id) === c.cor" [attr.aria-label]="c.nome" [title]="c.nome"
+                                [disabled]="aGravarCor === e.id" (click)="escolherCor(e, c.cor)">
+                                <i *ngIf="corGuardada(e.id) === c.cor" class="fa-solid fa-check" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="mc-cor mc-cor--auto" [attr.aria-pressed]="!corGuardada(e.id)"
+                                [disabled]="aGravarCor === e.id" (click)="escolherCor(e, null)">Automática</button>
+                        </div>
+                    </div>
+                    <small *ngIf="parecida(e.id) as outra" class="mc-cores__aviso" role="status">
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Parecida com a cor do {{ outra }}.
+                    </small>
+                </li>
+            </ul>
+        </details>
+
+        <!-- Grupos de eventos (ADMIN, v5 Q69): Veteranos, Escola Francesa… Um grupo não se apaga, desativa-se -->
+        <details *ngIf="isAdmin && !semana.somenteLeitura" class="mc-cores">
+            <summary class="mc-cores__titulo">Grupos de eventos</summary>
+            <p class="mc-cores__texto">Eventos do clube sem equipa (por exemplo Veteranos). Os grupos inativos deixam de aparecer no editor.</p>
+            <ul class="mc-cores__lista">
+                <li *ngFor="let g of grupos" class="mc-cores__equipa">
+                    <span class="mc-cores__prev" [style.background]="corGrupo(g)" [style.color]="contrasteDe(corGrupo(g))" [style.border-left-color]="tomEscuro(corGrupo(g))">{{ g.nome }}</span>
+                    <div class="mc-cores__ctrl">
+                        <label class="visually-hidden" [for]="'mc-g-nome-' + g.idGrupo">Nome do grupo</label>
+                        <input [id]="'mc-g-nome-' + g.idGrupo" class="form-control form-control-sm mc-grupo__nome" maxlength="60" [(ngModel)]="g.nome">
+                        <input type="color" class="mc-cores__picker" [value]="corGrupo(g).toLowerCase()"
+                            (change)="g.cor = $any($event.target).value.toUpperCase()" [attr.aria-label]="'Cor do grupo ' + g.nome">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" [id]="'mc-g-ativo-' + g.idGrupo" [(ngModel)]="g.ativo">
+                            <label class="form-check-label" [for]="'mc-g-ativo-' + g.idGrupo">{{ g.ativo ? 'Ativo' : 'Inativo' }}</label>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="aGravarGrupo" (click)="gravarGrupo(g)">Gravar</button>
+                    </div>
+                </li>
+                <li class="mc-cores__equipa">
+                    <div class="mc-cores__ctrl">
+                        <label for="mc-g-novo" class="visually-hidden">Nome do novo grupo</label>
+                        <input id="mc-g-novo" class="form-control form-control-sm mc-grupo__nome" maxlength="60" placeholder="Novo grupo, ex.: Veteranos"
+                            [(ngModel)]="novoGrupo.nome">
+                        <input type="color" class="mc-cores__picker" [value]="(novoGrupo.cor || '#BFDBFE').toLowerCase()"
+                            (change)="novoGrupo.cor = $any($event.target).value.toUpperCase()" aria-label="Cor do novo grupo">
+                        <button type="button" class="btn btn-sm btn-primary" [disabled]="aGravarGrupo || !novoGrupo.nome.trim()" (click)="gravarGrupo(novoGrupo)">Criar grupo</button>
+                    </div>
+                </li>
+            </ul>
+        </details>
+
+        <!-- Filtros (R22) -->
+        <div *ngIf="mc && todosTreinos.length > 0" class="mc-filtros" role="group" aria-label="Filtrar treinos">
+            <div>
+                <label for="mc-f-eq" class="form-label">Equipa</label>
+                <select id="mc-f-eq" class="form-select" [(ngModel)]="filtroEquipa" (ngModelChange)="montarDias()">
+                    <option value="todas">Todas</option>
+                    <option *ngIf="minhasEquipas.length > 0" value="minhas">As minhas equipas</option>
+                    <option *ngFor="let e of equipas" [value]="'' + e.id">{{ e.escalao }}</option>
+                </select>
+            </div>
+            <div>
+                <label for="mc-f-est" class="form-label">Estado</label>
+                <select id="mc-f-est" class="form-select" [(ngModel)]="filtroEstado" (ngModelChange)="montarDias()">
+                    <option value="">Todos</option>
+                    <option *ngFor="let e of estados" [value]="e">{{ textoEstado[e] }}</option>
+                </select>
+            </div>
+            <div>
+                <label for="mc-f-tipo" class="form-label">Tipo</label>
+                <select id="mc-f-tipo" class="form-select" [(ngModel)]="filtroTipo" (ngModelChange)="montarDias()">
+                    <option value="">Todos</option>
+                    <option value="ESCALAO">Escalão</option>
+                    <option value="FISICO">Físico</option>
+                    <option value="OUTRO">Outro</option>
+                </select>
+            </div>
+        </div>
+
+        <ng-container *ngIf="mc || haTreinosVisiveis">
+            <!-- Vistas (W14): "Os meus treinos" (quem tem equipas), grelha e calendário (≥ 992px, só o ADMIN edita) -->
+            <div class="mc-vista mc-vista--largo" role="group" aria-label="Vista da semana">
+                <button *ngIf="minhasEquipas.length > 0" type="button" class="mc-vista__btn" [class.is-active]="vistaEfetiva === 'meus'"
+                    [attr.aria-pressed]="vistaEfetiva === 'meus'" (click)="mudarVista('meus')">Os meus treinos</button>
+                <button type="button" class="mc-vista__btn" [class.is-active]="vistaEfetiva === 'grelha'"
+                    [attr.aria-pressed]="vistaEfetiva === 'grelha'" (click)="mudarVista('grelha')">Grelha</button>
+                <button *ngIf="largo" type="button" class="mc-vista__btn" [class.is-active]="vistaEfetiva === 'calendario'"
+                    [attr.aria-pressed]="vistaEfetiva === 'calendario'" (click)="mudarVista('calendario')">Calendário</button>
+            </div>
+
+            <!-- Os meus treinos: as equipas do utilizador, por dia, com os mesmos cartões -->
+            <ng-container *ngIf="vistaEfetiva === 'meus'">
+                <section *ngFor="let dm of diasMeus" class="mc-dia mc-dia--painel" [class.mc-dia--hoje]="dm.dia.hoje">
+                    <h3 class="mc-dia__titulo">{{ dm.dia.nome }}, {{ dm.dia.diaMes }}<span *ngIf="dm.dia.hoje" class="mc-dia__hoje">Hoje</span></h3>
+                    <ng-container *ngTemplateOutlet="listaItens; context: { $implicit: dm.itens }"></ng-container>
+                    <p *ngIf="dm.itens.length === 0" class="mc-sem">Sem treinos nem jogos das suas equipas</p>
+                </section>
+            </ng-container>
+
+            <ng-container *ngIf="vistaEfetiva === 'calendario'">
+                <p *ngIf="calendarioEditavel" class="mc-dica">
+                    Arraste numa coluna para criar um treino, arraste um treino para o mudar de dia ou de hora, e puxe a borda de cima ou de baixo para mudar o início ou o fim.
+                </p>
+                <p *ngIf="!isAdmin" class="mc-dica">Só de leitura. As suas equipas aparecem em destaque.</p>
+                <app-calendario-semana [dias]="dias" [podeEditar]="calendarioEditavel" [somenteLeitura]="!isAdmin"
+                    [destaque]="isAdmin ? null : destaqueMinhas"
+                    (abrir)="abrirTreino($event)" (abrirFora)="abrirForaDoPlano($event)" (criar)="criarEm($event)"
+                    (mudar)="mudarTreino($event)" (adicionar)="novoTreino($event)" (recusado)="recusado($event)"
+                    (copiar)="abrirCopiar($event)" (abrirJogo)="abrirJogo($event)" [corDe]="corDeEquipa"></app-calendario-semana>
+            </ng-container>
+
+            <ng-container *ngIf="vistaEfetiva === 'grelha'">
+                <!-- ≥ 768px: grelha de 7 colunas (compacta, com scroll só na grelha, até 991px) -->
+                <div *ngIf="!estreito" class="mc-grelha-scroll">
+                    <div class="mc-grelha">
+                        <section *ngFor="let d of dias" class="mc-dia" [class.mc-dia--hoje]="d.hoje" [class.mc-dia--passado]="d.passado"
+                            [attr.aria-label]="d.nome + ', ' + d.diaMes + (d.hoje ? ', hoje' : '')">
+                            <header class="mc-dia__cab">
+                                <span class="mc-dia__abrev">{{ d.abrev }}</span>
+                                <span class="mc-dia__num">{{ d.date.getDate() }}</span>
+                                <span *ngIf="d.hoje" class="mc-dia__hoje">Hoje</span>
+                            </header>
+                            <ng-container *ngTemplateOutlet="conteudoDia; context: { $implicit: d }"></ng-container>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- < 768px: vista por dia ou lista da semana (R24) -->
+                <ng-container *ngIf="estreito">
+                    <div class="mc-vista" role="group" aria-label="Vista">
+                        <button type="button" class="mc-vista__btn" [class.is-active]="!vistaSemana" [attr.aria-pressed]="!vistaSemana"
+                            (click)="vistaSemana = false">Por dia</button>
+                        <button type="button" class="mc-vista__btn" [class.is-active]="vistaSemana" [attr.aria-pressed]="vistaSemana"
+                            (click)="vistaSemana = true">Lista da semana</button>
+                    </div>
+
+                    <ng-container *ngIf="!vistaSemana">
+                        <div class="mc-tabs" role="tablist" aria-label="Dias da semana" (keydown)="teclaDias($event)">
+                            <button *ngFor="let d of dias; let i = index" type="button" role="tab" class="mc-tab" [id]="'mc-tab-' + i"
+                                [class.is-active]="i === diaEscolhido" [class.mc-tab--hoje]="d.hoje"
+                                [attr.aria-selected]="i === diaEscolhido" [attr.tabindex]="i === diaEscolhido ? 0 : -1"
+                                aria-controls="mc-painel-dia" (click)="escolherDia(i)">
+                                <span class="mc-tab__abrev">{{ d.hoje ? 'hoje' : d.abrev }}</span>
+                                <span class="mc-tab__num">{{ d.date.getDate() }}</span>
+                                <span class="mc-tab__marca" [class.is-cheia]="d.itens.length > 0" aria-hidden="true"></span>
+                                <span class="visually-hidden">{{ d.nome }}, {{ d.treinos.length + d.fora.length }} treinos, {{ d.jogos.length }} jogos</span>
+                            </button>
+                        </div>
+                        <section id="mc-painel-dia" class="mc-dia mc-dia--painel" role="tabpanel" [attr.aria-labelledby]="'mc-tab-' + diaEscolhido">
+                            <h3 class="mc-dia__titulo">{{ dias[diaEscolhido].nome }}, {{ dias[diaEscolhido].diaMes }}</h3>
+                            <ng-container *ngTemplateOutlet="conteudoDia; context: { $implicit: dias[diaEscolhido] }"></ng-container>
+                        </section>
+                    </ng-container>
+
+                    <ng-container *ngIf="vistaSemana">
+                        <section *ngFor="let d of dias" class="mc-dia mc-dia--painel" [class.mc-dia--hoje]="d.hoje">
+                            <h3 class="mc-dia__titulo">{{ d.nome }}, {{ d.diaMes }}<span *ngIf="d.hoje" class="mc-dia__hoje">Hoje</span></h3>
+                            <ng-container *ngTemplateOutlet="conteudoDia; context: { $implicit: d }"></ng-container>
+                        </section>
+                    </ng-container>
+                </ng-container>
+            </ng-container>
+        </ng-container>
+    </ng-container>
+</div>
+
+<!-- Conteúdo de um dia: itens pela ordem de R105, "Sem treinos" e "Adicionar treino" -->
+<ng-template #conteudoDia let-d>
+    <ng-container *ngIf="d">
+        <ng-container *ngTemplateOutlet="listaItens; context: { $implicit: d.itens }"></ng-container>
+        <p *ngIf="d.itens.length === 0" class="mc-sem">Sem treinos nem jogos</p>
+        <button *ngIf="podeEditarSemana && !d.passado" type="button" class="btn btn-sm btn-outline-primary mc-add" (click)="novoTreino(d)">
+            Adicionar treino
+        </button>
+    </ng-container>
+</ng-template>
+
+<ng-template #listaItens let-itens>
+    <ul class="mc-lista">
+        <li *ngFor="let it of itens; trackBy: trackItem">
+            <app-treino-cartao *ngIf="it.treino as t" [treino]="t" (abrir)="abrirTreino($event)" (aprovar)="aprovarRapido($event)"
+                (copiar)="abrirCopiar($event)" [podeCopiar]="podeEditarSemana"></app-treino-cartao>
+            <app-jogo-cartao *ngIf="it.jogo as j" [jogo]="j" [cor]="corGuardada(j.idEquipa)"></app-jogo-cartao>
+            <a *ngIf="it.fora as f" class="mc-fora" [routerLink]="['/presenca', f.idPresenca]"
+                [attr.aria-label]="'Fora do plano, ' + f.nomeEquipa + ', ' + f.hora + ', ver presença'">
+                <span class="mc-fora__hora">{{ f.hora }}</span>
+                <span>{{ f.nomeEquipa }}</span>
+                <span class="mc-fora__tag"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>Fora do plano</span>
+            </a>
+        </li>
+    </ul>
+</ng-template>
+
+<!-- Cancelar micro ciclo: motivo obrigatório -->
+<ng-template #tplCancelar let-modal>
+    <div class="modal-header">
+        <h2 class="modal-title h5" id="mc-cancelar-titulo">Cancelar micro ciclo</h2>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body">
+        <p>Todos os treinos ainda não realizados da semana de {{ tituloSemana }} ficam cancelados.</p>
+        <label for="mc-motivo" class="form-label">Motivo *</label>
+        <textarea id="mc-motivo" class="form-control" rows="3" maxlength="255" [(ngModel)]="motivoCancelar"></textarea>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" ngbAutofocus (click)="modal.dismiss()">Voltar</button>
+        <button type="button" class="btn btn-danger" [disabled]="!motivoCancelar.trim()" (click)="modal.close()">Cancelar micro ciclo</button>
+    </div>
+</ng-template>
