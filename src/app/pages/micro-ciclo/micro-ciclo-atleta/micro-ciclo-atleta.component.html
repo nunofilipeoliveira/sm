@@ -9,8 +9,24 @@
         </div>
     </header>
 
+    <!-- v8 (R225): aviso dos treinos por confirmar (semana atual e seguinte); esconde-se com 0 ou com erro -->
+    <div *ngIf="porConfirmar" class="mca-aviso" role="status">
+        <p class="mca-aviso__texto">
+            <i class="fa-solid fa-question" aria-hidden="true"></i>
+            <strong>{{ porConfirmar.total === 1 ? 'Tens 1 treino por confirmar' : 'Tens ' + porConfirmar.total + ' treinos por confirmar' }}</strong>
+            <span>Diz ao teu treinador se vais.</span>
+        </p>
+        <div class="mca-aviso__acoes">
+            <button type="button" class="btn btn-success" [disabled]="aConfirmar" (click)="confirmarTodosAviso()">
+                <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Confirmar todos
+            </button>
+            <button type="button" class="btn btn-outline-secondary" (click)="verPorConfirmar()">Ver</button>
+        </div>
+    </div>
+
     <!-- Os meus treinos: o bloco que estava na ficha, com "Não vou" -->
-    <app-meus-treinos *ngIf="vista === 'meus'" [idJogador]="idJogador" [dia]="dia"></app-meus-treinos>
+    <app-meus-treinos *ngIf="vista === 'meus'" [idJogador]="idJogador" [dia]="dia" [atualizar]="atualizarMeus"
+        (respondeu)="carregarPorConfirmar()"></app-meus-treinos>
 
     <!-- Calendário do clube: só leitura, os seus treinos e jogos em destaque -->
     <section *ngIf="vista === 'clube'" class="mca-clube" aria-labelledby="mca-clube-titulo">
@@ -55,7 +71,9 @@
                         <li *ngFor="let it of d.itens; trackBy: trackItem">
                             <app-jogo-cartao *ngIf="it.jogo as j" [jogo]="j" [modoAtleta]="true" [cor]="corEquipa(j.idEquipa)"></app-jogo-cartao>
                             <div *ngIf="it.item as i" class="mca-item" [class.mca-item--meu]="i.meu" [style.--eq]="fundo(i)" [style.--eq-txt]="texto(i)" [style.--eq-bordo]="bordo(i)">
+                                <span *ngFor="let f of fisAntes(i)" class="mca-item__linha mca-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f, i) }}<span *ngIf="f.meu" class="mca-fis__meu">Fazes este físico</span></span>
                                 <span class="mca-item__hora">{{ horas(i) }}</span>
+                                <span *ngFor="let f of fisDepois(i)" class="mca-item__linha mca-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f, i) }}<span *ngIf="f.meu" class="mca-fis__meu">Fazes este físico</span></span>
                                 <span class="mca-item__nome">
                                     <span *ngIf="i.idGrupo" class="mca-item__tag">Evento</span>{{ nome(i) }}<ng-container *ngIf="i.subGrupo"> ({{ i.subGrupo }})</ng-container>
                                 </span>

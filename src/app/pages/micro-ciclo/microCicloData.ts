@@ -45,6 +45,38 @@ export interface TreinoData {
   idGrupo?: number | null;
   nomeGrupo?: string | null;
   aprovarAoPublicar?: boolean;
+  // v6 (R158–R187): físico complementar
+  /** Preenchido num físico ligado; no pedido de um FISICO, > 0 cria ou liga a esse principal. */
+  idTreinoPrincipal?: number | null;
+  /** Resposta: [] ou a lista nos ESCALAO de equipa; null nos outros. Pedido: ausente = não mexer; lista = sincronizar. */
+  fisicos?: FisicoData[] | null;
+  /** Só resposta: o início mais cedo da sessão (R176). */
+  inicioSessao?: string | null;
+  /** Só pedido: ligar um avulso com ausências ativas (X11). */
+  descartarAusencias?: boolean | null;
+  /** v8 (Y9): "Vou"/"Não vou"/sem resposta; só nas sessões aprovadas e realizadas (null nos outros casos). */
+  respostas?: ContagemRespostas | null;
+}
+
+export type PosicaoFisico = 'ANTES' | 'DURANTE' | 'DEPOIS';
+
+/** v6: físico ligado a um treino principal (FisicoData do backend). posicao só na resposta. */
+export interface FisicoData {
+  id: number;
+  horaInicio: string;
+  horaFim: string | null;
+  local: string | null;
+  subGrupo: string | null;
+  posicao?: PosicaoFisico;
+  // v7 (X5), staff (FisicoStaffData): ausentes no backend v6
+  numParticipantes?: number;
+  numAusencias?: number;
+  /** Só no detalhe: ids dos convocados que não fazem este físico. */
+  excluidos?: number[] | null;
+  /** Só no detalhe: os participantes ainda se podem mudar (até ao início deste físico, X4). */
+  podeAjustar?: boolean | null;
+  // v7, atleta (FisicoAtletaData): participa neste físico
+  meu?: boolean;
 }
 
 export interface ForaDoPlanoData {
@@ -72,6 +104,8 @@ export interface SemanaMicroCicloData {
   /** v5: catálogo de grupos de eventos do clube. */
   grupos?: GrupoEventoData[];
   avisos: string[] | null;
+  /** v6 (X12): sempre presente no backend v6 (vazia para quem não é ADMIN); ausente no backend antigo. */
+  fisicosLigaveis?: { idFisico: number; idPrincipal: number }[];
 }
 
 // v4: jogo da semana (JogoSemanaData do backend). data em yyyymmdd; horas HH:MM, podem faltar.
@@ -117,6 +151,7 @@ export interface ItemClubeAtleta {
   id: number; idEquipa: number; nomeEquipa: string | null; idGrupo: number; nomeGrupo: string | null;
   tipo: TipoTreino; tipoDescricao: string | null; subGrupo: string | null; data: number;
   horaInicio: string; horaFim: string | null; local: string | null; meu: boolean; observacoes: string | null;
+  fisicos?: FisicoData[] | null;
 }
 export interface SemanaClubeAtletaData {
   dataInicio: number;
@@ -136,6 +171,11 @@ export interface TreinoConvocadoData {
   origem: 'OMISSAO' | 'ACRESCENTADO' | null;
   novoNaEquipa: boolean;
   avisou: boolean;
+  // v8: a resposta do convocado (ausente no backend v7)
+  resposta?: 'VOU' | 'NAO_VOU' | null;
+  caducada?: boolean;
+  dataResposta?: string | number | null;
+  semConta?: boolean;
 }
 
 export interface TreinoAusenciaData {
@@ -190,6 +230,15 @@ export interface TreinoAtletaData {
   corEquipa?: string | null;
   /** v5 (Q79): a convocatória mudou desde a última vez. */
   convocatoriaAlterada?: boolean;
+  // v8 (R218–R230): a resposta do próprio atleta (ausentes no backend v7)
+  resposta?: 'VOU' | 'NAO_VOU' | null;
+  caducada?: boolean;
+  dataConfirmacao?: string | number | null;
+  /** O que o atleta viu; vai no pedido "Vou" (Y6). */
+  sessao?: string | null;
+  podeResponder?: boolean;
+  /** v6: físicos ligados a este treino (a sessão). */
+  fisicos?: FisicoData[] | null;
 }
 
 export interface TreinosEquipaDiaData {
@@ -200,6 +249,8 @@ export interface TreinosEquipaDiaData {
 export interface PresencaTreinoData {
   presenca: PresencaData;
   idPresencaManual: number | null;
+  /** v7 (R199): participantes de cada físico (só informação; ausente no backend v6). */
+  fisicos?: { idFisico: number; horas: string; posicao: PosicaoFisico | null; participantes: number[] }[];
 }
 
 export interface NotificacaoData {
@@ -252,6 +303,56 @@ export function textoCategoria(c: string | null | undefined): string {
 // Tipo como se mostra: "Escalão", "Físico" ou a descrição do "Outro"
 export function textoTipo(t: { tipo: TipoTreino; tipoDescricao: string | null }): string {
   return t.tipo === 'OUTRO' && t.tipoDescricao ? t.tipoDescricao : TEXTO_TIPO[t.tipo];
+}
+
+// --- Físico complementar (v6) ---------------------------------------------------------------------
+export const MAX_FISICOS = 4; // X13
+export const TEXTO_POSICAO: Record<PosicaoFisico, string> = { ANTES: 'antes', DURANTE: 'durante', DEPOIS: 'depois' };
+
+/** v6: é um físico ligado a um principal (não é uma sessão própria). */
+export function ehLigado(t: { idTreinoPrincipal?: number | null }): boolean {
+  return !!t.idTreinoPrincipal;
+}
+
+/** v6 (§6.1): o backend é v6 (manda sempre fisicosLigaveis). Sem isto, não se criam físicos ligados. */
+export function v6(semana: { fisicosLigaveis?: unknown } | null | undefined): boolean {
+  return Array.isArray(semana?.fisicosLigaveis);
+}
+
+/** Cópia da regra X6 do backend, só para a pré-visualização no editor (a resposta traz a posição). */
+export function posicaoFisico(principal: { horaInicio: string; horaFim: string | null }, ini: string, fim: string | null): PosicaoFisico {
+  const pi = min(principal.horaInicio);
+  const pf = principal.horaFim ? min(principal.horaFim) : pi + 60;
+  const i = min(ini);
+  if (i < pi) { return 'ANTES'; }
+  return i < pf && (!fim || min(fim) <= pf) ? 'DURANTE' : 'DEPOIS';
+}
+
+/** "17:00–18:00" ou "a partir das 17:00". */
+export function intervaloFisico(f: { horaInicio: string; horaFim: string | null }): string {
+  return f.horaFim ? `${f.horaInicio}–${f.horaFim}` : `a partir das ${f.horaInicio}`;
+}
+
+/** R165: "Físico 17:00–18:00 · antes · Ginásio · Grupo A" (o local só se for diferente do do principal). */
+export function textoFisico(f: FisicoData, localPrincipal?: string | null): string {
+  return 'Físico ' + intervaloFisico(f) + restoFisico(f, localPrincipal);
+}
+
+/** v6.3: o que vem depois das horas (" · antes · Ginásio"), para as horas ficarem num elemento que nunca parte. */
+export function restoFisico(f: FisicoData, localPrincipal?: string | null): string {
+  const partes: string[] = [];
+  if (f.posicao) { partes.push(TEXTO_POSICAO[f.posicao]); }
+  if (f.local && f.local.trim().toLowerCase() !== (localPrincipal ?? '').trim().toLowerCase()) { partes.push(f.local); }
+  if (f.subGrupo) { partes.push(f.subGrupo); }
+  return partes.map(p => ' · ' + p).join('');
+}
+
+/** Os físicos "antes" (para cima do horário) e os restantes (para baixo). */
+export function fisicosAntes(t: { fisicos?: FisicoData[] | null }): FisicoData[] {
+  return (t.fisicos ?? []).filter(f => f.posicao === 'ANTES');
+}
+export function fisicosDepois(t: { fisicos?: FisicoData[] | null }): FisicoData[] {
+  return (t.fisicos ?? []).filter(f => f.posicao !== 'ANTES');
 }
 
 // --- Cor da equipa (por escalao_epoca, ou seja, a mesma durante a época) -----------------------
@@ -408,4 +509,106 @@ export function intervaloJogo(j: { hora: string | null; horaConcentracao: string
 /** "Sub-15" ou "Sub-15 B". */
 export function equipaJogo(j: { nomeEquipa: string; tipoEquipa: string | null }): string {
   return j.nomeEquipa + (j.tipoEquipa === 'B' ? ' B' : '');
+}
+
+// --- v7: participantes do físico ---------------------------------------------------------------------
+/** O backend é v7 para este físico (manda a contagem). Sem isto, não há colunas nem contagem. */
+export function v7Fisico(f: FisicoData | null | undefined): boolean { return f?.numParticipantes !== undefined && f?.numParticipantes !== null; }
+
+/** R193: "8 de 14" (participantes face aos convocados do principal), ou null sem dados v7. */
+export function contagemFisico(f: FisicoData, numConvocados: number | null | undefined): string | null {
+  return v7Fisico(f) && numConvocados != null ? `${f.numParticipantes} de ${numConvocados}` : null;
+}
+
+/** R193: com 0 participantes, a linha avisa (não bloqueia). */
+export function ninguemFaz(f: FisicoData): boolean { return v7Fisico(f) && f.numParticipantes === 0; }
+
+// --- v7: "Os meus atletas" (SemanaAtletasData, contrato fechado X9) ---------------------------------------------
+export interface AusenciaItemAtleta { avisou?: boolean; categoria?: CategoriaAusencia | null; motivo?: string | null; }
+
+export interface ItemAtletaSemana {
+  chave: string;
+  tipo: 'TREINO' | 'FISICO' | 'JOGO';
+  /** null nos itens de outras equipas (não abrem o detalhe). */
+  idTreino?: number | null;
+  idPrincipal?: number | null;
+  idJogo?: number | null;
+  idEquipa: number;
+  nomeEquipa: string;
+  tipoTreino?: TipoTreino | null;
+  tipoDescricao?: string | null;
+  tipoEquipa?: string | null;
+  subGrupo?: string | null;
+  data: number;
+  horaInicio: string | null;
+  horaFim?: string | null;
+  local?: string | null;
+  casaFora?: 'CASA' | 'FORA' | null;
+  nomeAdversario?: string | null;
+  estado?: 'APROVADO' | 'REALIZADO' | 'PENDENTE' | 'RASCUNHO' | null;
+  minha: boolean;
+  ausencia?: AusenciaItemAtleta | null;
+  conflito: boolean;
+  /** v8: só nos TREINO aprovados/realizados; o FISICO repete o estado da sessão, sem data. */
+  resposta?: RespostaItem | null;
+}
+
+export interface AtletaSemana {
+  idJogador: number;
+  nome: string;
+  equipas: number[];
+  comConflitos: boolean;
+  itens: ItemAtletaSemana[];
+  conflitos: { data: number; texto: string }[];
+  /** v8: tem um treino aprovado por começar sem resposta ou caducado. */
+  porConfirmar?: boolean;
+}
+
+export interface SemanaAtletasData {
+  dataInicio: number;
+  semPlano: boolean;
+  equipas: { idEquipa: number; nome: string; cor: string | null; minha: boolean }[];
+  atletas: AtletaSemana[];
+  numAtletasComConflitos: number;
+  /** v8 */
+  numAtletasPorConfirmar?: number;
+}
+
+// --- v8: confirmação "Vou" (R218–R243) ---------------------------------------------------------------
+export type EstadoResposta = 'VOU' | 'NAO_VOU' | 'SEM_RESPOSTA' | 'CADUCADA' | 'SEM_CONTA';
+export interface ContagemRespostas { vao: number; naoVao: number; semResposta: number; semConta: number; }
+export interface RespostaItem { estado: EstadoResposta; data?: string | number | null; }
+
+/** Sempre ícone e texto (o estado nunca depende só da cor). Ícones distintos dos estados do treino. */
+export const TEXTO_RESPOSTA: Record<EstadoResposta, string> = {
+  VOU: 'Vai', NAO_VOU: 'Não vai', SEM_RESPOSTA: 'Sem resposta', CADUCADA: 'Mudou desde a confirmação', SEM_CONTA: 'Sem conta'
+};
+export const ICONE_RESPOSTA: Record<EstadoResposta, string> = {
+  VOU: 'fa-check', NAO_VOU: 'fa-xmark', SEM_RESPOSTA: 'fa-question', CADUCADA: 'fa-rotate-right', SEM_CONTA: 'fa-user-slash'
+};
+
+/** O estado de um convocado no detalhe (resposta + caducada + sem conta), ou null no backend v7. */
+export function estadoRespostaConvocado(c: { resposta?: 'VOU' | 'NAO_VOU' | null; caducada?: boolean; semConta?: boolean }): EstadoResposta | null {
+  if (c.resposta === undefined && c.semConta === undefined) { return null; }
+  if (c.resposta === 'NAO_VOU') { return 'NAO_VOU'; }
+  if (c.resposta === 'VOU') { return c.caducada ? 'CADUCADA' : 'VOU'; }
+  return c.semConta ? 'SEM_CONTA' : 'SEM_RESPOSTA';
+}
+
+/** "12 vão, 2 não vão, 4 sem resposta (1 sem conta)". */
+export function rotuloContagem(r: ContagemRespostas): string {
+  return `${r.vao} ${r.vao === 1 ? 'vai' : 'vão'}, ${r.naoVao} não ${r.naoVao === 1 ? 'vai' : 'vão'}, ${r.semResposta} sem resposta`
+    + (r.semConta ? ` (${r.semConta} sem conta)` : '');
+}
+
+export interface PorConfirmarAtletaData {
+  total: number;
+  semana: number;
+  itens: { id: number; data: number; horaInicio: string; nomeEquipa: string; sessao: string }[];
+}
+
+export interface ResultadoConfirmarTodosData {
+  confirmados: number[];
+  falhas: { id: number; motivo: string }[];
+  treinos?: TreinoAtletaData[];
 }

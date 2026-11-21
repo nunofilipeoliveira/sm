@@ -10,7 +10,8 @@ import { switchMap } from 'rxjs/operators';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
 import {
   AcaoEstadoTreino, ICONE_ESTADO, TEXTO_ESTADO, TEXTO_QUALIDADE, TreinoConvocadoData, TreinoData, TreinoDetalheData,
-  avisoComoAdministrador, ehEvento, textoCategoria, textoTipo
+  avisoComoAdministrador, ehEvento, textoCategoria, textoTipo, restoFisico, intervaloFisico, v7Fisico, TEXTO_POSICAO, FisicoData,
+  TEXTO_RESPOSTA, ICONE_RESPOSTA, EstadoResposta, estadoRespostaConvocado
 } from '../microCicloData';
 import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia } from '../micro-ciclo-datas';
 import { mensagemErro, mensagemErroGravar } from '../../administracao/convite-link';
@@ -55,6 +56,10 @@ export class TreinoDetalheComponent implements OnInit {
   readonly iconeEstado = ICONE_ESTADO;
   readonly textoCategoria = textoCategoria;
   readonly formataTimestamp = formataTimestamp;
+  // v8 (R236): a resposta de cada convocado (ícone, texto e data quando vem)
+  readonly textoResposta = TEXTO_RESPOSTA;
+  readonly iconeResposta = ICONE_RESPOSTA;
+  respostaDe(c: TreinoConvocadoData): EstadoResposta | null { return estadoRespostaConvocado(c); }
 
   constructor(public modal: NgbActiveModal, private microCicloService: MicroCicloService, private modalService: NgbModal,
     private confirmacao: ConfirmacaoService, private toastr: ToastrService) { }
@@ -68,7 +73,7 @@ export class TreinoDetalheComponent implements OnInit {
     this.erroCarregar = '';
     this.conflito = false;
     this.microCicloService.getTreino(this.idTreino).subscribe({
-      next: (d) => { this.aplicar(d); this.loading = false; },
+      next: (d) => { this.loading = false; this.aplicar(d); }, // aplicar pode voltar a carregar (v6: físico ligado → principal)
       error: (err) => {
         console.error('TreinoDetalhe | carregar | erro', err);
         this.loading = false;
@@ -80,11 +85,21 @@ export class TreinoDetalheComponent implements OnInit {
   }
 
   private aplicar(d: TreinoDetalheData): void {
+    // v6 (X5): um físico ligado (ex.: notificação antiga) abre o treino principal, onde se altera
+    const principal = d?.treino?.idTreinoPrincipal;
+    if (principal && principal !== this.idTreino) {
+      this.idTreino = principal;
+      this.carregar();
+      return;
+    }
     this.det = d;
     this.linhaDecisao = this.calcularDecisao(d);
     this.retirar.clear();
     this.adicionar.clear();
     this.repor = false;
+    // v7 (R192): os excluídos de cada físico (só com o backend v7, que os manda no detalhe)
+    this.excluidos = new Map((d.treino.fisicos ?? []).filter(f => v7Fisico(f) && Array.isArray(f.excluidos))
+      .map(f => [f.id, new Set(f.excluidos!)] as [number, Set<number>]));
   }
 
   // --- Apresentação -----------------------------------------------------------
@@ -112,7 +127,12 @@ export class TreinoDetalheComponent implements OnInit {
       texto: `${d.decididoPor}${como}${quando ? ' em ' + quando : ''}`
     };
   }
-  get comecou(): boolean { return inicioPassou(this.t.data, this.t.horaInicio); }
+  /** v6 (R176): conta o início da sessão (o físico "antes", se existir). */
+  get comecou(): boolean { return inicioPassou(this.t.data, this.t.inicioSessao ?? this.t.horaInicio); }
+  /** v6: a sessão começa antes da pista (físico "antes"). */
+  get inicioSessaoDiferente(): boolean { return !!this.t.inicioSessao && this.t.inicioSessao !== this.t.horaInicio; }
+  horaFis(f: FisicoData): string { return intervaloFisico(f); }
+  restoFis(f: FisicoData): string { return restoFisico(f, this.t.local); }
 
   estadoConvocado(c: TreinoConvocadoData): string {
     if (this.repor) { return 'Por omissão (a repor)'; }
@@ -128,7 +148,7 @@ export class TreinoDetalheComponent implements OnInit {
     return [...this.adicionar].filter(([id]) => !existentes.has(id)).map(([id, nome]) => ({ id, nome }));
   }
 
-  get temAjustes(): boolean { return this.repor || this.retirar.size > 0 || this.adicionar.size > 0; }
+  get temAjustes(): boolean { return this.repor || this.retirar.size > 0 || this.adicionar.size > 0 || this.mudouFisicos; }
 
   // Ações conforme o estado e o que o backend permite (pode*)
   get podeAprovar(): boolean { return !!this.det?.podeAprovar && this.t.estado === 'PENDENTE' && !this.comecou; }
@@ -149,6 +169,8 @@ export class TreinoDetalheComponent implements OnInit {
     } else {
       this.adicionar.has(c.idJogador) ? this.adicionar.delete(c.idJogador) : this.adicionar.set(c.idJogador, c.nome);
     }
+    // v7 (R189): quem sai da convocatória sai dos físicos; se voltar, volta a fazê-los
+    if (!this.ficaConvocado(c.idJogador)) { this.excluidos.forEach(s => s.delete(c.idJogador)); }
   }
 
   textoAlternar(c: TreinoConvocadoData): string {
@@ -174,7 +196,7 @@ export class TreinoDetalheComponent implements OnInit {
     }, () => { });
   }
 
-  retirarAcrescentado(id: number): void { this.adicionar.delete(id); }
+  retirarAcrescentado(id: number): void { this.adicionar.delete(id); this.excluidos.forEach(s => s.delete(id)); }
 
   async marcarRepor(): Promise<void> {
     if (!(await this.confirmacao.confirmar({
@@ -185,12 +207,77 @@ export class TreinoDetalheComponent implements OnInit {
     this.retirar.clear();
     this.adicionar.clear();
     this.repor = true;
+    this.excluidos.forEach(s => s.clear()); // "Repor" volta a pôr todos nos físicos (X2 b)
   }
 
   descartarAjustes(): void { this.aplicar(this.det!); }
 
+  // --- v7 (R188–R192): participantes de cada físico ligado ----------------------------------------
+  /** Físico → quem não o faz (por gravar). Vazio = todos fazem. Só com o backend v7 (excluidos no detalhe). */
+  excluidos = new Map<number, Set<number>>();
+
+  /** Os físicos cujos participantes se mostram e escolhem aqui. */
+  get fisicosV7(): FisicoData[] { return (this.det?.treino.fisicos ?? []).filter(f => this.excluidos.has(f.id)); }
+
+  /** Os convocados depois dos ajustes por gravar (os que entram nos físicos). */
+  get convocadosEfetivos(): { id: number; nome: string }[] {
+    if (!this.det) { return []; }
+    // "Repor": todos os da equipa (sem equipa de origem), sem os acrescentados de outras equipas
+    if (this.repor) { return this.det.convocatoria.filter(c => !c.equipaOrigem).map(c => ({ id: c.idJogador, nome: c.nome })); }
+    return [
+      ...this.det.convocatoria.filter(c => (c.convocado && !this.retirar.has(c.idJogador)) || (!c.convocado && this.adicionar.has(c.idJogador)))
+        .map(c => ({ id: c.idJogador, nome: c.nome })),
+      ...this.novosAcrescentar
+    ];
+  }
+
+  ficaConvocado(id: number): boolean { return this.convocadosEfetivos.some(c => c.id === id); }
+  faz(f: FisicoData, id: number): boolean { return !this.excluidos.get(f.id)?.has(id); }
+
+  alternarFisico(f: FisicoData, id: number): void {
+    const s = this.excluidos.get(f.id);
+    if (!s || !f.podeAjustar) { return; }
+    if (s.has(id)) { s.delete(id); } else { s.add(id); }
+  }
+
+  todosFisico(f: FisicoData, todos: boolean): void {
+    const s = this.excluidos.get(f.id);
+    if (!s || !f.podeAjustar) { return; }
+    s.clear();
+    if (!todos) { this.convocadosEfetivos.forEach(c => s.add(c.id)); }
+  }
+
+  /** "8 de 14", com os ajustes por gravar. */
+  contagemLocal(f: FisicoData): string {
+    const conv = this.convocadosEfetivos;
+    return `${conv.filter(c => this.faz(f, c.id)).length} de ${conv.length}`;
+  }
+  ninguemLocal(f: FisicoData): boolean {
+    const conv = this.convocadosEfetivos;
+    return conv.length > 0 && conv.every(c => !this.faz(f, c.id));
+  }
+
+  /** R193: "não faz o físico" junto ao nome de quem não faz nenhum. */
+  naoFazFisico(id: number): boolean { return this.fisicosV7.length > 0 && this.fisicosV7.every(f => !this.faz(f, id)); }
+
+  rotuloFisico(f: FisicoData): string { return `Físico ${f.horaInicio}${f.posicao ? ' (' + TEXTO_POSICAO[f.posicao] + ')' : ''}`; }
+
+  mudouFisico(f: FisicoData): boolean {
+    const antes = new Set(f.excluidos ?? []);
+    const agora = this.excluidos.get(f.id) ?? new Set<number>();
+    return antes.size !== agora.size || [...agora].some(id => !antes.has(id));
+  }
+  get mudouFisicos(): boolean { return this.fisicosV7.some(f => this.mudouFisico(f)); }
+
+  /** X4: depois do início da sessão, só os físicos ainda por começar aceitam mudanças. */
+  get podeAjustarFisicos(): boolean { return this.fisicosV7.some(f => !!f.podeAjustar); }
+
   private pedidoConvocatoria(): Observable<TreinoDetalheData> {
-    return this.microCicloService.ajustarConvocatoria(this.idTreino, [...this.adicionar.keys()], [...this.retirar], this.repor);
+    // v7 (X3): os excluídos de cada físico, só dos convocados que ficam (o servidor interseta também)
+    const ficam = new Set(this.convocadosEfetivos.map(c => c.id));
+    const mudados = this.fisicosV7.filter(fi => fi.podeAjustar && this.mudouFisico(fi));
+    const fisicos = mudados.length ? mudados.map(fi => ({ idFisico: fi.id, excluidos: [...this.excluidos.get(fi.id)!].filter(id => ficam.has(id)) })) : undefined;
+    return this.microCicloService.ajustarConvocatoria(this.idTreino, [...this.adicionar.keys()], [...this.retirar], this.repor, fisicos);
   }
 
   gravarConvocatoria(): void {

@@ -159,3 +159,58 @@
 .mt-treino { background: var(--eq, var(--sm-surface-2)); color: var(--eq-txt, inherit); border-left-color: var(--eq-bordo, var(--sm-success)); }
 .mt-treino--falta { border-left-color: var(--sm-warning); }
 .mt-tag--novo { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }
+
+// v6.2: físico ligado "agrafado" ao treino: de bordo a bordo, encostado à faixa da equipa, tracejado no tom dela
+.mt-fis {
+  margin: 4px -12px;
+  padding: 4px 12px;
+  border-top: 1px dashed var(--eq-bordo, var(--sm-ink-3));
+  border-bottom: 1px dashed var(--eq-bordo, var(--sm-ink-3));
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  i { color: var(--eq-bordo, var(--sm-ink-2)); }
+}
+.mt-fis:first-child { margin-top: -10px; border-top: 0; }
+.mt-treino--cancelado .mt-fis { text-decoration: line-through; color: var(--sm-ink-2); }
+
+// v6.3: as horas nunca partem nem se cortam (algarismos de largura fixa)
+.sm-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mt-hora { white-space: nowrap; }
+
+// --- v8: "Vou" -----------------------------------------------------------------------------------------
+// A resposta lê-se pelo ícone e pelo texto; a cor só reforça. Fica no corpo claro do cartão (contraste do tema).
+.mt-resposta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 5px 8px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .8125rem;
+  i { flex: 0 0 auto; }
+}
+.mt-resposta--vou { background: var(--sm-success-soft); color: var(--sm-success-ink); }
+.mt-resposta--mudou { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }
+.mt-anular { min-height: 44px; }
+
+.mt-lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-line);
+  border-left: 4px solid var(--sm-success);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  font-weight: 600;
+  i { margin-right: 6px; }
+  .btn { min-height: 44px; }
+}

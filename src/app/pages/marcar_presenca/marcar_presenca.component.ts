@@ -107,6 +107,9 @@ export class Marcar_presencaComponent implements OnInit {
   public idEquipaTreino = 0;               // equipa do treino (modo treino), para "Adicionar Jogador"
   public treinoResumo = '';
   public idPresencaManual: number | null = null;
+  /** v7 (R199): participantes de cada físico do treino planeado (vazio sem físicos ou no backend v6). */
+  public fisicosTreino: { idFisico: number; horas: string; participantes: number[] }[] = [];
+  fazFisico(idJogador: number | string): string[] { return this.fisicosTreino.filter(f => f.participantes.includes(Number(idJogador))).map(f => f.horas.split(/[–-]/)[0]); }
   public avisoPlaneado: { tipo: 'mesma' | 'intervalo'; treino: TreinoData } | null = null;
   public avisoPendente = '';
   public erroPlano = '';
@@ -192,6 +195,7 @@ export class Marcar_presencaComponent implements OnInit {
             this.idTreino = idTreino;
             this.idEquipaTreino = p.id_escalao;
             this.idPresencaManual = r.idPresencaManual ?? null;
+            this.fisicosTreino = r.fisicos ?? []; // v7 (R199): só informação, não muda o que se grava
             this.dataTreino = { year: Math.floor(p.data / 10000), month: Math.floor(p.data / 100) % 100, day: p.data % 100 };
             const [h, m] = (p.hora ?? '00:00').split(':');
             this.time = { hour: Number(h), minute: Number(m) };
@@ -237,6 +241,7 @@ export class Marcar_presencaComponent implements OnInit {
     this.idTreino = 0;
     this.idEquipaTreino = 0;
     this.idPresencaManual = null;
+    this.fisicosTreino = [];
     this.treinoResumo = '';
     this.presencaJogadores = [];
     this.presencaStaff = [];

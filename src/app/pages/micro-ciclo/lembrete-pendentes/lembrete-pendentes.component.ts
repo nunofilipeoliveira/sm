@@ -18,7 +18,7 @@ const CHAVE = 'mc_lembrete_fechado';
       <i class="fa-solid fa-hourglass-half me-2" aria-hidden="true"></i>
       <span>Tem <strong>{{ total }}</strong> {{ total === 1 ? 'treino à espera da sua aprovação' : 'treinos à espera da sua aprovação' }}.</span>
       <a class="btn btn-sm btn-primary ms-2" [routerLink]="['/microciclo']"
-        [queryParams]="{ vista: 'meus', estado: 'PENDENTE', semana: semana }">Rever e aprovar</a>
+        [queryParams]="{ vista: 'grelha', equipa: 'minhas', estado: 'PENDENTE', semana: semana }">Rever e aprovar</a>
       <button type="button" class="btn-close" aria-label="Fechar o lembrete" (click)="fechar()"></button>
     </div>`,
   styles: [`.lp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .lp .btn { margin: 0; }`]

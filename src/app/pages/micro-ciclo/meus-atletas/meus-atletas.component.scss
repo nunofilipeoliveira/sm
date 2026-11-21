@@ -1,0 +1,279 @@
+// v7 "Os meus atletas": a semana de cada atleta, numa grelha atletas × dias.
+// Cada atividade é um pequeno cartão: a faixa de cima na cor da equipa (texto por contrasteDe, v5.1) com a hora e a
+// equipa, e o corpo claro com o tipo, o local e as marcas em texto. O físico ligado é o "agrafo" da v6.2 (tira tracejada
+// encostada à faixa da equipa). Os conflitos têm sempre ícone e texto, além da cor.
+:host { display: block; }
+
+.ma-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: 10px;
+}
+.ma-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 600;
+  cursor: pointer;
+  .form-check-input { width: 1.25em; height: 1.25em; margin: 0; }
+}
+.ma-contador { color: var(--sm-ink-2); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.ma-contador.is-alerta { color: var(--sm-danger-ink); font-weight: 700; i { margin-right: 4px; } }
+.ma-legenda { margin-left: auto; font-size: .8125rem; color: var(--sm-ink-2); }
+.ma-nota, .ma-vazio { margin: 0 0 10px; color: var(--sm-ink-2); }
+
+// --- Grelha (≥ 768px) -------------------------------------------------------------------------------
+.ma-scroll {
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+.ma-tabela {
+  width: 100%;
+  min-width: 1150px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.ma-tabela th, .ma-tabela td { border-bottom: 1px solid var(--sm-line); vertical-align: top; }
+
+.ma-th-atleta, .ma-th-dia {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 6px 8px;
+  background: var(--sm-surface);
+  border-bottom: 2px solid var(--sm-line);
+  text-align: left;
+}
+.ma-th-atleta { left: 0; z-index: 4; width: 180px; font-size: .8125rem; color: var(--sm-ink-2); font-weight: 600; }
+.ma-th-dia { width: auto; }
+.ma-th-dia.is-hoje { box-shadow: inset 0 3px 0 var(--sm-primary); background: var(--sm-primary-soft); }
+.ma-th-dia__abrev { margin-right: 6px; font-size: .8125rem; font-weight: 600; color: var(--sm-ink-2); }
+.ma-th-dia__num { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sm-ink); }
+.is-hoje .ma-th-dia__num { color: var(--sm-primary); }
+.ma-hoje {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+  font-size: .7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.ma-grupo th {
+  position: sticky;
+  left: 0;
+  padding: 8px 10px 4px;
+  background: var(--sm-surface-2);
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--sm-ink-2);
+  text-align: left;
+}
+
+.ma-atleta {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: 8px;
+  background: var(--sm-surface);
+  border-right: 1px solid var(--sm-line);
+  text-align: left;
+  font-weight: 400;
+}
+tr.has-conflito .ma-atleta { box-shadow: inset 4px 0 0 var(--sm-danger); }
+.ma-atleta__nome { display: block; font-weight: 700; overflow-wrap: break-word; }
+.ma-atleta__equipas { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.ma-eq {
+  padding: 0 6px;
+  border: 1px solid var(--eq-bordo);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: .7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ma-celula { padding: 6px; border-left: 1px solid var(--sm-line); }
+.ma-celula.is-hoje { background: var(--sm-primary-soft); }
+.ma-celula.has-conflito { background: var(--sm-danger-soft); }
+.ma-sem { color: var(--sm-ink-3); }
+
+.ma-conflito {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  margin: 0 0 5px;
+  color: var(--sm-danger-ink);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+// --- Cartão de uma atividade ------------------------------------------------------------------------------
+.ma-itens { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+
+.ma-item {
+  --eq: #E2E8F0;
+  --eq-bordo: #475569;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--eq-bordo);
+  border-left-width: 4px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font: inherit;
+  font-size: .75rem;
+  line-height: 1.3;
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+.ma-item--abre { cursor: pointer; &:hover { box-shadow: 0 0 0 1px var(--eq-bordo); } }
+.ma-item--abre:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+
+.ma-item__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 3px 6px;
+  background: var(--eq);
+  color: var(--eq-txt, var(--sm-ink));
+}
+.ma-item__hora { font-weight: 700; }
+.ma-item__eq { font-weight: 600; min-width: 0; }
+.ma-item__corpo { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px 5px; }
+.ma-item__tipo, .ma-item__local, .ma-ausencia { display: flex; gap: 5px; align-items: baseline; }
+.ma-item__tipo { font-weight: 600; i { color: var(--eq-bordo); } }
+.ma-item__local { color: var(--sm-ink-2); }
+.ma-ausencia { color: var(--sm-warning-ink); font-weight: 600; }
+
+.ma-marcas { display: flex; flex-wrap: wrap; gap: 3px; }
+.ma-marcas:empty { display: none; }
+.ma-marca {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ma-marca--outro { border-style: dotted; border-color: var(--sm-ink-3); color: var(--sm-ink); }
+.ma-marca--pendente { background: var(--sm-warning-soft); border-color: var(--sm-warning-line); color: var(--sm-warning-ink); }
+.ma-marca--conflito { background: var(--sm-danger-soft); border-color: var(--sm-danger-line); color: var(--sm-danger-ink); }
+
+// Outro escalão: o corpo em cinzento claro (o cartão continua na cor da equipa, mas lê-se que não é seu)
+.ma-item.is-outro .ma-item__corpo { background: var(--sm-surface-2); }
+// Por aprovar / rascunho: riscas "a lápis" na faixa de cima, como nos cartões
+.ma-item.is-pendente .ma-item__cab { background-image: repeating-linear-gradient(135deg, rgba(24, 32, 49, .1) 0 6px, transparent 6px 12px); }
+// Físico avulso: riscas verticais ("fora da pista")
+.ma-item.is-fora-pista .ma-item__cab { background-image: repeating-linear-gradient(90deg, rgba(24, 32, 49, .1) 0 2px, transparent 2px 8px); }
+// Jogo: contorno duplo, como no cartão de jogo
+.ma-item.is-jogo { border: 4px double var(--eq-bordo); }
+// Sobreposição: anel vermelho por fora (além da marca em texto)
+.ma-item.is-conflito { box-shadow: 0 0 0 2px var(--sm-danger); }
+// Avisou que não vai: o cartão esbate-se, a marca fica legível
+.ma-item.is-ausente .ma-item__cab, .ma-item.is-ausente .ma-item__tipo, .ma-item.is-ausente .ma-item__local { opacity: .65; }
+
+// Físico ligado: a tira agrafada (de bordo a bordo, encostada à faixa da equipa)
+.ma-fis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 6px;
+  border-bottom: 1px dashed var(--eq-bordo);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: .6875rem;
+  font-weight: 600;
+  i { color: var(--eq-bordo); }
+}
+.ma-fis--depois { border-bottom: 0; border-top: 1px dashed var(--eq-bordo); }
+
+// --- Um dia de cada vez (< 768px) ------------------------------------------------------------------------
+.ma-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
+.ma-dia-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 48px;
+  padding: 2px 0;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .75rem;
+  strong { font-size: 1rem; color: var(--sm-ink); font-variant-numeric: tabular-nums; }
+  &.is-hoje { box-shadow: inset 0 3px 0 var(--sm-primary); }
+  &.is-active { background: var(--sm-primary); border-color: var(--sm-primary); color: var(--sm-primary-contrast); strong { color: var(--sm-primary-contrast); } }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.ma-dia-titulo { margin: 4px 0 8px; font-size: 1rem; font-weight: 700; }
+.ma-m-grupo { margin-bottom: 12px; }
+.ma-m-grupo__nome { margin: 0 0 6px; font-size: .8125rem; font-weight: 700; color: var(--sm-ink-2); }
+.ma-m-lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ma-m-atleta {
+  padding: 8px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  &.has-conflito { border-color: var(--sm-danger-line); box-shadow: inset 4px 0 0 var(--sm-danger); }
+  .ma-item { font-size: .8125rem; }
+  .ma-item--abre { min-height: 44px; }
+}
+.ma-m-atleta__cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; }
+
+// v6.3: as horas nunca partem nem se cortam
+.sm-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+// --- v8: a resposta "Vou" de cada atleta -------------------------------------------------------------------
+// Na faixa da equipa, um círculo branco com o ícone (lê-se sobre qualquer cor); no corpo, o ícone e o texto.
+.ma-resp-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .625rem;
+  box-shadow: 0 0 0 1px var(--eq-bordo);
+}
+.ma-resp-ico--vou { color: var(--sm-success-ink); }
+.ma-resp-ico--nao_vou { color: var(--sm-danger-ink); }
+.ma-resp-ico--caducada { color: var(--sm-warning-ink); }
+.ma-resp {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  font-weight: 700;
+  color: var(--sm-ink-2);
+}
+.ma-resp--vou { color: var(--sm-success-ink); }
+.ma-resp--nao_vou { color: var(--sm-danger-ink); }
+.ma-resp--caducada { color: var(--sm-warning-ink); }
+.ma-resp--sem_conta { font-weight: 600; }

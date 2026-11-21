@@ -10,24 +10,27 @@ import { EquipaService } from '../../services/equipa.service';
 import { LoginServiceService } from '../../services/login-service.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 import {
-  EstadoTreino, ForaDoPlanoData, GrupoEventoData, JogoSemanaData, SUGESTOES_CORES, SemanaMicroCicloData, TEXTO_ESTADO,
-  TEXTO_ESTADO_MC, TipoTreino, TreinoData, ChaveOrdem, avisoComoAdministrador, chaveFora, chaveJogo, chaveTreino,
-  comparaItens, corDaEquipa, ehEvento, equipaJogo, parecidaCom, simboloClube, textoCasaFora, textoTipo, contrasteDe, tomEscuro
+  EstadoTreino, ForaDoPlanoData, GrupoEventoData, ICONE_ESTADO, JogoSemanaData, SUGESTOES_CORES, SemanaMicroCicloData, TEXTO_ESTADO,
+  TEXTO_ESTADO_MC, TipoTreino, TreinoData, ChaveOrdem, SemanaAtletasData, avisoComoAdministrador, chaveFora, chaveJogo, chaveTreino,
+  comparaItens, corDaEquipa, ehEvento, equipaJogo, parecidaCom, simboloClube, textoCasaFora, textoTipo, contrasteDe, tomEscuro,
+  FisicoData, ehLigado, intervaloFisico, textoFisico, v6
 } from './microCicloData';
 import {
-  abrevDia, deYyyymmdd, formataDiaMes, formataSemana, hoje, intervalo, nomeDia, paraYyyymmdd, segundaDe, somaDias
+  abrevDia, deYyyymmdd, formataDiaMes, formataSemana, hoje, inicioPassou, intervalo, minutos, nomeDia, paraYyyymmdd, segundaDe, somaDias
 } from './micro-ciclo-datas';
 import { TreinoCartaoComponent } from './treino-cartao/treino-cartao.component';
 import { JogoCartaoComponent } from './jogo-cartao/jogo-cartao.component';
 import { CopiarTreinoComponent } from './copiar-treino/copiar-treino.component';
 import { MicroCicloAtletaComponent } from './micro-ciclo-atleta/micro-ciclo-atleta.component';
-import { DiaPdf, JogoPdf, MicroCicloPdfService, TreinoPdf } from '../../services/micro-ciclo-pdf.service';
+import { MicroCicloPdfService, ModoPdf } from '../../services/micro-ciclo-pdf.service';
+import { modeloPdf } from './micro-ciclo-pdf-modelo';
 import { CalendarioSemanaComponent, MudancaTreino, NovoIntervalo } from './calendario-semana/calendario-semana.component';
 import { EquipaOpcao, TreinoEditorComponent } from './treino-editor/treino-editor.component';
 import { ResultadoDetalhe, TreinoDetalheComponent } from './treino-detalhe/treino-detalhe.component';
+import { MeusAtletasComponent } from './meus-atletas/meus-atletas.component';
 import { mensagemErroGravar, mensagemErroLista } from '../administracao/convite-link';
 
-type Vista = 'meus' | 'grelha' | 'calendario';
+type Vista = 'grelha' | 'calendario' | 'atletas'; // v6.3: sem "Os meus treinos"; v7: "Os meus atletas" (TREINADOR e ADMIN)
 
 /** Vista escolhida, lembrada enquanto a aplicação estiver aberta. */
 let vistaDaSessao: Vista | null = null;
@@ -52,20 +55,19 @@ interface ItemDia { chave: string; ordem: ChaveOrdem; treino?: TreinoData; fora?
 
 interface Lote { ambito: string; texto: string; itens: TreinoData[]; fora: string[]; }
 
-// Página do Micro Ciclo. Staff: "Os meus treinos" (as suas equipas), grelha semanal (≥ 768px) ou vista por dia
+// Página do Micro Ciclo. Staff: grelha semanal (≥ 768px) ou vista por dia
 // (< 768px) e calendário (≥ 992px; só o ADMIN o edita). ATLETA (v5, W13): só o componente micro-ciclo-atleta.
 // A semana e o treino aberto ficam no URL (?semana=yyyymmdd&treino=id&vista=…&estado=…).
 @Component({
   selector: 'app-micro-ciclo',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TreinoCartaoComponent, CalendarioSemanaComponent, JogoCartaoComponent,
-    MicroCicloAtletaComponent],
+    MicroCicloAtletaComponent, MeusAtletasComponent],
   templateUrl: './micro-ciclo.component.html',
   styleUrls: ['./micro-ciclo.component.scss']
 })
 export class MicroCicloComponent implements OnInit, OnDestroy {
   @ViewChild('tplCancelar') tplCancelar!: TemplateRef<any>;
-  private readonly nomeUtilizador: string;
 
   semana: SemanaMicroCicloData | null = null;
   segunda: Date = segundaDe(hoje());
@@ -98,6 +100,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   readonly minhasEquipas: number[];
   readonly destaqueMinhas: Set<number>;
   readonly textoEstado = TEXTO_ESTADO;
+  readonly iconeEstado = ICONE_ESTADO;
   readonly textoEstadoMc = TEXTO_ESTADO_MC;
   readonly estados: EstadoTreino[] = ['RASCUNHO', 'PENDENTE', 'APROVADO', 'REJEITADO', 'CANCELADO', 'REALIZADO'];
   readonly sugestoes = SUGESTOES_CORES;
@@ -117,7 +120,6 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     loginService: LoginServiceService, private zone: NgZone, private pdfService: MicroCicloPdfService,
     private confirmacao: ConfirmacaoService, private toastr: ToastrService) {
     const login = loginService.getLoginData();
-    this.nomeUtilizador = login?.nome || login?.user || '';
     const perfil = (login?.perfil || 'UTILIZADOR').toUpperCase();
     this.isAdmin = perfil === 'ADMIN';
     this.isTreinador = perfil === 'TREINADOR';
@@ -125,8 +127,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     this.minhasEquipas = (login?.escalaoEpoca ?? []).map(e => Number(e.id_escalao_epoca));
     this.destaqueMinhas = new Set(this.minhasEquipas);
     if (this.isTreinador && this.minhasEquipas.length > 0) { this.filtroEquipa = 'minhas'; } // R22; o ADMIN começa em "Todas" (Q45)
-    // W14: "Os meus treinos" é a vista inicial do TREINADOR e do ADMIN com equipas
-    this.vista = vistaDaSessao ?? (this.minhasEquipas.length > 0 && (this.isTreinador || this.isAdmin) ? 'meus' : 'grelha');
+    this.vista = vistaDaSessao ?? 'grelha';
   }
 
   ngOnInit(): void {
@@ -144,9 +145,11 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     });
 
     this.sub = this.route.queryParamMap.subscribe(params => {
-      // ?vista=meus&estado=PENDENTE (lembrete do dashboard, R145)
+      // ?vista=grelha&equipa=minhas&estado=PENDENTE (lembrete do dashboard, R145); o antigo ?vista=meus vale "As minhas equipas"
       const v = params.get('vista');
-      if (v === 'meus' || v === 'grelha' || v === 'calendario') { this.vista = v; }
+      if (v === 'grelha' || v === 'calendario' || v === 'atletas') { this.vista = v; }
+      if (v === 'atletas' && this.isAdmin && this.filtroEquipa === 'todas' && this.minhasEquipas.length > 0) { this.filtroEquipa = 'minhas'; }
+      if ((v === 'meus' || params.get('equipa') === 'minhas') && this.minhasEquipas.length > 0) { this.filtroEquipa = 'minhas'; }
       const est = params.get('estado') as EstadoTreino | null;
       if (est && this.estados.includes(est)) { this.filtroEstado = est; }
       const n = Number(params.get('semana'));
@@ -178,6 +181,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
         if (pedida !== paraYyyymmdd(this.segunda)) { return; } // resposta de uma semana anterior
         this.aplicarSemana(s);
         this.loading = false;
+        if (this.vistaEfetiva === 'atletas') { this.carregarAtletas(); }
       },
       error: (err) => {
         console.error('MicroCiclo | carregar | erro', err);
@@ -198,7 +202,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
 
   montarDias(): void {
     const h = paraYyyymmdd(hoje());
-    const treinos = (this.semana?.treinos ?? []).filter(t => this.passaFiltro(t));
+    const treinos = this.todosTreinos.filter(t => this.passaFiltro(t));
     const fora = (this.semana?.foraDoPlano ?? []).filter(f => this.passaEquipa(f.idEquipa) && !this.filtroEstado && !this.filtroTipo);
     // v4 (R95): os jogos só seguem o filtro de equipa; os de estado e tipo são de treinos
     const jogos = (this.semana?.jogos ?? []).filter(j => this.passaEquipa(j.idEquipa));
@@ -224,16 +228,18 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       this.diaEscolhido = iHoje >= 0 ? iHoje : 0;
     }
     // Listas derivadas calculadas aqui (e não em getters) para o *ngFor não receber arrays novos a cada verificação
-    this.diasMeus = this.calcDiasMeus();
     this.contadores = this.calcContadores();
     this.rejeitados = this.calcRejeitados();
     this.lotes = this.calcLotes();
+    this.ligaveis = this.calcLigaveis();
+    this.legenda = this.calcLegenda();
   }
 
-  diasMeus: { dia: Dia; itens: ItemDia[] }[] = [];
   contadores: { estado: EstadoTreino; n: number; texto: string }[] = [];
   rejeitados: TreinoData[] = [];
   lotes: Lote[] = [];
+  /** v6 (R186, X12): físicos avulsos que o ADMIN pode ligar ao treino de pista da equipa. */
+  ligaveis: { fisico: TreinoData; principal: TreinoData; texto: string }[] = [];
 
   private passaEquipa(idEquipa: number): boolean {
     if (this.filtroEquipa === 'todas') { return true; }
@@ -242,21 +248,73 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   }
 
   private passaFiltro(t: TreinoData): boolean {
+    // v6 (R169): "Físico" mostra os avulsos e os principais com físico
+    const tipo = this.filtroTipo === 'FISICO' ? t.tipo === 'FISICO' || (t.fisicos?.length ?? 0) > 0 : t.tipo === this.filtroTipo;
     return this.passaEquipa(t.idEquipa) && (!this.filtroEstado || t.estado === this.filtroEstado)
-      && (!this.filtroTipo || t.tipo === this.filtroTipo);
+      && (!this.filtroTipo || tipo);
   }
 
-  // --- "Os meus treinos" (W14): só as equipas do utilizador, por dia ------------------------------------
-  private calcDiasMeus(): { dia: Dia; itens: ItemDia[] }[] {
-    return this.dias.map(d => ({
-      dia: d,
-      itens: d.itens.filter(it => (it.treino && this.minhasEquipas.includes(it.treino.idEquipa))
-        || (it.jogo && this.minhasEquipas.includes(it.jogo.idEquipa)))
-    }));
+  /** v6.2: legenda das cores, com as equipas e grupos que aparecem no que está visível (ordem natural dos escalões). */
+  legenda: { chave: string; nome: string; cor: string; texto: string; bordo: string }[] = [];
+  private calcLegenda(): { chave: string; nome: string; cor: string; texto: string; bordo: string }[] {
+    const mapa = new Map<string, { nome: string; cor: string }>();
+    for (const it of this.dias.flatMap(d => d.itens)) {
+      if (it.treino) {
+        const t = it.treino;
+        const ev = ehEvento(t);
+        mapa.set((ev ? 'g' : 'e') + (ev ? t.idGrupo : t.idEquipa),
+          { nome: ev ? (t.nomeGrupo ?? 'Evento') : t.nomeEquipa, cor: corDaEquipa(ev ? (t.idGrupo ?? 0) : t.idEquipa, t.corEquipa) });
+      } else if (it.jogo) {
+        const j = it.jogo;
+        if (!mapa.has('e' + j.idEquipa)) { mapa.set('e' + j.idEquipa, { nome: j.nomeEquipa, cor: corDaEquipa(j.idEquipa, this.corGuardada(j.idEquipa) ?? j.corEquipa) }); }
+      }
+    }
+    return [...mapa.entries()]
+      .map(([chave, v]) => ({ chave, ...v, texto: contrasteDe(v.cor), bordo: tomEscuro(v.cor) }))
+      .sort((a, b) => comparaItens({ ini: 0, escalao: a.nome, grupo: null, tipo: 0, sub: '', fim: 0 },
+        { ini: 0, escalao: b.nome, grupo: null, tipo: 0, sub: '', fim: 0 }));
+  }
+
+  private calcLigaveis():{ fisico: TreinoData; principal: TreinoData; texto: string }[] {
+    if (!this.isAdmin) { return []; }
+    const porId = new Map((this.semana?.treinos ?? []).map(t => [t.id, t] as [number, TreinoData]));
+    return (this.semana?.fisicosLigaveis ?? []).flatMap(l => {
+      const fisico = porId.get(l.idFisico);
+      const principal = porId.get(l.idPrincipal);
+      if (!fisico || !principal) { return []; }
+      const dia = abrevDia(deYyyymmdd(fisico.data));
+      return [{ fisico, principal, texto: `${fisico.nomeEquipa}, ${dia} ${intervaloFisico(fisico)}, com o treino de pista das ${principal.horaInicio}` }];
+    });
+  }
+
+  /** v6 (R186, CA127/CA128): liga um físico avulso ao principal; com ausências, confirma o descarte antes. */
+  async ligarFisico(l: { fisico: TreinoData; principal: TreinoData }): Promise<void> {
+    if (this.aGravar) { return; }
+    const f = l.fisico;
+    const n = f.numAusencias ?? 0;
+    const texto = `${f.nomeEquipa}: o físico ${intervaloFisico(f)} passa a fazer parte do treino das ${l.principal.horaInicio}.`;
+    const detalhes = n > 0
+      ? [`${n === 1 ? '1 ausência deste físico é descartada' : n + ' ausências deste físico são descartadas'}; vale o "Não vou" do treino principal.`]
+      : ['A convocatória passa a ser a do treino principal.'];
+    if (!(await this.confirmacao.confirmar({ titulo: 'Ligar o treino físico?', texto, detalhes, botaoConfirmar: 'Ligar físico' }))) { return; }
+    this.aGravar = true;
+    this.microCicloService.gravarTreino({ ...f, idTreinoPrincipal: l.principal.id, descartarAusencias: n > 0 ? true : null }).subscribe({
+      next: (gravado) => {
+        this.aGravar = false;
+        this.toastr.success(`Físico ligado ao treino ${f.nomeEquipa} das ${l.principal.horaInicio}.`);
+        this.avisos = gravado?.avisos ?? [];
+        this.carregar();
+      },
+      error: (err) => {
+        this.aGravar = false;
+        this.toastr.error(mensagemErroGravar(err, 'Não foi possível ligar o treino físico.'));
+        this.carregar();
+      }
+    });
   }
 
   get vistaEfetiva(): Vista {
-    if (this.vista === 'meus' && this.minhasEquipas.length > 0) { return 'meus'; }
+    if (this.vista === 'atletas' && this.podeVerAtletas) { return 'atletas'; }
     if (this.vista === 'calendario' && this.largo) { return 'calendario'; }
     return 'grelha';
   }
@@ -264,13 +322,78 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   mudarVista(v: Vista): void {
     this.vista = v;
     vistaDaSessao = v;
+    if (v === 'atletas') {
+      // Q104: o ADMIN começa nas suas equipas, se as tiver
+      if (this.isAdmin && this.filtroEquipa === 'todas' && this.minhasEquipas.length > 0) { this.filtroEquipa = 'minhas'; this.montarDias(); }
+      // v8: o TREINADOR só pode ver as suas equipas nesta vista (as outras dariam 403)
+      if (this.isTreinador && !['todas', 'minhas'].includes(this.filtroEquipa) && !this.minhasEquipas.includes(Number(this.filtroEquipa))) {
+        this.filtroEquipa = 'minhas'; this.montarDias();
+      }
+      this.carregarAtletas();
+    }
+  }
+
+  // --- v7: "Os meus atletas" (R205–R215; X8) ---------------------------------------------------------
+  /** Só o TREINADOR e o ADMIN (R205). */
+  get podeVerAtletas(): boolean { return this.isAdmin || this.isTreinador; }
+  /** v8: no filtro Equipa da vista "Os meus atletas", o TREINADOR só vê as suas equipas. */
+  get equipasFiltro(): EquipaOpcao[] {
+    return this.isTreinador && this.vistaEfetiva === 'atletas' ? this.equipas.filter(e => this.minhasEquipas.includes(e.id)) : this.equipas;
+  }
+  semanaAtletas: SemanaAtletasData | null = null;
+  aCarregarAtletas = false;
+  erroAtletas = '';
+  private pedidoAtletas = '';
+
+  /** As equipas do pedido: "As minhas" → [] (as do utilizador, no servidor); uma equipa → [id]; "Todas" do ADMIN → nenhum pedido. */
+  get equipasAtletas(): number[] | null {
+    if (this.filtroEquipa === 'minhas') { return []; }
+    if (this.filtroEquipa === 'todas') { return this.isAdmin ? null : []; }
+    return [Number(this.filtroEquipa)];
+  }
+
+  carregarAtletas(): void {
+    const equipas = this.equipasAtletas;
+    this.erroAtletas = '';
+    if (equipas === null) { this.semanaAtletas = null; this.pedidoAtletas = ''; return; }
+    const data = paraYyyymmdd(this.segunda);
+    const chave = `${data}|${equipas.join(',')}`;
+    this.pedidoAtletas = chave;
+    this.aCarregarAtletas = true;
+    this.microCicloService.getMeusAtletas(data, equipas).subscribe({
+      next: (r) => {
+        if (this.pedidoAtletas !== chave) { return; } // resposta de um pedido anterior
+        this.aCarregarAtletas = false;
+        this.semanaAtletas = r;
+      },
+      error: (err) => {
+        if (this.pedidoAtletas !== chave) { return; }
+        console.error('MicroCiclo | getMeusAtletas | erro', err);
+        this.aCarregarAtletas = false;
+        this.semanaAtletas = null;
+        // 404: o servidor ainda não tem esta vista (backend anterior à v7)
+        this.erroAtletas = err?.status === 404 ? 'A vista "Os meus atletas" ainda não está disponível neste servidor.'
+          : mensagemErroLista(err, 'Não tem acesso aos atletas destas equipas.', 'Não foi possível carregar os atletas.');
+      }
+    });
+  }
+
+  /** O filtro de equipa também escolhe as equipas da vista "Os meus atletas". */
+  mudouEquipa(): void {
+    this.montarDias();
+    if (this.vistaEfetiva === 'atletas') { this.carregarAtletas(); }
+  }
+
+  abrirTreinoId(idTreino: number): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { treino: idTreino }, queryParamsHandling: 'merge' });
   }
 
   // --- Cabeçalho -----------------------------------------------------------------
   get tituloSemana(): string { return formataSemana(this.segunda); }
   get estaSemana(): boolean { return paraYyyymmdd(this.segunda) === paraYyyymmdd(segundaDe(hoje())); }
   get mc() { return this.semana?.microCiclo ?? null; }
-  get todosTreinos(): TreinoData[] { return this.semana?.treinos ?? []; }
+  /** v6 (R175): as sessões da semana; o físico ligado é parte do principal e não conta à parte. */
+  get todosTreinos(): TreinoData[] { return (this.semana?.treinos ?? []).filter(t => !ehLigado(t)); }
 
   /** "12 aprovados, 3 pendentes, 1 rejeitado" (R6), sobre todos os treinos da semana. */
   private calcContadores(): { estado: EstadoTreino; n: number; texto: string }[] {
@@ -297,7 +420,6 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   verPendentes(ambito: 'minhas' | 'todas'): void {
     this.filtroEquipa = ambito;
     this.filtroEstado = 'PENDENTE';
-    if (this.vista === 'meus' && ambito === 'todas') { this.mudarVista('grelha'); }
     this.montarDias();
   }
 
@@ -471,7 +593,9 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     if (this.semana && !this.semana.grupos) { this.semana.grupos = []; }
     Object.assign(ref.componentInstance, {
       treino, equipas: this.equipas, locais: this.semana?.locais ?? [], segunda: paraYyyymmdd(this.segunda),
-      grupos: this.semana?.grupos ?? [], isAdmin: this.isAdmin
+      grupos: this.semana?.grupos ?? [], isAdmin: this.isAdmin,
+      // v6: as sessões da semana (campo "Treino principal" e sugestão) e se o backend aceita físicos ligados
+      treinos: this.todosTreinos, backendV6: v6(this.semana)
     });
     ref.result.then((gravado: TreinoData) => {
       this.toastr.success(treino.id ? 'Treino alterado.' : (ehEvento(gravado ?? {} as TreinoData) ? 'Evento criado.' : 'Treino criado.'));
@@ -584,16 +708,23 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     // v4 (R75): também num Rejeitado, que volta a ser enviado ao treinador
     const consequencia = t.estado === 'APROVADO' ? 'O treino volta a precisar de aprovação do treinador.'
       : t.estado === 'REJEITADO' ? 'O treino volta a ser enviado ao treinador.' : '';
-    if (consequencia && !(await this.confirmacao.confirmar({
-      titulo: 'Mudar o treino?', texto: `${this.nomeItem(t)} passa para ${quando}.`, detalhes: [consequencia], botaoConfirmar: 'Mudar treino'
+    // v6 (R167, X9): mover desloca todos os físicos; a pega de cima só os "antes"; a de baixo os "durante" e "depois"
+    const fisicos = this.fisicosDeslocados(t, ev);
+    if (typeof fisicos === 'string') { this.toastr.warning(fisicos); return; }
+    const mudancasFis = (fisicos ?? []).map((f, i) => ({ f, o: t.fisicos![i] })).filter(x => x.f.horaInicio !== x.o.horaInicio)
+      .map(x => `O físico ${intervaloFisico(x.o)} passa para ${intervaloFisico(x.f)}.`);
+    if ((consequencia || mudancasFis.length) && !(await this.confirmacao.confirmar({
+      titulo: 'Mudar o treino?', texto: `${this.nomeItem(t)} passa para ${quando}.`,
+      detalhes: [...mudancasFis, ...(consequencia ? [consequencia] : [])], botaoConfirmar: 'Mudar treino'
     }))) {
       return;
     }
     this.aGravar = true;
     const pedido: TreinoData = { ...t, data: ev.data, horaInicio: ev.horaInicio, horaFim: ev.horaFim };
+    if (fisicos) { pedido.fisicos = fisicos; } else { delete pedido.fisicos; } // sem físicos: não mexer (contrato X4)
     // Mostra já o bloco no sítio novo; a resposta (ou o erro) recarrega a semana
     const local = this.semana?.treinos.find(x => x.id === t.id);
-    if (local) { Object.assign(local, { data: ev.data, horaInicio: ev.horaInicio, horaFim: ev.horaFim }); this.montarDias(); }
+    if (local) { Object.assign(local, { data: ev.data, horaInicio: ev.horaInicio, horaFim: ev.horaFim }, fisicos ? { fisicos } : {}); this.montarDias(); }
     this.microCicloService.gravarTreino(pedido).subscribe({
       next: (gravado) => {
         this.aGravar = false;
@@ -609,6 +740,31 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
         this.carregar();
       }
     });
+  }
+
+  /**
+   * v6 (X9): as horas novas dos físicos ligados depois de mover ou redimensionar o principal; null = não há físicos
+   * (ou o backend não é v6) e o pedido não leva `fisicos`; texto = recusa.
+   */
+  private fisicosDeslocados(t: TreinoData, ev: MudancaTreino): FisicoData[] | null | string {
+    if (!v6(this.semana) || !t.fisicos?.length) { return null; }
+    const iniAntes = minutos(t.horaInicio);
+    const fimAntes = t.horaFim ? minutos(t.horaFim) : iniAntes + 60;
+    const iniDepois = minutos(ev.horaInicio);
+    const fimDepois = ev.horaFim ? minutos(ev.horaFim) : iniDepois + 60;
+    const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const novos: FisicoData[] = [];
+    for (const f of t.fisicos) {
+      const antes = f.posicao === 'ANTES';
+      const delta = !ev.borda ? iniDepois - iniAntes : ev.borda === 'ini' ? (antes ? iniDepois - iniAntes : 0) : (antes ? 0 : fimDepois - fimAntes);
+      const ini = minutos(f.horaInicio) + delta;
+      const fim = f.horaFim ? minutos(f.horaFim) + delta : null;
+      if (ini < 0 || (fim ?? ini) > 23 * 60 + 59) { return `O físico ${intervaloFisico(f)} sairia do dia. Mude-o no editor do treino.`; }
+      const novo: FisicoData = { ...f, horaInicio: hhmm(ini), horaFim: fim === null ? null : hhmm(fim) };
+      if (inicioPassou(ev.data, novo.horaInicio)) { return `O físico das ${novo.horaInicio} ficaria numa hora que já passou.`; }
+      novos.push(novo);
+    }
+    return novos;
   }
 
   recusado(msg: string): void { this.toastr.warning(msg); }
@@ -728,55 +884,35 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     return !!this.semana && (!!this.mc || (this.semana.jogos?.length ?? 0) > 0) && (this.mc?.estado !== 'RASCUNHO' || this.isAdmin);
   }
 
+  /**
+   * v6.1: o que está visível e como. Abaixo de 768px, a "Lista da semana" e o "Por dia" saem em
+   * lista (o "Por dia" só com o dia escolhido); a grelha larga em grelha; o calendário em calendário.
+   */
+  private vistaPdf(): { modo: ModoPdf; origem: { dia: Dia; itens: ItemDia[] }[] } {
+    const v = this.vistaEfetiva;
+    const todos = this.dias.map(d => ({ dia: d, itens: d.itens }));
+    if (v === 'calendario') { return { modo: 'calendario', origem: todos }; }
+    if (!this.estreito) { return { modo: 'grelha', origem: todos }; }
+    return { modo: 'lista', origem: this.vistaSemana ? todos : todos.slice(this.diaEscolhido, this.diaEscolhido + 1) };
+  }
+
   async exportarPdf(): Promise<void> {
     if (this.aGerarPdf || !this.semana) { return; }
     this.aGerarPdf = true;
     try {
-      const legenda = new Map<string, { nome: string; cor: string }>();
-      // Q73: sempre a semana completa do clube, sem os filtros do ecrã
-      const aprovados = (this.semana.treinos ?? []).filter(t => t.estado === 'APROVADO' || t.estado === 'REALIZADO');
-      const jogos = this.semana.jogos ?? [];
-      const dias: DiaPdf[] = [0, 1, 2, 3, 4, 5, 6].map(i => {
-        const date = somaDias(this.segunda, i);
-        const data = paraYyyymmdd(date);
-        const itens = [
-          ...aprovados.filter(t => t.data === data).map(t => ({ ordem: chaveTreino(t), treino: t, jogo: undefined as JogoSemanaData | undefined })),
-          ...jogos.filter(j => j.data === data).map(j => ({ ordem: chaveJogo(j), treino: undefined as TreinoData | undefined, jogo: j }))
-        ].sort((a, b) => comparaItens(a.ordem, b.ordem)).map(it => {
-          if (it.treino) {
-            const t = it.treino;
-            const evento = ehEvento(t);
-            const cor = corDaEquipa(evento ? (t.idGrupo ?? 0) : t.idEquipa, t.corEquipa);
-            const nome = evento ? (t.nomeGrupo ?? 'Evento') : t.nomeEquipa;
-            legenda.set((evento ? 'g' : 'e') + (evento ? t.idGrupo : t.idEquipa), { nome, cor });
-            // Só o que se imprime: nada de estados, motivos de ausência, nomes de ausentes ou motivos de rejeição (R100)
-            const treinoPdf: TreinoPdf = {
-              tipo: 'treino', idEquipa: t.idEquipa, cor, horas: intervalo(t.horaInicio, t.horaFim),
-              equipa: nome + (t.subGrupo ? ` (${t.subGrupo})` : ''),
-              tipoTexto: evento ? 'Evento do clube' : t.tipo === 'ESCALAO' ? null : textoTipo(t), local: t.local
-            };
-            return treinoPdf;
-          }
-          const j = it.jogo!;
-          const cor = corDaEquipa(j.idEquipa, this.corGuardada(j.idEquipa) ?? j.corEquipa);
-          legenda.set('e' + j.idEquipa, { nome: j.nomeEquipa, cor });
-          const jogoPdf: JogoPdf = {
-            tipo: 'jogo', idEquipa: j.idEquipa, cor, hora: j.hora, casaFora: textoCasaFora(j.casaFora),
-            adversario: j.nomeAdversario || 'Adversário', simbolo: simboloClube(j.idAdversario), equipa: equipaJogo(j)
-          };
-          return jogoPdf;
-        });
-        return { titulo: `${nomeDia(date)[0].toUpperCase()}${nomeDia(date).slice(1)}, ${formataDiaMes(date)}`, itens };
-      });
+      // v6.1: o PDF segue a vista e os filtros do ecrã (sem os escrever); continua a levar só aprovados e realizados
+      const { modo, origem } = this.vistaPdf();
+      // v6.3: o modelo é uma função pura (micro-ciclo-pdf-modelo.ts); os físicos vêm da sessão, com os ligados de reserva
+      const m = modeloPdf(origem.map(o => ({ date: o.dia.date, itens: o.itens })), this.semana.treinos ?? [],
+        j => corDaEquipa(j.idEquipa, this.corGuardada(j.idEquipa) ?? j.corEquipa));
       const domingo = somaDias(this.segunda, 6);
       const dd = (x: Date) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
       await this.pdfService.exportar({
         titulo: `Micro Ciclo – semana de ${dd(this.segunda)} a ${dd(domingo)}/${domingo.getFullYear()}`,
-        semAprovados: aprovados.length === 0,
-        dias,
-        legenda: [...legenda.values()].sort((a, b) => comparaItens(
-          { ini: 0, escalao: a.nome, grupo: null, tipo: 0, sub: '', fim: 0 }, { ini: 0, escalao: b.nome, grupo: null, tipo: 0, sub: '', fim: 0 })),
-        geradoPor: this.nomeUtilizador,
+        modo,
+        semAprovados: m.numTreinos === 0,
+        dias: m.dias,
+        legenda: m.legenda,
         ficheiroData: this.iso(paraYyyymmdd(this.segunda))
       });
     } catch (e) {

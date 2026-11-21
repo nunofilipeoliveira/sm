@@ -30,6 +30,17 @@
                 <div *ngIf="evento"><dt>Tipo</dt><dd>Evento do clube</dd></div>
                 <div *ngIf="!evento"><dt>Tipo</dt><dd>{{ tipo }}</dd></div>
                 <div *ngIf="t.local"><dt>Local</dt><dd>{{ t.local }}</dd></div>
+                <!-- v6 (R165): o físico faz parte desta sessão (altera-se no editor deste treino) -->
+                <div *ngIf="t.fisicos?.length"><dt>Treino físico</dt>
+                    <dd>
+                        <span *ngFor="let f of t.fisicos" class="td-fis" [class.td-fis--cancelado]="t.estado === 'CANCELADO'">
+                            <i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f) }}<span *ngIf="excluidos.has(f.id)" class="sm-hora"> · {{ contagemLocal(f) }}</span><span *ngIf="excluidos.has(f.id) && ninguemLocal(f)" class="td-sub--aviso ms-1"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Ninguém faz o físico</span>
+                        </span>
+                        <span *ngIf="inicioSessaoDiferente" class="td-sub d-block">
+                            A sessão começa às {{ t.inicioSessao }}: os prazos (aprovar, ajustar a convocatória, "Não vou") contam a partir dessa hora.
+                        </span>
+                    </dd>
+                </div>
                 <div *ngIf="t.observacoes"><dt>Observações</dt><dd>{{ t.observacoes }}</dd></div>
                 <div *ngIf="t.motivoEstado && (t.estado === 'REJEITADO' || t.estado === 'CANCELADO')">
                     <dt>Motivo</dt><dd>{{ t.motivoEstado }}</dd>
@@ -69,13 +80,43 @@
         <!-- v5 (R127): um evento não tem convocatória, ausências nem presença -->
         <section *ngIf="!evento" class="td-seccao" aria-labelledby="td-conv">
             <h3 id="td-conv" class="td-h">Convocatória ({{ t.numConvocados }} convocados)</h3>
+            <!-- v8 (R236): o resumo das respostas, por extenso e com ícones -->
+            <p *ngIf="t.respostas as r" class="td-resp" role="note">
+                <span class="td-resp__n td-resp__n--vou"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ r.vao }} {{ r.vao === 1 ? 'vai' : 'vão' }}</span>
+                <span class="td-resp__n td-resp__n--nao"><i class="fa-solid fa-xmark" aria-hidden="true"></i>{{ r.naoVao }} não {{ r.naoVao === 1 ? 'vai' : 'vão' }}</span>
+                <span class="td-resp__n"><i class="fa-solid fa-question" aria-hidden="true"></i>{{ r.semResposta }} sem resposta<ng-container *ngIf="r.semConta"> ({{ r.semConta }} sem conta)</ng-container></span>
+            </p>
+            <!-- v7 (R192): quem faz cada físico. Uma coluna por físico (≥ 768px) ou caixas por jogador (< 768px) -->
+            <div *ngIf="fisicosV7.length" class="td-fis-cab" role="group" aria-label="Quem faz o treino físico">
+                <div *ngFor="let f of fisicosV7" class="td-fis-col">
+                    <span class="td-fis-col__titulo"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ rotuloFisico(f) }}</span>
+                    <span class="td-fis-col__conta" aria-live="polite">{{ contagemLocal(f) }}</span>
+                    <span *ngIf="ninguemLocal(f)" class="td-sub td-sub--aviso"><i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>Ninguém faz o físico</span>
+                    <span *ngIf="f.podeAjustar" class="td-fis-col__acoes">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="todosFisico(f, true)" [attr.aria-label]="'Todos fazem o ' + rotuloFisico(f)">Todos</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="todosFisico(f, false)" [attr.aria-label]="'Ninguém faz o ' + rotuloFisico(f)">Nenhum</button>
+                    </span>
+                    <span *ngIf="!f.podeAjustar" class="td-sub">Já não se pode mudar: o físico já começou ou o treino não está em ajuste.</span>
+                </div>
+            </div>
             <ul class="td-lista">
                 <li *ngFor="let c of det.convocatoria" [class.td-fora]="!c.convocado && !adicionar.has(c.idJogador)">
                     <div class="flex-grow-1">
                         <span class="fw-semibold">{{ c.nome }}</span>
                         <span *ngIf="c.equipaOrigem" class="td-sub">{{ c.equipaOrigem }}</span>
                         <span class="td-sub">{{ estadoConvocado(c) }}</span>
+                        <span *ngIf="c.convocado && respostaDe(c) as e" class="td-resp-est td-resp-est--{{ e | lowercase }}">
+                            <i class="fa-solid {{ iconeResposta[e] }}" aria-hidden="true"></i>{{ textoResposta[e] }}<ng-container *ngIf="c.dataResposta"> · {{ formataTimestamp(c.dataResposta, true) }}</ng-container>
+                        </span>
+                        <span *ngIf="naoFazFisico(c.idJogador) && ficaConvocado(c.idJogador)" class="td-sub td-sub--aviso">não faz o físico</span>
                     </div>
+                    <span *ngIf="fisicosV7.length && ficaConvocado(c.idJogador)" class="td-fis-caixas">
+                        <label *ngFor="let f of fisicosV7" class="td-fis-caixa" [class.is-off]="!f.podeAjustar">
+                            <input type="checkbox" class="form-check-input" [checked]="faz(f, c.idJogador)" [disabled]="!f.podeAjustar"
+                                (change)="alternarFisico(f, c.idJogador)" [attr.aria-label]="c.nome + ' faz o ' + rotuloFisico(f)">
+                            <span class="td-fis-caixa__rot">{{ rotuloFisico(f) }}</span>
+                        </label>
+                    </span>
                     <button *ngIf="podeAjustar && !repor" type="button" class="btn btn-sm btn-outline-secondary td-btn-linha"
                         (click)="alternar(c)" [attr.aria-label]="textoAlternar(c) + ' ' + c.nome">
                         <i *ngIf="c.convocado && !retirar.has(c.idJogador)" class="fa-solid fa-user-minus" aria-hidden="true"></i>
@@ -87,6 +128,13 @@
                         <span class="fw-semibold">{{ n.nome }}</span>
                         <span class="td-sub">A acrescentar</span>
                     </div>
+                    <span *ngIf="fisicosV7.length && ficaConvocado(n.id)" class="td-fis-caixas">
+                        <label *ngFor="let f of fisicosV7" class="td-fis-caixa" [class.is-off]="!f.podeAjustar">
+                            <input type="checkbox" class="form-check-input" [checked]="faz(f, n.id)" [disabled]="!f.podeAjustar"
+                                (change)="alternarFisico(f, n.id)" [attr.aria-label]="n.nome + ' faz o ' + rotuloFisico(f)">
+                            <span class="td-fis-caixa__rot">{{ rotuloFisico(f) }}</span>
+                        </label>
+                    </span>
                     <button type="button" class="btn btn-sm btn-outline-secondary td-btn-linha" (click)="retirarAcrescentado(n.id)"
                         [attr.aria-label]="'Não acrescentar ' + n.nome">Não acrescentar</button>
                 </li>
@@ -107,6 +155,11 @@
                         <button type="button" class="btn btn-outline-secondary" (click)="descartarAjustes()">Descartar alterações</button>
                     </ng-container>
                 </div>
+            </div>
+            <!-- v7 (X4): depois do início da sessão, ainda se muda quem faz um físico que não começou -->
+            <div *ngIf="!podeAjustar && podeAjustarFisicos && mudouFisicos" class="d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn-primary" (click)="gravarConvocatoria()" [disabled]="aGravar">Gravar quem faz o físico</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="descartarAjustes()">Descartar alterações</button>
             </div>
         </section>
 

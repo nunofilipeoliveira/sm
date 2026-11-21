@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
-import { ICONE_ESTADO, TEXTO_ESTADO, TreinoData, textoTipo } from '../../micro-ciclo/microCicloData';
+import { ICONE_ESTADO, TEXTO_ESTADO, TreinoData, intervaloFisico, textoTipo } from '../../micro-ciclo/microCicloData';
 import {
   deYyyymmdd, formataDiaMes, hoje, inicioPassou, intervalo, nomeDia, paraYyyymmdd, segundaDe, somaDias
 } from '../../micro-ciclo/micro-ciclo-datas';
@@ -70,7 +70,11 @@ export class TreinosPlaneadosComponent implements OnChanges {
 
   realizado(t: TreinoData): boolean { return t.estado === 'REALIZADO' || !!t.idPresenca; }
   porMarcarAgora(t: TreinoData): boolean { return t.estado === 'APROVADO' && !t.idPresenca; }
-  comecou(t: TreinoData): boolean { return inicioPassou(t.data, t.horaInicio); }
+  /** v6 (X8): a marcação abre no início da sessão (o físico "antes", se existir). */
+  inicio(t: TreinoData): string { return t.inicioSessao ?? t.horaInicio; }
+  comecou(t: TreinoData): boolean { return inicioPassou(t.data, this.inicio(t)); }
+  /** v6 (R171): "inclui físico 17:00–18:00". */
+  textoFisicos(t: TreinoData): string { return (t.fisicos ?? []).map(f => intervaloFisico(f)).join(", "); }
   diaDe(t: TreinoData): string { const d = deYyyymmdd(t.data); return `${nomeDia(d)}, ${formataDiaMes(d)}`; }
   semanaDe(t: TreinoData): number { return paraYyyymmdd(segundaDe(deYyyymmdd(t.data))); }
 }

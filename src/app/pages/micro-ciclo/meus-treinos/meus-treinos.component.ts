@@ -1,4 +1,6 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { ConfirmacaoService } from '../../../services/confirmacao.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
@@ -7,7 +9,7 @@ import { MicroCicloService } from '../../../services/micro-ciclo.service';
 import { JogoCartaoComponent } from '../jogo-cartao/jogo-cartao.component';
 import {
   AcaoAusencia, CATEGORIAS_AUSENCIA, JogoSemanaData, CategoriaAusencia, MOTIVO_AUSENCIA_MAX, TreinoAtletaData, chaveJogo, chaveTreino,
-  comparaItens, corDaEquipa, textoCategoria, textoTipo, contrasteDe, tomEscuro
+  comparaItens, corDaEquipa, textoCategoria, textoTipo, contrasteDe, tomEscuro, fisicosAntes, fisicosDepois, restoFisico, intervaloFisico
 } from '../microCicloData';
 import {
   formataDiaMes, formataTimestamp, hoje, intervalo, minutos, nomeDia, paraYyyymmdd, segundaDe, somaDias
@@ -29,6 +31,10 @@ export class MeusTreinosComponent implements OnChanges {
   @Input({ required: true }) idJogador!: number;
   /** v5: dia (yyyymmdd) a mostrar ao abrir, vindo da notificação (?dia=). */
   @Input() dia: number | null = null;
+  /** v8: muda quando a página confirmou treinos (o aviso do topo); recarrega. */
+  @Input() atualizar = 0;
+  /** v8: o atleta respondeu (a página recarrega o aviso "por confirmar"). */
+  @Output() respondeu = new EventEmitter<void>();
 
   seguinte = false;
   dias: DiaAtleta[] = [];
@@ -47,9 +53,14 @@ export class MeusTreinosComponent implements OnChanges {
   readonly textoCategoria = textoCategoria;
   readonly textoTipo = textoTipo;
   readonly intervalo = intervalo;
+  // v6 (R170): o físico ligado é uma linha do treino (a sessão)
+  readonly fisicosAntes = fisicosAntes;
+  readonly fisicosDepois = fisicosDepois;
+  readonly restoFisico = restoFisico;
+  readonly horaFis = intervaloFisico;
   readonly formataTimestamp = formataTimestamp;
 
-  constructor(private microCicloService: MicroCicloService) { }
+  constructor(private microCicloService: MicroCicloService, private confirmacao: ConfirmacaoService, private toastr: ToastrService) { }
 
   ngOnChanges(ch: SimpleChanges): void {
     // O dia da notificação pode ser da semana seguinte
@@ -157,6 +168,7 @@ export class MeusTreinosComponent implements OnChanges {
         this.aGravar = 0;
         this.fecharForm();
         this.substituir(novo ?? t);
+        this.respondeu.emit();
       },
       error: (err) => {
         console.error('MeusTreinos | indicarAusencia | erro', err);
@@ -174,4 +186,72 @@ export class MeusTreinosComponent implements OnChanges {
   }
 
   podeAgir(t: TreinoAtletaData): boolean { return t.estado === 'APROVADO'; }
+
+  // --- v8: "Vou" (R218–R230) ----------------------------------------------------------------------------
+  /** O backend é v8 (manda podeResponder). Sem isto, fica tudo como na v7. */
+  v8(t: TreinoAtletaData): boolean { return t.podeResponder !== undefined; }
+  /** Confirmou e o treino não mudou desde então. */
+  confirmou(t: TreinoAtletaData): boolean { return t.resposta === 'VOU' && !t.caducada; }
+  /** Precisa de resposta: pode responder, não avisou que não vai e não tem um "Vou" válido. */
+  porResponder(t: TreinoAtletaData): boolean { return !!t.podeResponder && !t.ausencia && !this.confirmou(t); }
+
+  get porConfirmar(): TreinoAtletaData[] {
+    return this.dias.flatMap(d => d.treinos).filter(t => this.porResponder(t) && !!t.sessao);
+  }
+
+  responder(t: TreinoAtletaData, acao: 'VOU' | 'ANULAR'): void {
+    this.aGravar = t.id;
+    delete this.erros[t.id];
+    this.microCicloService.responderTreino(t.id, acao, acao === 'VOU' ? (t.sessao ?? null) : null).subscribe({
+      next: (novo) => {
+        this.aGravar = 0;
+        this.substituir(novo ?? t);
+        this.respondeu.emit();
+      },
+      error: (err) => {
+        console.error('MeusTreinos | responderTreino | erro', err);
+        this.aGravar = 0;
+        // 409: mudou entretanto, fora do prazo ou já não está aprovado; mostra o treino como está agora
+        if (err?.status === 409) {
+          this.erros[t.id] = /mudou/i.test(err?.error?.message ?? '')
+            ? 'O treino mudou entretanto. Vê as horas novas e confirma de novo.'
+            : mensagemErroGravar(err, 'Já não é possível responder a este treino.');
+          this.carregar();
+          return;
+        }
+        this.erros[t.id] = mensagemErroGravar(err, 'Não foi possível gravar. Tenta de novo.');
+      }
+    });
+  }
+
+  async confirmarTodos(): Promise<void> {
+    const lista = this.porConfirmar;
+    if (!lista.length || this.aGravar) { return; }
+    if (!(await this.confirmacao.confirmar({
+      titulo: lista.length === 1 ? 'Confirmar que vais a 1 treino?' : `Confirmar que vais aos ${lista.length} treinos?`,
+      texto: 'Ficam confirmados com as horas que vês agora.',
+      detalhes: lista.map(t => `${this.diaDe(t)} ${t.horaInicio}, ${t.nomeEquipa}`),
+      botaoConfirmar: 'Confirmar que vou'
+    }))) { return; }
+    this.aGravar = -1;
+    this.microCicloService.confirmarTodos(this.idJogador, lista.map(t => ({ id: t.id, sessao: t.sessao! }))).subscribe({
+      next: (r) => {
+        this.aGravar = 0;
+        const ok = r?.confirmados?.length ?? 0;
+        const mudaram = (r?.falhas ?? []).length;
+        const texto = `${ok === 1 ? '1 treino confirmado' : ok + ' treinos confirmados'}`
+          + (mudaram ? `; ${mudaram === 1 ? '1 mudou' : mudaram + ' mudaram'} entretanto: confirma de novo.` : '.');
+        if (mudaram) { this.toastr.warning(texto); } else { this.toastr.success(texto); }
+        this.respondeu.emit();
+        this.carregar();
+      },
+      error: (err) => {
+        this.aGravar = 0;
+        this.toastr.error(mensagemErroGravar(err, 'Não foi possível confirmar os treinos. Tenta de novo.'));
+        this.carregar();
+      }
+    });
+  }
+
+  private diaDe(t: TreinoAtletaData): string { return this.dias.find(d => d.data === t.data)?.nome ?? ''; }
 }

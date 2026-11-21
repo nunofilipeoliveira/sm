@@ -5,17 +5,20 @@
     </div>
 
     <div class="modal-body">
-        <div *ngIf="aprovado && !mudouEssencial && !mudouInformativo" class="alert alert-warning" role="note">
-            Mudar a data, as horas, a equipa ou o tipo volta a pedir aprovação ao treinador.
+        <div *ngIf="aprovado && !principal && !mudouEssencial && !mudouInformativo" class="alert alert-warning" role="note">
+            Mudar a data, as horas, a equipa{{ mostraFisicos ? ', o tipo ou as horas do físico' : ' ou o tipo' }} volta a pedir aprovação ao treinador.
         </div>
-        <div *ngIf="aprovado && mudouEssencial" class="alert alert-warning" role="status">
+        <div *ngIf="aprovado && !principal && mudouEssencial" class="alert alert-warning" role="status">
             Ao gravar, o treino volta a Pendente e o treinador tem de o aprovar de novo.
         </div>
-        <div *ngIf="aprovado && !mudouEssencial && mudouInformativo" class="alert alert-info" role="status">
+        <div *ngIf="aprovado && !principal && !mudouEssencial && mudouInformativo" class="alert alert-info" role="status">
             O treinador será informado; o treino continua aprovado.
         </div>
         <div *ngIf="rejeitado" class="alert alert-warning" role="note">
             Ao gravar, o treino volta a ser enviado ao treinador.
+        </div>
+        <div *ngIf="principal as p" class="alert alert-info" role="status">
+            Ao gravar, este físico passa a fazer parte do treino {{ textoPrincipal(p) }}{{ p.estado === 'APROVADO' ? ', que volta a precisar de aprovação' : '' }}.
         </div>
         <div *ngIf="ausenciasADescartar > 0" class="alert alert-danger" role="status">
             Mudar a equipa repõe a convocatória e descarta
@@ -68,6 +71,7 @@
                     {{ t.texto }}
                 </label>
             </div>
+            <small class="text-danger d-block mt-1" *ngIf="erros['tipo']" role="alert">{{ erros['tipo'] }}</small>
         </fieldset>
 
         <div class="mb-3" *ngIf="!evento && tipo === 'OUTRO'">
@@ -122,6 +126,24 @@
             </div>
         </div>
 
+        <!-- v6 (R163): o físico pode fazer parte de um treino de escalão da equipa nesse dia -->
+        <div class="mb-3" *ngIf="ligacao">
+            <label for="te-principal" class="form-label">Treino principal</label>
+            <select id="te-principal" name="idPrincipal" class="form-select te-alto" [(ngModel)]="idPrincipal" aria-describedby="te-principal-ajuda">
+                <option [ngValue]="0">Nenhum (físico avulso)</option>
+                <option *ngFor="let p of principais" [ngValue]="p.id">{{ textoPrincipal(p) }}</option>
+            </select>
+            <small id="te-principal-ajuda" class="text-muted d-block">
+                {{ principal ? 'Faz parte desse treino: segue o estado, a convocatória e as ausências dele, e não ocupa lugar próprio no plano.'
+                    : principais.length ? 'Um físico avulso é um treino à parte, com convocatória e presença próprias.'
+                    : 'Escolha a equipa e o dia para ver os treinos de escalão a que o pode ligar.' }}
+            </small>
+            <div *ngIf="sugestao as s" class="te-sugestao mt-2" role="status">
+                <span>O {{ s.nomeEquipa }} tem treino de pista às {{ s.horaInicio }}. Ligar este físico a esse treino?</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="idPrincipal = s.id">Ligar</button>
+            </div>
+        </div>
+
         <div class="mb-3">
             <label for="te-local" class="form-label">Local</label>
             <input id="te-local" name="local" class="form-control" maxlength="100" list="te-locais" [(ngModel)]="local">
@@ -131,7 +153,55 @@
             <small class="text-danger" *ngIf="erros['local']">{{ erros['local'] }}</small>
         </div>
 
-        <div class="mb-1">
+        <!-- v6 (R163, R182): físicos deste treino de escalão; gravam-se com ele -->
+        <fieldset *ngIf="mostraFisicos" class="te-fis mb-3" aria-describedby="te-fis-ajuda">
+            <legend class="form-label te-fis__titulo"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Treino físico</legend>
+            <small id="te-fis-ajuda" class="text-muted d-block mb-2">
+                Antes, durante ou depois da pista. Não ocupa lugar no plano: aparece dentro deste treino.
+            </small>
+
+            <div *ngIf="deltaPorDeslocar !== 0" class="te-sugestao mb-2" role="status">
+                <span>A hora de início mudou. O físico mantém as suas horas.</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="deslocarFisicos()">Deslocar o físico também ({{ textoDelta }})</button>
+            </div>
+
+            <div *ngFor="let f of fisicos; let i = index; trackBy: trackIndice" class="te-fis__linha" role="group" [attr.aria-label]="'Físico ' + (i + 1)">
+                <div class="row g-2">
+                    <div class="col-6 col-sm-3">
+                        <label [for]="'te-fis-ini-' + i" class="form-label">Início *</label>
+                        <input [id]="'te-fis-ini-' + i" type="time" [name]="'fisIni' + i" class="form-control te-alto" [(ngModel)]="f.horaInicio">
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <label [for]="'te-fis-fim-' + i" class="form-label">Fim</label>
+                        <input [id]="'te-fis-fim-' + i" type="time" [name]="'fisFim' + i" class="form-control te-alto" [(ngModel)]="f.horaFim">
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label [for]="'te-fis-local-' + i" class="form-label">Local</label>
+                        <input [id]="'te-fis-local-' + i" [name]="'fisLocal' + i" class="form-control te-alto" maxlength="100" list="te-locais"
+                            placeholder="Ex.: Ginásio" [(ngModel)]="f.local">
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label [for]="'te-fis-sub-' + i" class="form-label">Sub-grupo</label>
+                        <input [id]="'te-fis-sub-' + i" [name]="'fisSub' + i" class="form-control te-alto" maxlength="50" [(ngModel)]="f.subGrupo">
+                    </div>
+                    <div class="col-12 col-sm-6 te-fis__pos">
+                        <span *ngIf="posicao(f) as p" class="te-fis__etq">{{ p }} da pista</span>
+                        <button type="button" class="btn btn-outline-danger te-alto ms-auto" (click)="removerFisico(i)"
+                            [attr.aria-label]="'Remover o físico ' + (i + 1)">Remover</button>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-1" *ngIf="!f.horaFim && !erros['fis' + i]">Recomendado: indique a hora de fim.</small>
+                <small class="text-danger d-block mt-1" *ngIf="erros['fis' + i]">{{ erros['fis' + i] }}</small>
+            </div>
+
+            <button type="button" class="btn btn-outline-primary te-alto" [disabled]="fisicos.length >= maxFisicos" (click)="acrescentarFisico()">
+                <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Acrescentar físico
+            </button>
+            <small class="text-muted ms-2" *ngIf="fisicos.length >= maxFisicos">No máximo {{ maxFisicos }}.</small>
+            <small class="text-danger d-block" *ngIf="erros['fisicos']">{{ erros['fisicos'] }}</small>
+        </fieldset>
+
+        <div class="mb-1" *ngIf="!principal">
             <label for="te-obs" class="form-label">Observações</label>
             <textarea id="te-obs" name="observacoes" class="form-control" rows="3" maxlength="500"
                 [(ngModel)]="observacoes"></textarea>

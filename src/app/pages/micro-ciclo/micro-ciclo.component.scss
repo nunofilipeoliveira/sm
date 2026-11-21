@@ -55,11 +55,6 @@
 .mc-icone { width: 44px; padding: 0; justify-content: center; }
 .mc-data { width: auto; min-height: 44px; }
 
-.mc-contadores {
-  margin: 0 0 12px;
-  color: var(--sm-ink-2);
-  font-size: .9rem;
-}
 
 .mc-destaque {
   display: flex;
@@ -272,7 +267,7 @@
 }
 
 // --- Grelha / Calendário (ADMIN ≥ 992px) ---------------------------------------------
-.mc-vista--largo { max-width: 320px; }
+.mc-vista--largo { max-width: 480px; } // v7: três vistas (Grelha · Calendário · Os meus atletas)
 .mc-dica { margin: 0 0 10px; font-size: .8125rem; color: var(--sm-ink-2); max-width: 80ch; }
 
 // --- Cores das equipas -------------------------------------------------------------------
@@ -367,3 +362,81 @@
 .mc-cor[aria-pressed='true'] { border-color: var(--sm-ink); box-shadow: inset 0 0 0 2px #ffffff; }
 .mc-cor--auto[aria-pressed='true'] { border: 2px solid var(--sm-ink); color: var(--sm-ink); box-shadow: none; }
 .mc-grupo__nome { width: 14em; max-width: 100%; }
+
+// v6 (R186): lista dos físicos que podem ser ligados (texto e "Ligar" na mesma linha; em ecrãs estreitos, quebra)
+.mc-ligar__lista { margin: 0; padding: 0; list-style: none; }
+.mc-ligar__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--sm-line);
+  .btn { min-height: 44px; min-width: 88px; }
+}
+
+// --- v6.2: resumo da semana em etiquetas de estado ------------------------------------------------------
+.mc-contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.mc-conta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink-2);
+  font-size: .8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mc-conta--pendente { background: var(--sm-warning-soft); color: var(--sm-warning-ink); border-color: var(--sm-warning-line); }
+.mc-conta--aprovado { background: var(--sm-success-soft); color: var(--sm-success-ink); border-color: var(--sm-success-line); }
+.mc-conta--rejeitado { background: var(--sm-danger-soft); color: var(--sm-danger-ink); border-color: var(--sm-danger-line); }
+.mc-conta--realizado { background: var(--sm-info-soft); color: var(--sm-info-ink); }
+.mc-conta--rascunho { border-style: dashed; }
+
+// --- v6.2: legenda das cores das equipas visíveis ---------------------------------------------------------
+.mc-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0 0 10px;
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+}
+.mc-legenda__eq, .mc-legenda__fis { display: inline-flex; align-items: center; gap: 6px; }
+.mc-legenda__amostra {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--eq-bordo);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: var(--eq);
+}
+.mc-legenda__fis { margin-left: auto; }
+.mc-legenda__tira {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 14px;
+  border-top: 1px dashed var(--sm-ink-3);
+  border-bottom: 1px dashed var(--sm-ink-3);
+  border-left: 4px solid var(--sm-ink-3);
+  background: var(--sm-surface);
+  font-size: .625rem;
+  color: var(--sm-ink-2);
+}
+
+// --- v6.2: hoje com um filete na cor primária (grelha e listas por dia) -------------------------------------
+.mc-dia--hoje { box-shadow: inset 0 3px 0 var(--sm-primary); }

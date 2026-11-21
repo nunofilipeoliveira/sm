@@ -47,6 +47,7 @@
                     <span class="tp-sub">
                         <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ textoTipo(t) }}<ng-container *ngIf="t.subGrupo">, {{ t.subGrupo }}</ng-container>
                     </span>
+                    <span *ngIf="t.fisicos?.length" class="tp-sub"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>inclui físico {{ textoFisicos(t) }}</span>
                     <span *ngIf="t.local" class="tp-sub"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t.local }}</span>
                     <span class="tp-sub">
                         {{ t.numConvocados }} convocados<ng-container *ngIf="t.numAusencias > 0">, {{ t.numAusencias }} {{ t.numAusencias === 1 ? 'avisou que não vem' : 'avisaram que não vêm' }}</ng-container>
@@ -60,7 +61,7 @@
                     <ng-container *ngIf="porMarcarAgora(t)">
                         <button type="button" class="btn btn-primary" [disabled]="!comecou(t)" (click)="escolher.emit(t)"
                             [attr.aria-describedby]="comecou(t) ? null : 'tp-disp-' + t.id">Marcar presença</button>
-                        <small *ngIf="!comecou(t)" [id]="'tp-disp-' + t.id" class="tp-sub">Disponível a partir das {{ t.horaInicio }}</small>
+                        <small *ngIf="!comecou(t)" [id]="'tp-disp-' + t.id" class="tp-sub">Disponível a partir das {{ inicio(t) }}</small>
                     </ng-container>
                     <a *ngIf="realizado(t)" class="btn btn-outline-primary" [routerLink]="['/presenca', t.idPresenca]">Ver presença</a>
                     <a *ngIf="t.estado === 'PENDENTE'" class="tp-link" [routerLink]="['/microciclo']"

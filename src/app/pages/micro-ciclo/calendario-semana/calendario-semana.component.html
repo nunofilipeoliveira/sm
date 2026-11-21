@@ -1,13 +1,27 @@
-<div class="cal" [class.cal--editavel]="podeEditar" [class.cal--a-arrastar]="interacao?.movido">
+<div class="cal" [class.cal--editavel]="podeEditar" [class.cal--a-arrastar]="interacao?.movido" [style.--cal-col-min]="colunaMin">
     <p *ngIf="podeEditar" id="cal-ajuda" class="visually-hidden">
         Para mudar o dia ou as horas de um treino com o teclado, abra o treino e use Editar.
     </p>
 
     <div class="cal-barra">
         <span class="cal-janela">Das {{ hhmm(janelaIni) }} às {{ hhmm(janelaFim) }}</span>
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarDiaInteiro()" [attr.aria-pressed]="diaInteiro">
-            {{ diaInteiro ? 'Mostrar só as horas com treinos' : 'Mostrar o dia inteiro' }}
-        </button>
+        <div class="cal-barra__acoes">
+            <!-- v6.2: zoom (altura por hora; nos níveis altos, dias mais largos com scroll horizontal) -->
+            <div class="cal-zoom" role="group" aria-label="Zoom do calendário">
+                <button type="button" class="cal-zoom__btn" (click)="mudarZoom(-1)" [disabled]="!podeReduzir" aria-label="Reduzir o zoom">
+                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="cal-zoom__valor" (click)="mudarZoom(0)" [disabled]="zoom === 0"
+                    [attr.aria-label]="'Zoom em ' + percentagemZoom + '%. Repor 100%'" title="Repor 100%">{{ percentagemZoom }}%</button>
+                <button type="button" class="cal-zoom__btn" (click)="mudarZoom(1)" [disabled]="!podeAumentar" aria-label="Aumentar o zoom">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+            </div>
+            <span class="visually-hidden" aria-live="polite">Zoom em {{ percentagemZoom }}%</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarDiaInteiro()" [attr.aria-pressed]="diaInteiro">
+                {{ diaInteiro ? 'Mostrar só as horas com treinos' : 'Mostrar o dia inteiro' }}
+            </button>
+        </div>
     </div>
 
     <div class="cal-corpo" #corpo [style.max-height.px]="alturaCorpo">
@@ -44,23 +58,37 @@
 
                 <div *ngFor="let b of blocos[i]" class="cal-bloco" [class.is-origem]="emInteracao(b)"
                     [class.is-esbatido]="comDestaque && !emDestaque(b)" [class.is-destaque]="comDestaque && emDestaque(b)"
-                    [style.top.px]="topo(b.ini)" [style.height.px]="altura(b.ini, b.fim)"
-                    [style.left]="'calc(' + (100 * b.faixa / b.faixas) + '% + 2px)'"
-                    [style.width]="'calc(' + (100 / b.faixas) + '% - 4px)'">
+                    [class.is-compacto]="forma(b) !== 'normal'" [class.is-corta]="forma(b) === 'corta'"
+                    [style.top.px]="topo(b.ini)" [style.--h]="altura(b.ini, b.fim) + 'px'"
+                    [style.left]="'calc(' + (100 * b.faixa / b.faixas) + '% + 3px)'"
+                    [style.width]="'calc(' + (100 / b.faixas) + '% - 6px)'">
 
-                    <!-- Treino planeado -->
+                    <!-- Treino planeado. v6.2: o físico ligado é uma tira colada à faixa da equipa (o mesmo "agrafo" do cartão) -->
                     <ng-container *ngIf="b.treino as t">
                         <button type="button" class="cal-b cal-b--{{ t.estado | lowercase }}" [class.is-sem-fim]="b.semFim"
+                            [class.cal-b--fora-pista]="foraPista(t)"
                             [class.is-editavel]="editavel(b, d)" [style.--eq]="cor(t)" [style.--eq-txt]="corTexto(t)" [style.--eq-bordo]="corBordo(t)"
-                            [attr.aria-label]="rotulo(b, d)" [attr.aria-describedby]="editavel(b, d) ? 'cal-ajuda' : null"
+                            [attr.aria-label]="rotulo(b, d)" [attr.aria-describedby]="editavel(b, d) ? 'cal-ajuda' : null" [attr.title]="dica(b, d)"
                             (pointerdown)="iniciarMover($event, b, i)" (click)="clicar(b)">
-                            <span class="cal-b__hora">{{ intervaloDe(t) }}</span>
-                            <span class="cal-b__equipa"><ng-container *ngIf="evento(t)"></ng-container>{{ nomeTreino(t) }}<ng-container *ngIf="t.subGrupo"> ({{ t.subGrupo }})</ng-container></span>
-                            <span *ngIf="t.tipo !== 'ESCALAO' && !evento(t)" class="cal-b__linha">
-                                <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ textoTipo(t) }}
+                            <span *ngIf="fisAntes(t).length" class="cal-fis cal-fis--antes" aria-hidden="true">
+                                <span *ngFor="let f of fisAntes(t)" class="cal-fis__linha"><i class="fa-solid fa-dumbbell"></i>+ Físico <span class="sm-hora">{{ horaFis(f) }}</span><span *ngIf="contagemFis(f, t) as c" class="cal-fis__conta"> · {{ c }}</span><span *ngIf="ninguem(f)" class="cal-fis__alerta"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Ninguém faz o físico</span></span>
+                            </span>
+                            <span class="cal-b__cab">
+                                <span class="cal-b__hora">{{ intervaloDe(t) }}</span>
+                                <span class="cal-b__equipa"><i *ngIf="foraPista(t)" class="fa-solid fa-dumbbell cal-b__ico" aria-hidden="true"></i>{{ nomeTreino(t) }}<ng-container *ngIf="t.subGrupo"> ({{ t.subGrupo }})</ng-container></span>
+                                <i *ngIf="t.estado" class="fa-solid {{ iconeEstado[t.estado] }} cal-b__ico-estado" aria-hidden="true"></i>
+                            </span>
+                            <span *ngIf="fisDepois(t).length" class="cal-fis cal-fis--depois" aria-hidden="true">
+                                <span *ngFor="let f of fisDepois(t)" class="cal-fis__linha"><i class="fa-solid fa-dumbbell"></i>+ Físico <span class="sm-hora">{{ horaFis(f) }}</span><span *ngIf="contagemFis(f, t) as c" class="cal-fis__conta"> · {{ c }}</span><span *ngIf="ninguem(f)" class="cal-fis__alerta"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Ninguém faz o físico</span></span>
+                            </span>
+                            <span *ngIf="t.tipo !== 'ESCALAO' && !evento(t)" class="cal-b__linha cal-b__tipo">
+                                <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ textoTipo(t) }}{{ foraPista(t) ? ', sem pista' : '' }}
                             </span>
                             <span *ngIf="t.estado" class="cal-b__estado">
                                 <i class="fa-solid {{ iconeEstado[t.estado] }}" aria-hidden="true"></i>{{ textoEstado[t.estado] }}
+                            </span>
+                            <span *ngIf="t.respostas as r" class="cal-b__resp" aria-hidden="true">
+                                <span><i class="fa-solid fa-check"></i>{{ r.vao }}</span><span><i class="fa-solid fa-xmark"></i>{{ r.naoVao }}</span><span><i class="fa-solid fa-question"></i>{{ r.semResposta }}</span>
                             </span>
                             <span *ngIf="etiquetaDestaque(b) as etq" class="cal-b__etq">{{ etq }}</span>
                         </button>
@@ -78,7 +106,7 @@
                     <button *ngIf="b.jogo as j" type="button" class="cal-b cal-b--jogo" [style.--eq]="corJogo(j)" [style.--eq-txt]="corTextoJogo(j)" [style.--eq-bordo]="corBordoJogo(j)"
                         [attr.aria-label]="rotulo(b, d)" (click)="clicar(b)">
                         <span class="cal-b__jogo-cab">
-                            <i class="fa-solid fa-person-skating" aria-hidden="true"></i>Jogo {{ j.hora }}
+                            <i class="fa-solid fa-person-skating" aria-hidden="true"></i><span class="cal-b__jhora">Jogo {{ j.hora }}</span>
                             <span class="cal-b__local">{{ textoCasaFora(j) }}</span>
                         </span>
                         <span class="cal-b__adv">

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AcaoAusencia, AcaoEstadoTreino, CategoriaAusencia, GrupoEventoData, JogoSemanaData, PresencaTreinoData, ResultadoAprovacaoLoteData,
-  ResultadoCopiaData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
+  PorConfirmarAtletaData, ResultadoConfirmarTodosData, ResultadoCopiaData, SemanaAtletasData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
   TreinoData, TreinoDetalheData, TreinosEquipaDiaData
 } from '../pages/micro-ciclo/microCicloData';
 
@@ -66,8 +66,15 @@ export class MicroCicloService {
     return this.put(`mudarEstadoTreino/${this.t}/${idTreino}`, { acao, motivo, versao });
   }
 
-  ajustarConvocatoria(idTreino: number, adicionar: number[], retirar: number[], repor: boolean): Observable<TreinoDetalheData> {
-    return this.put(`ajustarConvocatoria/${this.t}/${idTreino}`, { adicionar, retirar, repor });
+  /** v7 (X3): `fisicos` só vai quando definido (sem o campo, o servidor não mexe nos participantes). */
+  ajustarConvocatoria(idTreino: number, adicionar: number[], retirar: number[], repor: boolean,
+    fisicos?: { idFisico: number; excluidos: number[] }[]): Observable<TreinoDetalheData> {
+    return this.put(`ajustarConvocatoria/${this.t}/${idTreino}`, fisicos ? { adicionar, retirar, repor, fisicos } : { adicionar, retirar, repor });
+  }
+
+  /** v7 (X8): "Os meus atletas"; equipas vazio = as do utilizador. */
+  getMeusAtletas(data: number, equipas: number[]): Observable<SemanaAtletasData> {
+    return this.put(`getMeusAtletas/${this.t}/${data}`, { equipas });
   }
 
   getTreinosEquipaDia(idEquipa: number, data: number): Observable<TreinosEquipaDiaData> {
@@ -134,5 +141,19 @@ export class MicroCicloService {
   indicarAusencia(idTreino: number, acao: AcaoAusencia, versao: number,
     categoria: CategoriaAusencia | null = null, motivo: string | null = null): Observable<TreinoAtletaData> {
     return this.put(`indicarAusencia/${this.t}/${idTreino}`, { acao, categoria, motivo, versao });
+  }
+
+  // --- v8: confirmação "Vou" (só o ATLETA; Y8) ---------------------------------------------------------
+  /** "Vou" (com a sessão que o atleta viu) ou "Anular a confirmação". 409 = mudou entretanto, fora do prazo ou não aprovado. */
+  responderTreino(idTreino: number, acao: 'VOU' | 'ANULAR', sessao: string | null): Observable<TreinoAtletaData> {
+    return this.put(`responderTreino/${this.t}/${idTreino}`, { acao, sessao });
+  }
+
+  confirmarTodos(idJogador: number, itens: { id: number; sessao: string }[]): Observable<ResultadoConfirmarTodosData> {
+    return this.put(`confirmarTodos/${this.t}/${idJogador}`, { itens });
+  }
+
+  getPorConfirmarAtleta(idJogador: number): Observable<PorConfirmarAtletaData> {
+    return this.put(`getPorConfirmarAtleta/${this.t}/${idJogador}`);
   }
 }

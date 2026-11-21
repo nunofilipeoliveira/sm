@@ -202,6 +202,8 @@
                              onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                              alt="Avatar" class="avatar-sm rounded-circle me-2" />
                         <span class="fw-medium">{{jogador.nome_jogador}}</span>
+                        <span *ngFor="let hf of fazFisico(jogador.id_jogador)" class="badge rounded-pill text-bg-light border ms-2 fw-normal" style="white-space: nowrap">
+                          <i class="fa-solid fa-dumbbell me-1" aria-hidden="true"></i>faz o físico {{ hf }}</span>
                       </div>
                     </td>
                     <td class="border-0 text-center" [style]="jogador.estilo_estado">

@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
 import {
   DURACAO_JOGO_MIN, ForaDoPlanoData, ICONE_ESTADO, JogoSemanaData, SIMBOLO_CLUBE_OMISSAO, TEXTO_ESTADO, TreinoData,
   ChaveOrdem, chaveFora, chaveJogo, chaveTreino, comparaItens, corDaEquipa, ehEvento, equipaJogo, simboloClube,
-  textoCasaFora, textoTipo, contrasteDe, tomEscuro
+  textoCasaFora, textoTipo, contrasteDe, tomEscuro, ehLigado, FisicoData, intervaloFisico, fisicosAntes, fisicosDepois, TEXTO_POSICAO, contagemFisico, ninguemFaz, rotuloContagem
 } from '../microCicloData';
 import { inicioPassou, intervalo, minutos } from '../micro-ciclo-datas';
 
@@ -24,7 +24,8 @@ export interface DiaCalendario {
   jogos?: JogoSemanaData[];
 }
 
-export interface MudancaTreino { treino: TreinoData; data: number; horaInicio: string; horaFim: string | null; }
+/** v6 (X9): borda = a pega usada no redimensionar (sem borda = mover). */
+export interface MudancaTreino { treino: TreinoData; data: number; horaInicio: string; horaFim: string | null; borda?: 'ini' | 'fim'; }
 export interface NovoIntervalo { data: number; horaInicio: string; horaFim: string; }
 
 interface Bloco {
@@ -51,8 +52,15 @@ const VAZIA = [17 * 60, 22 * 60];
 const MARGEM = 30;           // folga à volta dos treinos e jogos
 const JANELA_MIN = 3 * 60;
 const PASSO = 15;            // minutos
-const PX_MIN_MINIMO = 0.75;  // abaixo disto há scroll (W8)
+const PX_MIN_MINIMO = 1.1;   // v6.2: 60 min ≥ 66px (hora, equipa e estado sem cortar); abaixo disto há scroll (W8)
 const PX_MIN_MAXIMO = 2.5;
+/** v6.2: níveis de zoom (altura por hora) e a largura mínima de cada dia em cada nível (com scroll horizontal). */
+export const NIVEIS_ZOOM = [1, 1.5, 2, 3];
+const COLUNA_MIN_PX = [0, 0, 170, 220];
+const CHAVE_ZOOM = 'sm.microCiclo.zoomCalendario';
+const LINHA_PX = 15;         // altura de uma linha de texto no bloco (.75rem × 1,25)
+const FIS_PX = 16;           // altura de uma linha do físico (tira)
+const FAIXA_MIN_PX = 92;     // v6.3: "18:00–19:30" a 12px negrito, mais o espaço interior e a faixa da equipa
 const SEM_FIM_MIN = 60;      // treino extra sem hora de fim: altura fixa (como D23)
 const LIMIAR_PX = 4;         // movimento mínimo para contar como arrastar (abaixo disso é um clique)
 const ZONA_ALARGAR_PX = 8;
@@ -124,6 +132,7 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
         this.alargarIni = this.alargarFim = 0;
       }
       this.blocos = this.dias.map(d => this.dispor(d));
+      this.maxFaixas = Math.max(1, ...this.blocos.flat().map(b => b.faixas));
       this.semHora = this.dias.map(d => (d.jogos ?? []).filter(j => isNaN(minutos(j.hora))));
       this.calcularJanela();
       setTimeout(() => this.calcularEscala());
@@ -166,11 +175,60 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
     const topo = el ? el.getBoundingClientRect().top : 200;
     const disponivel = Math.max(320, window.innerHeight - topo - 24);
     const cabecalho = el?.querySelector('.cal-cab')?.getBoundingClientRect().height ?? 48;
-    this.pxMin = Math.min(PX_MIN_MAXIMO, Math.max(PX_MIN_MINIMO, (disponivel - cabecalho) / minutosJanela));
+    const base = Math.min(PX_MIN_MAXIMO, Math.max(PX_MIN_MINIMO, (disponivel - cabecalho) / minutosJanela));
+    this.pxMin = base * NIVEIS_ZOOM[this.zoom];
+    const col = this.colunas?.first?.nativeElement.getBoundingClientRect().width;
+    if (col) { this.larguraCol = col; }
     this.alturaCorpo = disponivel;
   }
 
   get alturaGrelha(): number { return (this.janelaFim - this.janelaIni) * this.pxMin; }
+
+  // --- Zoom (v6.2): mais altura por hora e, nos níveis altos, dias mais largos com scroll horizontal ----------
+  /** Índice em NIVEIS_ZOOM, lembrado neste browser. A conversão píxel↔minuto usa sempre pxMin, que já o inclui. */
+  zoom = MicroCicloZoom.ler();
+  get percentagemZoom(): number { return Math.round(NIVEIS_ZOOM[this.zoom] * 100); }
+  get podeAumentar(): boolean { return this.zoom < NIVEIS_ZOOM.length - 1; }
+  get podeReduzir(): boolean { return this.zoom > 0; }
+  /** v6.3: cada faixa tem largura para "18:00–19:30" inteiro; com muitas sobreposições, os dias alargam (scroll). */
+  get colunaMin(): string { return Math.max(COLUNA_MIN_PX[this.zoom], this.maxFaixas * FAIXA_MIN_PX) + 'px'; }
+  private maxFaixas = 1;
+
+  mudarZoom(passo: number): void {
+    const novo = passo === 0 ? 0 : Math.min(NIVEIS_ZOOM.length - 1, Math.max(0, this.zoom + passo));
+    if (novo === this.zoom) { return; }
+    this.zoom = novo;
+    MicroCicloZoom.gravar(novo);
+    this.calcularEscala();
+    setTimeout(() => this.calcularEscala()); // a largura dos dias muda depois do novo layout
+  }
+
+  // --- Texto que não cabe (v6.2): versão compacta e, se nem assim couber, abre por inteiro com o foco -------------
+  private larguraCol = 160;
+
+  /** Altura (px) de que o bloco precisa para mostrar tudo, numa estimativa pela largura da faixa. */
+  private precisa(b: Bloco, compacto: boolean): number {
+    const t = b.treino;
+    if (!t) { return LINHA_PX * 3 + 14; } // jogo e "fora do plano": 3 linhas (o jogo tem 90 min, cabe sempre)
+    const largura = Math.max(40, this.larguraCol / b.faixas - 16);
+    const linhasDe = (txt: string) => Math.max(1, Math.ceil((txt.length * 6.6) / largura));
+    const nome = this.nomeTreino(t) + (t.subGrupo ? ` (${t.subGrupo})` : '');
+    const fis = (t.fisicos ?? []).reduce((s, f) => s + linhasDe(this.textoFis(f)) * FIS_PX + 2, 0);
+    if (compacto) { return (linhasDe(this.intervaloDe(t) + ' ' + nome) * LINHA_PX) + fis + 8; }
+    const linhas = 1 + linhasDe(nome) + (t.tipo !== 'ESCALAO' && !ehEvento(t) ? 1 : 0) + (t.estado ? 1 : 0)
+      + (this.etiquetaDestaque(b) ? 1 : 0) + (t.respostas ? 1 : 0);
+    return linhas * LINHA_PX + fis + 8;
+  }
+
+  /** 'normal' cabe tudo; 'compacto' junta hora e equipa e o estado fica só no ícone; 'corta' nem assim cabe. */
+  forma(b: Bloco): 'normal' | 'compacto' | 'corta' {
+    const h = this.altura(b.ini, b.fim);
+    if (this.precisa(b, false) <= h) { return 'normal'; }
+    return this.precisa(b, true) <= h ? 'compacto' : 'corta';
+  }
+
+  /** Texto completo para o tooltip do rato (o leitor de ecrã usa o aria-label, com o mesmo conteúdo). */
+  dica(b: Bloco, d: DiaCalendario): string | null { return this.forma(b) === 'normal' ? null : this.rotulo(b, d); }
 
   mostrarDiaInteiro(): void {
     this.diaInteiro = !this.diaInteiro;
@@ -181,7 +239,8 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
   // --- Disposição: blocos sobrepostos ficam lado a lado -----------------------------------------
   private dispor(d: DiaCalendario): Bloco[] {
     const blocos: Bloco[] = [
-      ...d.treinos.map(t => {
+      // v6 (R166): o físico ligado não é bloco nem conta para as faixas nem para a janela
+      ...d.treinos.filter(t => !ehLigado(t)).map(t => {
         const ini = minutos(t.horaInicio);
         const fimReal = t.horaFim ? minutos(t.horaFim) : NaN;
         return { chave: 't' + t.id, treino: t, ini, fim: isNaN(fimReal) ? ini + SEM_FIM_MIN : fimReal, semFim: !t.horaFim, faixa: 0, faixas: 1, ordem: chaveTreino(t) };
@@ -253,7 +312,7 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
   editavel(b: Bloco, dia: DiaCalendario): boolean {
     const t = b.treino;
     return !!t && this.podeEditar && !this.somenteLeitura && !dia.passado && !['CANCELADO', 'REALIZADO'].includes(t.estado)
-      && !inicioPassou(t.data, t.horaInicio);
+      && !inicioPassou(t.data, t.inicioSessao ?? t.horaInicio);
   }
 
   rotulo(b: Bloco, d: DiaCalendario): string {
@@ -267,10 +326,23 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
       (ehEvento(t) ? '' + (t.nomeGrupo ?? '') : t.nomeEquipa) + (t.subGrupo ? ' ' + t.subGrupo : ''), `${d.nome} ${intervalo(t.horaInicio, t.horaFim)}`,
       t.tipo !== 'ESCALAO' && !ehEvento(t) ? textoTipo(t) : '', this.somenteLeitura && !t.estado ? '' : TEXTO_ESTADO[t.estado],
       t.numConvocados != null && !ehEvento(t) ? `${t.numConvocados} convocados` : '', this.etiquetaDestaque(b) ?? '',
-      t.numAusencias > 0 ? `${t.numAusencias} avisaram que não vêm` : ''
+      t.respostas ? rotuloContagem(t.respostas) : t.numAusencias > 0 ? `${t.numAusencias} avisaram que não vêm` : '',
+      ...(t.fisicos ?? []).map(f => `físico ${intervaloFisico(f)}${f.posicao ? ' ' + TEXTO_POSICAO[f.posicao] : ''}`
+        + (ninguemFaz(f) ? ', ninguém faz o físico' : this.contagemFis(f, t) ? `, ${this.contagemFis(f, t)} fazem o físico` : ''))
     ];
     return partes.filter(p => p).join(', ');
   }
+
+  // v6 (R166): etiquetas do físico ligado, no topo (antes) ou na base (durante/depois)
+  fisAntes(t: TreinoData): FisicoData[] { return fisicosAntes(t); }
+  fisDepois(t: TreinoData): FisicoData[] { return fisicosDepois(t); }
+  textoFis(f: FisicoData): string { return '+ Físico ' + intervaloFisico(f); }
+  horaFis(f: FisicoData): string { return intervaloFisico(f); }
+  // v7 (R193): "8 de 14" e o aviso com 0 participantes (sem dados v7 não aparecem)
+  contagemFis(f: FisicoData, t: TreinoData): string | null { return ninguemFaz(f) ? null : contagemFisico(f, t.numConvocados); }
+  ninguem(f: FisicoData): boolean { return ninguemFaz(f); }
+  /** Físico sem principal: bloco com aspeto "fora da pista" (Q85). */
+  foraPista(t: TreinoData): boolean { return t.tipo === 'FISICO' && !ehLigado(t) && !ehEvento(t); }
 
   textoTipo(t: TreinoData): string { return textoTipo(t); }
   intervaloDe(t: TreinoData): string { return intervalo(t.horaInicio, t.horaFim); }
@@ -396,7 +468,7 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
       this.recusado.emit('Não é possível pôr um treino num dia ou hora que já passou.');
       return;
     }
-    this.mudar.emit({ treino: t, data: novaData, horaInicio: novoIni, horaFim: novoFim });
+    this.mudar.emit({ treino: t, data: novaData, horaInicio: novoIni, horaFim: novoFim, borda: it.tipo === 'redimensionar' ? it.borda : undefined });
   }
 
   @HostListener('document:keydown.escape')
@@ -424,3 +496,16 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
     this.fantasma = { dia: it.dia, ini: it.ini, fim: it.fim, invalido: d.passado || inicioPassou(d.data, this.hhmm(it.ini)) };
   }
 }
+
+/** v6.2: o nível de zoom do calendário fica neste browser (localStorage); sem acesso, volta ao 100%. */
+const MicroCicloZoom = {
+  ler(): number {
+    try {
+      const n = Number(localStorage.getItem(CHAVE_ZOOM));
+      return Number.isInteger(n) && n >= 0 && n < NIVEIS_ZOOM.length ? n : 0;
+    } catch { return 0; }
+  },
+  gravar(n: number): void {
+    try { localStorage.setItem(CHAVE_ZOOM, String(n)); } catch { /* modo privado: fica só nesta sessão */ }
+  }
+};

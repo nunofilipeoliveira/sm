@@ -1,7 +1,14 @@
 <div class="tc-wrap" [class.tc-wrap--aprovar]="aprovavel || podeCopiar">
-<button type="button" class="tc tc--{{ treino.estado | lowercase }}" [style.--eq]="corBordo" [style.--eq-soft]="cor" [style.--eq-txt]="corTexto" [attr.aria-label]="rotulo"
+<button type="button" class="tc tc--{{ treino.estado | lowercase }}" [class.tc--fora-pista]="foraPista" [style.--eq]="corBordo" [style.--eq-soft]="cor" [style.--eq-txt]="corTexto" [attr.aria-label]="rotulo"
     (click)="abrir.emit(treino)">
+    <!-- v6 (R165): o físico ligado é uma linha do cartão: acima do horário se for antes, abaixo nos outros casos -->
+    <span *ngIf="antes.length" class="tc__fis tc__fis--antes">
+        <span *ngFor="let f of antes" class="tc__fis-linha"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f) }}<span *ngIf="contagem(f) as c" class="tc__fis-conta"> · {{ c }}</span><span *ngIf="ninguem(f)" class="tc__fis-alerta"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Ninguém faz o físico</span></span>
+    </span>
     <span class="tc__hora">{{ horas }}</span>
+    <span *ngIf="depois.length" class="tc__fis tc__fis--depois">
+        <span *ngFor="let f of depois" class="tc__fis-linha"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f) }}<span *ngIf="contagem(f) as c" class="tc__fis-conta"> · {{ c }}</span><span *ngIf="ninguem(f)" class="tc__fis-alerta"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Ninguém faz o físico</span></span>
+    </span>
     <span *ngIf="evento" class="tc__tag">Evento</span>
     <span class="tc__equipa">{{ nome }}</span>
     <span *ngIf="treino.subGrupo" class="tc__sub">{{ treino.subGrupo }}</span>
@@ -17,7 +24,13 @@
     <span *ngIf="treino.naoAprovadoATempo" class="tc__alerta">Não aprovado a tempo</span>
     <span *ngIf="!evento" class="tc__contas">
         <span>{{ treino.numConvocados }} convocados</span>
-        <span *ngIf="treino.numAusencias > 0" class="tc__aus">
+        <!-- v8 (R235): "12 ✓ · 2 ✗ · 4 ?" (ícone e número; o rótulo do cartão diz tudo por extenso) -->
+        <span *ngIf="treino.respostas as r" class="tc__resp" [title]="rotuloResp(r)">
+            <span class="tc__resp-n tc__resp-n--vou"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ r.vao }}</span>
+            <span class="tc__resp-n tc__resp-n--nao"><i class="fa-solid fa-xmark" aria-hidden="true"></i>{{ r.naoVao }}</span>
+            <span class="tc__resp-n"><i class="fa-solid fa-question" aria-hidden="true"></i>{{ r.semResposta }}</span>
+        </span>
+        <span *ngIf="!treino.respostas && treino.numAusencias > 0" class="tc__aus">
             <i class="fa-solid fa-circle-minus" aria-hidden="true"></i>{{ treino.numAusencias }}
             {{ treino.numAusencias === 1 ? 'avisou que não vem' : 'avisaram que não vêm' }}
         </span>

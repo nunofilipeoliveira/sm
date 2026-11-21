@@ -1,0 +1,148 @@
+<section class="ma" aria-labelledby="ma-titulo">
+    <h3 id="ma-titulo" class="visually-hidden">Os meus atletas</h3>
+
+    <div class="ma-barra">
+        <label class="ma-filtro">
+            <input type="checkbox" class="form-check-input" [checked]="soConflitos" (change)="alternarConflitos()">
+            Só atletas com conflitos
+        </label>
+        <span class="ma-contador" [class.is-alerta]="numComConflitos > 0" aria-live="polite">
+            <i *ngIf="numComConflitos > 0" class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            {{ numComConflitos === 0 ? 'Sem sobreposições esta semana' : numComConflitos === 1 ? '1 atleta com sobreposições' : numComConflitos + ' atletas com sobreposições' }}
+        </span>
+        <ng-container *ngIf="comRespostas">
+            <label class="ma-filtro">
+                <input type="checkbox" class="form-check-input" [checked]="soSemResposta" (change)="alternarSemResposta()">
+                Só atletas sem resposta
+            </label>
+            <span class="ma-contador" aria-live="polite">
+                <i class="fa-solid fa-question me-1" aria-hidden="true"></i>{{ numPorConfirmar === 1 ? '1 atleta com treinos por confirmar' : numPorConfirmar + ' atletas com treinos por confirmar' }}
+            </span>
+        </ng-container>
+        <span class="ma-legenda" aria-hidden="true">
+            <span class="ma-marca ma-marca--outro">outro escalão</span> não abre o detalhe
+        </span>
+    </div>
+
+    <p *ngIf="semana.semPlano" class="ma-nota">Esta semana ainda não tem plano: aparecem só os jogos.</p>
+    <p *ngIf="grupos.length === 0" class="ma-vazio">
+        {{ soConflitos || soSemResposta ? 'Nenhum atleta corresponde aos filtros escolhidos.' : 'Não há atletas ativos nas equipas escolhidas.' }}
+    </p>
+
+    <!-- ≥ 768px: atletas × dias (cabeçalho e nomes fixos; scroll horizontal no contentor) -->
+    <div *ngIf="largo && grupos.length > 0" class="ma-scroll">
+        <table class="ma-tabela">
+            <caption class="visually-hidden">Atividades da semana de cada atleta, por dia</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="ma-th-atleta">Atleta</th>
+                    <th *ngFor="let d of dias" scope="col" class="ma-th-dia" [class.is-hoje]="d.hoje">
+                        <span class="ma-th-dia__abrev">{{ d.abrev }}</span>
+                        <span class="ma-th-dia__num">{{ d.date.getDate() }}</span>
+                        <span *ngIf="d.hoje" class="ma-hoje">Hoje</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody *ngFor="let g of grupos; trackBy: trackGrupo">
+                <tr class="ma-grupo">
+                    <th scope="rowgroup" [attr.colspan]="dias.length + 1">{{ g.nome }}</th>
+                </tr>
+                <tr *ngFor="let l of g.linhas; trackBy: trackLinha" [class.has-conflito]="l.atleta.comConflitos">
+                    <th scope="row" class="ma-atleta">
+                        <span class="ma-atleta__nome">{{ l.atleta.nome }}</span>
+                        <span class="ma-atleta__equipas">
+                            <span *ngFor="let e of l.atleta.equipas" class="ma-eq" [style.--eq]="corEquipa(e)" [style.--eq-bordo]="corEquipaBordo(e)">{{ nomeEquipa(e) }}</span>
+                        </span>
+                    </th>
+                    <td *ngFor="let d of dias; let k = index" class="ma-celula" [class.is-hoje]="d.hoje" [class.has-conflito]="l.conflitos[k].length > 0">
+                        <span class="visually-hidden">{{ rotuloCelula(l, d) }}: </span>
+                        <ng-container *ngTemplateOutlet="celula; context: { $implicit: l, k: k }"></ng-container>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- < 768px: um dia de cada vez (R214) -->
+    <ng-container *ngIf="!largo && grupos.length > 0">
+        <div class="ma-dias" role="group" aria-label="Escolher o dia">
+            <button *ngFor="let d of dias; let i = index" type="button" class="ma-dia-btn" [class.is-active]="i === dia" [class.is-hoje]="d.hoje"
+                [attr.aria-pressed]="i === dia" (click)="escolherDia(i)" [attr.aria-label]="d.nome + ', ' + d.diaMes">
+                <span>{{ d.hoje ? 'hoje' : d.abrev }}</span><strong>{{ d.date.getDate() }}</strong>
+            </button>
+        </div>
+        <h4 class="ma-dia-titulo">{{ dias[dia].nome }}, {{ dias[dia].diaMes }}</h4>
+        <section *ngFor="let g of grupos; trackBy: trackGrupo" class="ma-m-grupo" [attr.aria-label]="g.nome">
+            <h5 class="ma-m-grupo__nome">{{ g.nome }}</h5>
+            <ul class="ma-m-lista">
+                <li *ngFor="let l of g.linhas; trackBy: trackLinha" class="ma-m-atleta" [class.has-conflito]="l.conflitos[dia].length > 0">
+                    <div class="ma-m-atleta__cab">
+                        <span class="ma-atleta__nome">{{ l.atleta.nome }}</span>
+                        <span class="ma-atleta__equipas">
+                            <span *ngFor="let e of l.atleta.equipas" class="ma-eq" [style.--eq]="corEquipa(e)" [style.--eq-bordo]="corEquipaBordo(e)">{{ nomeEquipa(e) }}</span>
+                        </span>
+                    </div>
+                    <ng-container *ngTemplateOutlet="celula; context: { $implicit: l, k: dia }"></ng-container>
+                </li>
+            </ul>
+        </section>
+    </ng-container>
+</section>
+
+<!-- O conteúdo de uma célula: os conflitos (texto e ícone) e as sessões do dia -->
+<ng-template #celula let-l let-k="k">
+    <p *ngFor="let c of l.conflitos[k]" class="ma-conflito"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ c }}</p>
+    <span *ngIf="l.dias[k].length === 0" class="ma-sem" aria-hidden="true">—</span>
+    <span *ngIf="l.dias[k].length === 0" class="visually-hidden">sem atividades</span>
+    <ul *ngIf="l.dias[k].length > 0" class="ma-itens">
+        <li *ngFor="let s of l.dias[k]">
+            <ng-container *ngTemplateOutlet="s.item.idTreino ? itemBotao : itemLeitura; context: { $implicit: s }"></ng-container>
+        </li>
+    </ul>
+</ng-template>
+
+<ng-template #itemBotao let-s>
+    <button type="button" class="ma-item ma-item--abre" [class.is-conflito]="s.item.conflito" [class.is-outro]="!s.item.minha"
+        [class.is-pendente]="s.item.estado === 'PENDENTE' || s.item.estado === 'RASCUNHO'" [class.is-ausente]="!!s.item.ausencia"
+        [class.is-jogo]="s.item.tipo === 'JOGO'" [class.is-fora-pista]="s.item.tipo === 'TREINO' && s.item.tipoTreino === 'FISICO'"
+        [style.--eq]="cor(s.item)" [style.--eq-txt]="corTexto(s.item)" [style.--eq-bordo]="corBordo(s.item)"
+        [attr.aria-label]="rotuloItem(s)" (click)="abrirItem(s)">
+        <ng-container *ngTemplateOutlet="itemConteudo; context: { $implicit: s }"></ng-container>
+    </button>
+</ng-template>
+
+<ng-template #itemLeitura let-s>
+    <div class="ma-item" [class.is-conflito]="s.item.conflito" [class.is-outro]="!s.item.minha"
+        [class.is-pendente]="s.item.estado === 'PENDENTE' || s.item.estado === 'RASCUNHO'" [class.is-ausente]="!!s.item.ausencia"
+        [class.is-jogo]="s.item.tipo === 'JOGO'" [class.is-fora-pista]="s.item.tipo === 'TREINO' && s.item.tipoTreino === 'FISICO'"
+        [style.--eq]="cor(s.item)" [style.--eq-txt]="corTexto(s.item)" [style.--eq-bordo]="corBordo(s.item)"
+        role="group" [attr.aria-label]="rotuloItem(s)">
+        <ng-container *ngTemplateOutlet="itemConteudo; context: { $implicit: s }"></ng-container>
+    </div>
+</ng-template>
+
+<ng-template #itemConteudo let-s>
+    <span *ngFor="let f of s.antes" class="ma-fis" aria-hidden="true">
+        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span> · antes
+    </span>
+    <span class="ma-item__cab" aria-hidden="true">
+        <span class="sm-hora ma-item__hora">{{ horas(s.item) }}</span>
+        <span class="ma-item__eq">{{ equipa(s.item) }}</span>
+        <span *ngIf="s.item.resposta as r" class="ma-resp-ico ma-resp-ico--{{ r.estado | lowercase }}" [title]="textoRespostaItem(r)"><i class="fa-solid {{ iconeDe(r) }}"></i></span>
+    </span>
+    <span class="ma-item__corpo" aria-hidden="true">
+        <span class="ma-item__tipo"><i class="fa-solid {{ icone(s.item) }}"></i>{{ tipo(s.item) }}<ng-container *ngIf="s.item.tipo === 'JOGO'"> · {{ jogoTexto(s.item) }}</ng-container></span>
+        <span *ngIf="s.item.local" class="ma-item__local"><i class="fa-solid fa-location-dot"></i>{{ s.item.local }}</span>
+        <span class="ma-marcas">
+            <span *ngIf="!s.item.minha" class="ma-marca ma-marca--outro">outro escalão</span>
+            <span *ngIf="s.item.estado === 'PENDENTE'" class="ma-marca ma-marca--pendente"><i class="fa-solid fa-hourglass-half"></i>por aprovar</span>
+            <span *ngIf="s.item.estado === 'RASCUNHO'" class="ma-marca ma-marca--pendente"><i class="fa-solid fa-pen"></i>rascunho</span>
+            <span *ngIf="s.item.conflito" class="ma-marca ma-marca--conflito"><i class="fa-solid fa-triangle-exclamation"></i>sobreposição</span>
+        </span>
+        <span *ngIf="respostaCorpo(s.item) as r" class="ma-resp ma-resp--{{ r.estado | lowercase }}"><i class="fa-solid {{ iconeDe(r) }}"></i>{{ textoRespostaItem(r) }}</span>
+        <span *ngIf="ausencia(s.item) as a" class="ma-ausencia"><i class="fa-solid fa-circle-minus"></i>{{ a }}</span>
+    </span>
+    <span *ngFor="let f of s.depois" class="ma-fis ma-fis--depois" aria-hidden="true">
+        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span> · {{ posicaoTexto(s.item, f) }}
+    </span>
+</ng-template>

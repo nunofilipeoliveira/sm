@@ -88,3 +88,59 @@
   .mca-vista { width: 100%; }
   .mca-vista__btn { flex: 1 1 0; padding: 0 6px; }
 }
+
+// v6.2: físico ligado "agrafado" ao item (de bordo a bordo, encostado à faixa da equipa)
+.mca-fis {
+  align-self: stretch;
+  margin: 2px -10px;
+  padding: 2px 10px;
+  border-top: 1px dashed var(--eq-bordo, var(--sm-ink-3));
+  border-bottom: 1px dashed var(--eq-bordo, var(--sm-ink-3));
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  i { color: var(--eq-bordo, var(--sm-ink-2)); }
+}
+.mca-fis:first-child { margin-top: -8px; border-top: 0; }
+
+// v6.3: as horas nunca partem nem se cortam (algarismos de largura fixa)
+.sm-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mca-item__hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+// v7 (R195): o destaque "o teu" só no físico em que o atleta participa
+.mca-fis { flex-wrap: wrap; }
+.mca-fis__meu {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sm-ink);
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+// v8 (R225): aviso "Tens N treinos por confirmar"
+.mca-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--sm-line);
+  border-left: 4px solid var(--sm-primary);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-primary-soft);
+}
+.mca-aviso__texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--sm-ink);
+  span { color: var(--sm-ink-2); }
+}
+.mca-aviso__acoes { display: flex; flex-wrap: wrap; gap: 8px; .btn { margin: 0; min-height: 44px; } }

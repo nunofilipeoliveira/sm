@@ -22,7 +22,7 @@
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; // v6.2: parte só palavras que não cabem (não "Sub-1|5")
 
   &:hover { border-color: var(--sm-ink-3); border-left-color: var(--eq); }
   &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
@@ -121,3 +121,57 @@
 .tc-acoes > :last-child { border-bottom-right-radius: var(--sm-r-ctrl); }
 
 .tc__tag { padding: 0 6px; border-radius: 999px; background: var(--sm-surface); color: var(--sm-ink); font-size: .7rem; font-weight: 700; }
+
+// --- v6.2 (R165): físico ligado "agrafado" ao cartão do principal --------------------------------------
+// A tira vai de bordo a bordo e encosta à faixa da equipa (que continua por ela): faz parte do mesmo cartão.
+// O traço tracejado (no tom da equipa) é o sinal "fora da pista", o mesmo do calendário e do físico avulso.
+.tc__fis {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-self: stretch;
+  margin: 4px -10px 4px -12px;
+  padding: 3px 10px 3px 12px;
+  border-top: 1px dashed var(--eq);
+  border-bottom: 1px dashed var(--eq);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: .75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tc__fis--antes { margin-top: -8px; border-top: 0; border-top-right-radius: calc(var(--sm-r-ctrl) - 1px); }
+.tc__fis-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  i { flex: 0 0 auto; color: var(--eq); }
+}
+.tc--cancelado .tc__fis-linha { text-decoration: line-through; color: var(--sm-ink-2); }
+
+// Físico avulso: contorno tracejado (também à esquerda, ao contrário do rascunho) e riscas verticais
+.tc--fora-pista {
+  border-style: dashed;
+  border-color: var(--eq);
+  background-image: repeating-linear-gradient(90deg, rgba(24, 32, 49, .08) 0 2px, transparent 2px 8px);
+}
+
+// v6.3: as horas nunca partem nem se cortam (algarismos de largura fixa)
+.sm-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tc__hora { white-space: nowrap; }
+
+// v7 (R193): contagem dos participantes e aviso "Ninguém faz o físico" (ícone e texto, não só cor)
+.tc__fis-conta { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sm-ink-2); }
+.tc__fis-alerta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: 6px;
+  color: var(--sm-warning-ink);
+  font-weight: 700;
+}
+.tc__fis-linha { flex-wrap: wrap; }
+
+// v8 (R235): contagem das respostas, sempre com ícone e número (a cor só reforça; texto por extenso no rótulo)
+.tc__resp { display: inline-flex; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tc__resp-n { display: inline-flex; align-items: baseline; gap: 3px; font-weight: 700; i { font-size: .85em; } }

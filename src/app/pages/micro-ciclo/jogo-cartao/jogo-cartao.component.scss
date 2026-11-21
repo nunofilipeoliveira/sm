@@ -41,3 +41,6 @@
 
 .jc--leitura { cursor: default; &:hover { box-shadow: none; } }
 .jc__etq { align-self: flex-start; padding: 0 6px; border-radius: 999px; background: var(--eq); color: var(--eq-txt, var(--sm-ink)); font-size: .7rem; font-weight: 700; }
+
+// v6.3: a hora do jogo nunca parte
+.jc__hora { white-space: nowrap; }

@@ -9,6 +9,14 @@
         </div>
     </header>
 
+    <!-- v8 (R225): confirmar de uma vez os treinos da semana mostrada que ainda não têm resposta -->
+    <div *ngIf="!loading && porConfirmar.length > 0" class="mt-lote" role="status">
+        <span><i class="fa-solid fa-question" aria-hidden="true"></i>{{ porConfirmar.length === 1 ? '1 treino sem a tua resposta' : porConfirmar.length + ' treinos sem a tua resposta' }}</span>
+        <button type="button" class="btn btn-success" [disabled]="aGravar !== 0" (click)="confirmarTodos()">
+            <i class="fa-solid fa-check me-1" aria-hidden="true"></i>{{ porConfirmar.length === 1 ? 'Confirmar que vou' : 'Confirmar os ' + porConfirmar.length + ' treinos' }}
+        </button>
+    </div>
+
     <div *ngIf="loading" class="d-flex justify-content-center py-3">
         <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
     </div>
@@ -30,7 +38,8 @@
 
                 <app-jogo-cartao *ngFor="let j of d.jogos" [jogo]="j" [modoAtleta]="true" [style.order]="ordemJogo(d, j)"></app-jogo-cartao>
                 <article *ngFor="let t of d.treinos" [style.order]="ordemTreino(d, t)" [style.--eq]="corFundo(t)" [style.--eq-txt]="corTexto(t)" [style.--eq-bordo]="corBordo(t)" class="mt-treino" [class.mt-treino--cancelado]="t.estado === 'CANCELADO'"
-                    [class.mt-treino--falta]="t.ausencia" [attr.aria-label]="t.nomeEquipa + ', ' + intervalo(t.horaInicio, t.horaFim)">
+                    [class.mt-treino--falta]="t.ausencia" [attr.aria-label]="t.nomeEquipa + ', ' + intervalo(t.horaInicio, t.horaFim) + (t.fisicos?.length ? ', com treino físico' : '')">
+                    <p *ngFor="let f of fisicosAntes(t)" class="mt-info mt-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFisico(f, t.local) }}</p>
                     <div class="mt-treino__linha">
                         <span class="mt-hora">{{ intervalo(t.horaInicio, t.horaFim) }}</span>
                         <span *ngIf="t.estado === 'CANCELADO'" class="mt-tag mt-tag--cancelado">
@@ -45,6 +54,7 @@
                         <i *ngIf="t.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>
                         {{ t.tipo === 'ESCALAO' ? t.nomeEquipa : textoTipo(t) + ', ' + t.nomeEquipa }}<ng-container *ngIf="t.subGrupo"> ({{ t.subGrupo }})</ng-container>
                     </p>
+                    <p *ngFor="let f of fisicosDepois(t)" class="mt-info mt-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFisico(f, t.local) }}</p>
                     <p *ngIf="t.local" class="mt-info"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t.local }}</p>
                     <p *ngIf="t.observacoes" class="mt-info">{{ t.observacoes }}</p>
                     <p *ngIf="t.sobreposto" class="mt-aviso">
@@ -62,11 +72,26 @@
                             <p *ngIf="t.ausencia.pendenteConfirmacao" class="mt-aviso mb-0">Este treino mudou. Confirma se continuas a não ir.</p>
                         </div>
 
+                        <!-- v8: a resposta do atleta (ícone e texto) -->
+                        <p *ngIf="confirmou(t)" class="mt-resposta mt-resposta--vou" role="status">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i><strong>Confirmaste que vais</strong><ng-container *ngIf="t.dataConfirmacao"> · {{ formataTimestamp(t.dataConfirmacao, true) }}</ng-container>
+                        </p>
+                        <p *ngIf="t.resposta === 'VOU' && t.caducada && !t.ausencia" class="mt-resposta mt-resposta--mudou" role="status">
+                            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i><strong>Mudou desde a tua confirmação</strong>: confirma de novo.
+                        </p>
+                        <p *ngIf="v8(t) && t.podeResponder && !t.resposta && !t.ausencia" class="mt-resposta">
+                            <i class="fa-solid fa-question" aria-hidden="true"></i>Ainda não respondeste. Vais a este treino?
+                        </p>
+
                         <p *ngIf="t.prazoTerminado" class="mt-info">O prazo para avisar terminou. Fala com o teu treinador.</p>
 
                         <div *ngIf="idForm !== t.id" class="mt-acoes">
+                            <button *ngIf="v8(t) && !t.ausencia && !confirmou(t)" type="button" class="btn btn-success" [disabled]="!t.podeResponder || aGravar === t.id"
+                                (click)="responder(t, 'VOU')"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>Vou</button>
                             <button *ngIf="!t.ausencia" type="button" class="btn btn-outline-danger" [disabled]="t.prazoTerminado || aGravar === t.id"
-                                (click)="abrirForm(t)">Não vou</button>
+                                (click)="abrirForm(t)"><i class="fa-solid fa-xmark me-1" aria-hidden="true"></i>Não vou</button>
+                            <button *ngIf="confirmou(t)" type="button" class="btn btn-link mt-anular" [disabled]="!t.podeResponder || aGravar === t.id"
+                                (click)="responder(t, 'ANULAR')">Anular a confirmação</button>
                             <button *ngIf="t.ausencia?.pendenteConfirmacao" type="button" class="btn btn-primary"
                                 [disabled]="t.prazoTerminado || aGravar === t.id" (click)="enviar(t, 'CONFIRMAR')">Continuo a não ir</button>
                             <button *ngIf="t.ausencia" type="button" class="btn btn-outline-primary" [disabled]="t.prazoTerminado || aGravar === t.id"
