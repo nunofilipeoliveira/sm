@@ -1,0 +1,136 @@
+// "Balneários da semana": o mesmo invólucro dos painéis vizinhos (Cores, Grupos). Só tokens --sm-*; alvos de 44px.
+:host { display: block; }
+
+.bs {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+
+.bs-titulo {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; border-radius: 4px; }
+}
+
+.bs-texto { margin: 6px 0 10px; max-width: 80ch; font-size: .8125rem; color: var(--sm-ink-2); }
+.bs-nota { font-size: .8125rem; color: var(--sm-ink-2); }
+
+.bs-barra, .bs-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.bs-btn { min-height: 44px; margin: 0; }
+.bs-alterar { padding: 0 8px; font-weight: 600; text-decoration: underline; color: var(--sm-primary); }
+
+.bs-erro, .bs-ok {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--sm-r-ctrl);
+  font-weight: 600;
+}
+.bs-erro { background: var(--sm-danger-soft); color: var(--sm-danger-ink); border: 1px solid var(--sm-danger-line); }
+.bs-ok { background: var(--sm-success-soft); color: var(--sm-success-ink); border: 1px solid var(--sm-success-line); }
+
+.bs-dia { margin-top: 12px; }
+.bs-dia__titulo { margin: 0 0 4px; font-size: .875rem; font-weight: 700; color: var(--sm-ink); }
+
+.bs-lista { list-style: none; margin: 0; padding: 0; }
+
+// Um evento: título, balneários por lado (no jogo, equipa e adversário) e os avisos
+.bs-ev {
+  padding: 8px 0 8px 10px;
+  border-top: 1px solid var(--sm-line);
+  border-left: 3px solid var(--sm-line);
+  &.is-jogo { border-left-style: double; border-left-width: 4px; }
+}
+.bs-ev__cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.bs-ev__titulo { font-weight: 600; color: var(--sm-ink); overflow-wrap: anywhere; }
+.bs-ev__bal { margin: 2px 0 0; color: var(--sm-ink); }
+.bs-ev__lado { margin-right: 4px; font-size: .8125rem; font-weight: 600; color: var(--sm-ink-2); float: none; width: auto; padding: 0; }
+.bs-sem { color: var(--sm-ink-2); font-style: italic; }
+
+.bs-avisos {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  li { display: flex; gap: 6px; align-items: baseline; font-size: .8125rem; font-weight: 600; color: var(--sm-warning-ink); }
+}
+
+.bs-editar { margin-top: 6px; }
+.bs-editar__lado { border: 0; margin: 0 0 8px; padding: 0; min-width: 0; }
+.bs-opcoes { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+/* v2 (R57): nota discreta num balneário que o evento não pode usar */
+.bs-opcao__nota {
+  font-size: .8125rem;
+  font-weight: 400;
+  color: var(--sm-ink-2);
+}
+
+.bs-opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  cursor: pointer;
+  .form-check-input { float: none; margin: 0; width: 1.25em; height: 1.25em; flex: none; }
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+
+// Pré-visualização: o que está → o que fica, com a mudança escrita (nunca só pela cor)
+.bs-calc {
+  margin: 6px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-info-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-info-soft);
+}
+.bs-calc__titulo { margin: 0; font-size: 1rem; font-weight: 700; color: var(--sm-info-ink); }
+
+.bs-prop {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sm-info-line);
+  &.is-igual { color: var(--sm-ink-2); }
+}
+.bs-prop__evento { font-weight: 600; overflow-wrap: anywhere; }
+.bs-prop__janela { display: block; font-weight: 400; font-size: .8125rem; color: var(--sm-ink-2); }
+.bs-prop__troca { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.bs-prop__de { color: var(--sm-ink-2); }
+.bs-prop__origem { font-size: .8125rem; color: var(--sm-ink-2); }
+.bs-prop .bs-marca { grid-column: 2; grid-row: 1; align-self: start; }
+
+.bs-marca {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--sm-line);
+  background: var(--sm-surface);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  &--novo, &--alterado { border-color: var(--sm-success-line); color: var(--sm-success-ink); }
+  &--retirado, &--sem_livre { border-color: var(--sm-warning-line); color: var(--sm-warning-ink); }
+  &--igual { color: var(--sm-ink-2); }
+}
+
+@media (min-width: 768px) {
+  .bs-prop { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: baseline; }
+  .bs-prop__troca { grid-column: 2; grid-row: 1; }
+  .bs-prop .bs-marca { grid-column: 3; }
+}

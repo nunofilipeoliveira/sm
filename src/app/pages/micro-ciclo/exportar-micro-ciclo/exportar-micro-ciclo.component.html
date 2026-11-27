@@ -1,0 +1,37 @@
+<!-- O mesmo botão em todos os perfis; o painel tem as escolhas do perfil e uma só ação (Partilhar ou Descarregar) -->
+<div ngbDropdown #dd="ngbDropdown" class="emc" placement="bottom-end bottom-start top-end top-start" autoClose="outside"
+    (openChange)="aoAbrir($event)">
+    <button #botao type="button" class="emc-btn" ngbDropdownToggle [disabled]="aGerar">
+        <i class="fa-solid fa-file-export" aria-hidden="true"></i><span>{{ aGerar ? 'A gerar…' : 'Exportar' }}</span>
+    </button>
+    <div ngbDropdownMenu class="emc-painel">
+        <fieldset *ngIf="ambitos.length" class="emc-grupo">
+            <legend class="emc-legenda">O que exportar</legend>
+            <div class="emc-opcoes">
+                <label *ngFor="let a of ambitos" class="emc-opcao" [class.is-active]="ambito === a.id">
+                    <input type="radio" class="visually-hidden" name="emc-ambito" [value]="a.id" [(ngModel)]="ambito">{{ a.texto }}
+                </label>
+            </div>
+        </fieldset>
+        <fieldset class="emc-grupo">
+            <legend class="emc-legenda">Formato</legend>
+            <div class="emc-opcoes">
+                <label class="emc-opcao" [class.is-active]="formato === 'pdf'">
+                    <input type="radio" class="visually-hidden" name="emc-formato" value="pdf" [(ngModel)]="formato">PDF
+                </label>
+                <label class="emc-opcao" [class.is-active]="formato === 'png'">
+                    <input type="radio" class="visually-hidden" name="emc-formato" value="png" [(ngModel)]="formato">Imagem
+                </label>
+            </div>
+        </fieldset>
+        <label *ngIf="mostraBalnearios" class="emc-caixa">
+            <input type="checkbox" class="form-check-input" name="emc-balnearios" [(ngModel)]="incluir">
+            <span>Incluir balneários</span>
+        </label>
+        <p *ngIf="erro" class="emc-erro" role="alert">{{ erro }}</p>
+        <button type="button" class="emc-acao" [disabled]="aGerar" (click)="exportar(dd)">
+            <i class="fa-solid" [class.fa-share-nodes]="telemovel" [class.fa-download]="!telemovel" aria-hidden="true"></i>
+            <span>{{ aGerar ? 'A gerar…' : rotulo }}</span>
+        </button>
+    </div>
+</div>

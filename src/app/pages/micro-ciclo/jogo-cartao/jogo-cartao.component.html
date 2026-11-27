@@ -13,6 +13,7 @@
         <span class="jc__linha">{{ equipa }}</span>
         <span *ngIf="jogo.competicao" class="jc__linha">{{ jogo.competicao }}</span>
         <span *ngIf="resultado" class="jc__res">Resultado {{ resultado }}</span>
+        <span *ngIf="balneariosCurto as b" class="jc__linha jc__bal" [title]="balnearios"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{ b }}</span>
         <span *ngIf="etiquetaAtleta" class="jc__etq">{{ etiquetaAtleta }}</span>
     </span>
 </a>
@@ -32,6 +33,7 @@
         <span class="jc__linha">{{ equipa }}</span>
         <span *ngIf="jogo.competicao" class="jc__linha">{{ jogo.competicao }}</span>
         <span *ngIf="resultado" class="jc__res">Resultado {{ resultado }}</span>
+        <span *ngIf="balneariosCurto as b" class="jc__linha jc__bal" [title]="balnearios"><i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{ b }}</span>
         <span *ngIf="etiquetaAtleta" class="jc__etq">{{ etiquetaAtleta }}</span>
     </span>
 </div>

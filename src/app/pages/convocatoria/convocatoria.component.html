@@ -170,6 +170,13 @@
                                                     class="avatar-md rounded-circle me-3" />
                                                 <span class="atleta-nome">{{ atleta.nome_jogador }}</span>
                                             </div>
+                                            <!-- Indisponibilidades (R26): convocado, mas o atleta indicou que está indisponível -->
+                                            <div *ngIf="atleta.selecionado && indisponivelTexto(atleta) as t" class="conv-indisp">
+                                                <span class="conv-indisp__alerta"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                                    Convocado, mas indicou indisponibilidade ({{ t }})</span>
+                                                <button *ngIf="!isModoVisualizacao" type="button" class="btn btn-sm btn-outline-danger conv-indisp__btn"
+                                                    (click)="passarAIndisponivel(atleta); $event.stopPropagation()">Passar a indisponível</button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -221,6 +228,7 @@
                                                 class="badge bg-secondary">{{ atleta.obs }}</span>
                                             <span *ngIf="!atleta.obs || atleta.obs.trim() === ''" class="text-muted">Sem
                                                 observação</span>
+                                            <small *ngIf="indisponivelTexto(atleta) as t" class="d-block text-muted">Indicado pelo atleta: {{ t }}</small>
                                         </td>
                                         <td *ngIf="!isModoVisualizacao">
                                             <!-- Botão para remover de indisponíveis e voltar para disponíveis, se necessário -->

@@ -39,8 +39,8 @@
                 </div>
                 <!-- Jogos sem hora não têm lugar na janela: ficam aqui -->
                 <button *ngFor="let j of semHora[i]" type="button" class="cal-cab__jogo" [style.--eq]="corJogo(j)"
-                    (click)="abrirJogo.emit(j)" [attr.aria-label]="'Jogo ' + equipaJogo(j) + ', ' + d.nome + ', hora a definir, contra ' + (j.nomeAdversario || 'Adversário')">
-                    <i class="fa-solid fa-person-skating" aria-hidden="true"></i>Jogo, hora a definir
+                    (click)="abrirJogo.emit(j)" [attr.aria-label]="'Jogo ' + equipaJogo(j) + ', ' + d.nome + ', hora a definir, contra ' + (j.nomeAdversario || 'Adversário') + (balneariosJogo(j) ? ', ' + balneariosJogo(j) : '')">
+                    <i class="fa-solid fa-person-skating" aria-hidden="true"></i>Jogo, hora a definir<span *ngIf="balneariosJogoCurto(j) as bal" class="cal-cab__bal">, {{ bal }}</span>
                 </button>
             </div>
         </div>
@@ -90,6 +90,10 @@
                             <span *ngIf="t.respostas as r" class="cal-b__resp" aria-hidden="true">
                                 <span><i class="fa-solid fa-check"></i>{{ r.vao }}</span><span><i class="fa-solid fa-xmark"></i>{{ r.naoVao }}</span><span><i class="fa-solid fa-question"></i>{{ r.semResposta }}</span>
                             </span>
+                            <!-- v2 (R60): última linha, texto curto e discreto; escondida nas caixas compactas -->
+                            <span *ngIf="balneariosTreinoCurto(t) as bal" class="cal-b__linha cal-b__bal" aria-hidden="true">
+                                <i class="fa-solid fa-door-closed"></i>{{ bal }}
+                            </span>
                             <span *ngIf="etiquetaDestaque(b) as etq" class="cal-b__etq">{{ etq }}</span>
                         </button>
                         <ng-container *ngIf="editavel(b, d)">
@@ -114,6 +118,9 @@
                             {{ j.nomeAdversario || 'Adversário' }}
                         </span>
                         <span class="cal-b__linha">{{ equipaJogo(j) }}</span>
+                        <span *ngIf="balneariosJogoCurto(j) as bal" class="cal-b__linha cal-b__bal" aria-hidden="true">
+                            <i class="fa-solid fa-door-closed"></i>{{ bal }}
+                        </span>
                         <span *ngIf="etiquetaDestaque(b) as etq" class="cal-b__etq">{{ etq }}</span>
                     </button>
 

@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AcaoAusencia, AcaoEstadoTreino, CategoriaAusencia, GrupoEventoData, JogoSemanaData, PresencaTreinoData, ResultadoAprovacaoLoteData,
-  PorConfirmarAtletaData, ResultadoConfirmarTodosData, ResultadoCopiaData, SemanaAtletasData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
+  AcaoAusencia, AcaoEstadoTreino, CategoriaAusencia, GrupoEventoData, IndisponibilidadeData, JogoSemanaData, PedidoIndisponibilidadeData, PresencaTreinoData, ResultadoAprovacaoLoteData,
+  PedidoPublicar, PorConfirmarAtletaData, ResultadoConfirmarTodosData, ResultadoCopiaData, SemanaAtletasData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
   TreinoData, TreinoDetalheData, TreinosEquipaDiaData
 } from '../pages/micro-ciclo/microCicloData';
 
@@ -37,8 +37,14 @@ export class MicroCicloService {
     return this.put(`createMicroCiclo/${this.t}`, { dataInicio, copiarDe });
   }
 
-  publicarMicroCiclo(idMicroCiclo: number): Observable<SemanaMicroCicloData> {
-    return this.put(`publicarMicroCiclo/${this.t}/${idMicroCiclo}`);
+  /** v9 (Z1): Rascunho → Em aprovação (os treinos passam a Pendente e os treinadores são avisados). */
+  submeterMicroCiclo(idMicroCiclo: number): Observable<SemanaMicroCicloData> {
+    return this.put(`submeterMicroCiclo/${this.t}/${idMicroCiclo}`);
+  }
+
+  /** v9 (Z1, Z2): Em aprovação → Publicado. Com `pedido`, aprova os pendentes e publica numa só transação. */
+  publicarMicroCiclo(idMicroCiclo: number, pedido?: PedidoPublicar): Observable<SemanaMicroCicloData> {
+    return this.put(`publicarMicroCiclo/${this.t}/${idMicroCiclo}`, pedido ?? {});
   }
 
   cancelarMicroCiclo(idMicroCiclo: number, motivo: string): Observable<SemanaMicroCicloData> {
@@ -124,7 +130,7 @@ export class MicroCicloService {
   }
 
   /** v5 (R144): pendentes das equipas do utilizador (semana atual e seguinte), para o lembrete. */
-  getPendentesMeus(): Observable<{ total: number; ids: number[]; semana: number }> {
+  getPendentesMeus(): Observable<{ total: number; ids: number[]; semana: number; prontos?: number[] }> {
     return this.put(`getPendentesMeus/${this.t}`);
   }
 
@@ -155,5 +161,20 @@ export class MicroCicloService {
 
   getPorConfirmarAtleta(idJogador: number): Observable<PorConfirmarAtletaData> {
     return this.put(`getPorConfirmarAtleta/${this.t}/${idJogador}`);
+  }
+
+  // --- Indisponibilidades (só o ATLETA; desenho §5.1) -------------------------------------------------------
+  /** As ativas e as terminadas ou canceladas dos últimos 30 dias. */
+  getIndisponibilidades(idJogador: number): Observable<IndisponibilidadeData[]> {
+    return this.put(`getIndisponibilidades/${this.t}/${idJogador}`);
+  }
+
+  /** id 0 cria; senão edita. Com `simular`, o servidor corre tudo e anula (Z11): só devolve as contagens. */
+  gravarIndisponibilidade(idJogador: number, pedido: PedidoIndisponibilidadeData): Observable<IndisponibilidadeData> {
+    return this.put(`gravarIndisponibilidade/${this.t}/${idJogador}`, pedido);
+  }
+
+  cancelarIndisponibilidade(idJogador: number, id: number, simular: boolean): Observable<IndisponibilidadeData> {
+    return this.put(`cancelarIndisponibilidade/${this.t}/${idJogador}/${id}`, { simular });
   }
 }

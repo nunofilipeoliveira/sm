@@ -4,16 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { EquipaService } from '../../services/equipa.service';
 import { JogoService } from '../../services/jogo.service';
 import { EstatisticaJogador } from './EstatisticasData';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { JogoData, JogadorJogo } from '../lista-jogos/jogoData';
 import { EquipaData } from '../equipa/equipaData';
+import { normalizar } from '../administracao/convite-link';
 
 @Component({
   selector: 'estatisticas',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonToggleModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './estatisticas.component.html',
-  styleUrl: './estatisticas.component.css'
+  styleUrls: ['../administracao/admin-seccao.css', './estatisticas.component.css']
 })
 export class EstatisticasComponent implements OnInit {
   estatisticas: EstatisticaJogador[] = [];
@@ -22,14 +22,31 @@ export class EstatisticasComponent implements OnInit {
   loading: boolean = true;
   jogos: JogoData[] = [];
   jogosBackup: JogoData[] = [];
-  sortField: string = '';
+  sortField: string = 'nome';
   sortDirection: 'asc' | 'desc' = 'asc';
   filtro: string = 'todos';
   hasEquipaB: boolean = true;
   startDate: string = '';
   endDate: string = '';
-  showDateFilter: boolean = false;
   showAdvanced: boolean = false;
+  pesquisa: string = '';
+
+  // Colunas da vista detalhada (mesma ordem de antes)
+  readonly colunasAvancadas: { campo: keyof EstatisticaJogador; rotulo: string; titulo: string }[] = [
+    { campo: 'golos_normal', rotulo: 'Golo Normal', titulo: 'Golos Normais' },
+    { campo: 'golos_p', rotulo: 'Golo Penalty', titulo: 'Golos de Penalty' },
+    { campo: 'golos_ld', rotulo: 'Golo LD', titulo: 'Golos de Livre Direto' },
+    { campo: 'golos_pp', rotulo: 'Golo PP', titulo: 'Golos de Power Play' },
+    { campo: 'golos_up', rotulo: 'Golo UP', titulo: 'Golos de Under Play' },
+    { campo: 'assistencias', rotulo: 'Assist.', titulo: 'Assistências' },
+    { campo: 'recuperacoes_bola', rotulo: 'Rcp Bola', titulo: 'Recuperações de Bola' },
+    { campo: 'perdas_bola', rotulo: 'Perda Bola', titulo: 'Perdas de Bola' },
+    { campo: 'remates', rotulo: 'Remates', titulo: 'Remates' },
+    { campo: 'faltas', rotulo: 'Faltas', titulo: 'Faltas' },
+    { campo: 'penalty_falhado', rotulo: 'Pen. Fal.', titulo: 'Penalties Falhados' },
+    { campo: 'ld_falhado', rotulo: 'LD Fal.', titulo: 'Livres Diretos Falhados' }
+  ];
+  jogosFiltrados: number = 0;
 
   constructor(private equipaService: EquipaService, private jogoService: JogoService) { }
 
@@ -100,6 +117,7 @@ export class EstatisticasComponent implements OnInit {
     jogosParm.forEach(jogo => {
       if (jogo.estado === 'CONCLUIDO') {
         jogo.jogadores.forEach((jogador: JogadorJogo) => {
+          if (jogador.estado === 'INDISPONÍVEL') { return; } // R30, Q11: um indisponível não jogou
           if (!statsMap.has(jogador.id_jogador)) {
             statsMap.set(jogador.id_jogador, {
               id_jogador: jogador.id_jogador,
@@ -192,8 +210,27 @@ export class EstatisticasComponent implements OnInit {
     this.applyFilters();
   }
 
-  toggleDateFilter(): void {
-    this.showDateFilter = !this.showDateFilter;
+  // Pesquisa só no cliente: não mexe nos cálculos, apenas nas linhas mostradas
+  get visiveis(): EstatisticaJogador[] {
+    const termo = normalizar(this.pesquisa.trim());
+    return termo ? this.estatisticas.filter(e => normalizar(e.nome).includes(termo)) : this.estatisticas;
+  }
+
+  get temFiltros(): boolean {
+    return this.filtro !== 'todos' || this.filtroCompeticao !== 'todas' || !!this.startDate || !!this.endDate;
+  }
+
+  limparFiltros(): void {
+    this.filtro = 'todos';
+    this.filtroCompeticao = 'todas';
+    this.startDate = '';
+    this.endDate = '';
+    this.applyFilters();
+  }
+
+  ariaSort(campo: string): string | null {
+    if (this.sortField !== campo) { return 'none'; }
+    return this.sortDirection === 'asc' ? 'ascending' : 'descending';
   }
 
   applyFilters(): void {
@@ -222,6 +259,7 @@ export class EstatisticasComponent implements OnInit {
       filteredJogos = filteredJogos.filter(jogo => new Date(jogo.data) <= end);
     }
 
+    this.jogosFiltrados = filteredJogos.filter(jogo => jogo.estado === 'CONCLUIDO').length;
     this.calculateEstatisticas(filteredJogos);
   }
 
@@ -230,7 +268,8 @@ export class EstatisticasComponent implements OnInit {
       this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
       this.sortField = field;
-      this.sortDirection = 'asc';
+      // Nome de A a Z; números do maior para o menor (ex. melhores marcadores primeiro)
+      this.sortDirection = field === 'nome' ? 'asc' : 'desc';
     }
     this.sortEstatisticas();
   }
@@ -239,6 +278,10 @@ export class EstatisticasComponent implements OnInit {
     this.estatisticas.sort((a, b) => {
       let aValue: any = a[this.sortField as keyof EstatisticaJogador];
       let bValue: any = b[this.sortField as keyof EstatisticaJogador];
+      if (typeof aValue === 'string') {
+        const c = aValue.localeCompare(bValue, 'pt');
+        return this.sortDirection === 'asc' ? c : -c;
+      }
       if (this.sortDirection === 'asc') {
         return aValue > bValue ? 1 : -1;
       } else {

@@ -1,114 +1,144 @@
 <!-- src/app/pages/gestao-clubes/gestao-clubes.component.html -->
-<div class="container mt-4">
-  <div class="row">
-    <div class="col-md-12">
-      <h2 class="text-center mb-4">Gestão de Clubes</h2>
-
-      <div class="card shadow mb-4">
-        <div class="card-header">
-          <h4 class="card-title">Lista de Clubes</h4>
+<div class="container-fluid clubes-pagina">
+  <div class="card">
+    <div class="card-body">
+      <div class="seccao-topo">
+        <div>
+          <h5 id="titulo-clubes">Clubes</h5>
+          <span class="sub-linha" *ngIf="!loading && !errorMessage">
+            {{ clubes.length }} {{ clubes.length === 1 ? 'clube registado' : 'clubes registados' }}
+          </span>
         </div>
-        <div class="card-body">
-          <div *ngIf="loading" class="d-flex justify-content-center">
-            <div class="spinner-border text-danger" role="status">
-              <span class="sr-only"></span>
-            </div>
-          </div>
-          <div *ngIf="!loading && clubes.length > 0">
-            <div class="table-responsive">
-              <table class="table project-list-table align-middle">
-                <thead>
-                  <tr>
-                    <th>Logo</th>
-                    <th>Nome</th>
-                  
-                    <th class="td-total">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let clube of clubes">
-                    <td>
-                      <img src="assets/img/clubes/clube_{{clube.id}}.png" onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'"
-                           alt="Logo do Clube" class="avatar-sm rounded-circle me-2" />
-                    </td>
-                    <td>{{ clube.nome }}</td>
-                  
-                    <td class="td-total">
-                      <button (click)="verDetalhesClube(clube)" class="btn btn-info btn-sm">
-                        <span class="d-none d-md-inline"> Ver Detalhes</span>
-                      </button>
-                      <!-- Adicione outros botões de ação aqui, se necessário -->
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div *ngIf="!loading && clubes.length === 0">
-            <p class="text-center text-muted">{{ errorMessage || 'Nenhum clube cadastrado.' }}</p>
-          </div>
-          <div class="text-center mt-3">
-            <button class="btn btn-primary" (click)="adicionarNovoClube()">
-              <b>+</b> Adicionar Novo Clube
-            </button>
-          </div>
+        <div class="seccao-acoes">
+          <button *ngIf="!formAberto" type="button" class="btn btn-primary btn-sm" (click)="abrirFormulario()"
+            aria-controls="form-novo-clube" [attr.aria-expanded]="formAberto">
+            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar clube
+          </button>
         </div>
       </div>
+
+      <div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
+        {{ sucesso }}
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
+      </div>
+      <div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
+        {{ erro }}
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
+      </div>
+
+      <!-- Novo clube -->
+      <form *ngIf="formAberto" id="form-novo-clube" class="novo-clube"
+        (ngSubmit)="adicionarNovoClube()" aria-labelledby="titulo-novo-clube" novalidate>
+        <h6 id="titulo-novo-clube" class="novo-titulo">Novo clube</h6>
+        <p class="novo-ajuda">Os campos com <span class="obrigatorio" aria-hidden="true">*</span> são obrigatórios.</p>
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <label for="novo-nome" class="form-label">Nome do clube <span class="obrigatorio" aria-hidden="true">*</span></label>
+            <input #campoNome id="novo-nome" type="text" class="form-control" name="nome" required maxlength="100"
+              autocomplete="off" [(ngModel)]="novo.nome" (ngModelChange)="verificarDuplicados()"
+              [class.is-invalid]="iguais.length > 0" aria-required="true"
+              aria-describedby="novo-nome-aviso">
+            <div id="novo-nome-aviso" aria-live="polite">
+              <div *ngIf="iguais.length > 0" class="conflito conflito-igual">
+                <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+                <div>
+                  <strong>Este clube já existe.</strong> Não é possível adicionar outro com o mesmo nome.
+                  <ul class="conflito-lista">
+                    <li *ngFor="let c of iguais">
+                      <img src="assets/img/clubes/clube_{{c.id}}.png" onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'" alt="" class="escudo escudo-mini">
+                      <button type="button" class="btn btn-link p-0" (click)="verDetalhesClube(c)">{{ c.nome }}</button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div *ngIf="iguais.length === 0 && parecidos.length > 0" class="conflito conflito-parecido">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>
+                  <strong>Há {{ parecidos.length === 1 ? 'um clube com nome parecido' : 'clubes com nomes parecidos' }}.</strong>
+                  Confirme que não é o mesmo antes de adicionar.
+                  <ul class="conflito-lista">
+                    <li *ngFor="let c of parecidos">
+                      <img src="assets/img/clubes/clube_{{c.id}}.png" onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'" alt="" class="escudo escudo-mini">
+                      <button type="button" class="btn btn-link p-0" (click)="verDetalhesClube(c)">{{ c.nome }}</button>
+                    </li>
+                  </ul>
+                  <div class="form-check mt-1">
+                    <input id="confirmar-parecido" class="form-check-input" type="checkbox" name="confirmarParecido"
+                      [(ngModel)]="confirmarParecido">
+                    <label for="confirmar-parecido" class="form-check-label">É um clube diferente</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <label for="novo-pavilhao" class="form-label">Pavilhão</label>
+            <input id="novo-pavilhao" type="text" class="form-control" name="pav_nome" maxlength="100"
+              [(ngModel)]="novo.pav_nome">
+          </div>
+          <div class="col-12 col-lg-6">
+            <label for="novo-endereco" class="form-label">Endereço do pavilhão</label>
+            <input id="novo-endereco" type="text" class="form-control" name="pav_endereco" maxlength="200"
+              [(ngModel)]="novo.pav_endereco">
+          </div>
+          <div class="col-12 col-lg-6">
+            <label for="novo-link" class="form-label">Link do mapa</label>
+            <input id="novo-link" type="url" class="form-control" name="pav_link" maxlength="500"
+              placeholder="https://maps.google.com/..." [(ngModel)]="novo.pav_link">
+          </div>
+        </div>
+
+        <div class="novo-acoes">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fecharFormulario()">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="!podeGravar">
+            <span *ngIf="aGravar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            Adicionar clube
+          </button>
+        </div>
+      </form>
+
+      <!-- Pesquisa -->
+      <div class="filtros" *ngIf="!loading && !errorMessage && clubes.length > 0">
+        <input type="search" class="form-control pesquisa" placeholder="Pesquisar por nome, pavilhão ou endereço"
+          aria-label="Pesquisar clubes por nome, pavilhão ou endereço" [(ngModel)]="pesquisa" (ngModelChange)="aplicarPesquisa()">
+      </div>
+
+      <div *ngIf="loading" class="carregar">
+        <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+      </div>
+      <div *ngIf="!loading && errorMessage" class="alert alert-danger" role="alert">
+        {{ errorMessage }}
+        <a href="javascript:void(0)" class="ms-2" (click)="carregarClubes()">Tentar de novo</a>
+      </div>
+
+      <ng-container *ngIf="!loading && !errorMessage">
+        <p *ngIf="clubes.length === 0" class="text-muted">
+          Ainda não há clubes. Use "Adicionar clube" para registar o primeiro.
+        </p>
+        <p *ngIf="clubes.length > 0 && filtrados.length === 0" class="text-muted">
+          Nenhum clube corresponde a "{{ pesquisa }}".
+          <a href="javascript:void(0)" class="ms-1" (click)="limparPesquisa()">Limpar pesquisa</a>
+        </p>
+
+        <ul *ngIf="filtrados.length > 0" class="lista-clubes" aria-labelledby="titulo-clubes">
+          <li *ngFor="let clube of filtrados">
+            <button type="button" class="clube-linha" (click)="verDetalhesClube(clube)"
+              [attr.aria-label]="'Ver detalhes de ' + clube.nome">
+              <img src="assets/img/clubes/clube_{{clube.id}}.png" onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'"
+                alt="" class="escudo" loading="lazy">
+              <span class="clube-texto">
+                <span class="nome-linha">{{ clube.nome }}</span>
+                <span class="sub-linha" *ngIf="clube.pav_nome || clube.pav_endereco">
+                  <i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i>{{ clube.pav_nome }}<ng-container *ngIf="clube.pav_nome && clube.pav_endereco">, </ng-container>{{ clube.pav_endereco }}
+                </span>
+                <span class="sub-linha sem-pavilhao" *ngIf="!clube.pav_nome && !clube.pav_endereco">Sem pavilhão definido</span>
+              </span>
+              <i class="fa-solid fa-chevron-right seta" aria-hidden="true"></i>
+            </button>
+          </li>
+        </ul>
+      </ng-container>
     </div>
   </div>
 </div>
-
-<!-- Template Inline para o Modal de Detalhes do Clube -->
-<ng-template #NgbModalContent let-clube="clube" let-activeModal="activeModal">
-  <div class="modal-header">
-    <h4 class="modal-title" id="modal-basic-title">
-      Detalhes do Clube: {{ clube.nome }}
-    </h4>
-    <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.close()"></button>
-  </div>
-  <div class="modal-body">
-    <div class="row justify-content-center">
-      <div class="col-md-12">
-        <div class="card shadow mb-4">
-          <div class="card-body text-center">
-            <!-- Logo Maior -->
-            <div class="mb-4">
-                <img src="assets/img/clubes/clube_{{clube.id}}.png" onerror="this.onerror=null; this.src='assets/img/clubes/default_clube.png'"
-                   alt="Logo do Clube" 
-                   class="avatar-lg rounded-circle mx-auto d-block" />
-            </div>
-            
-            <!-- Detalhes do Clube -->
-            <h5 class="card-title mb-3">{{ clube.nome }}</h5>
-            <div class="row">
-              <div class="col-md-6">
-                <dl class="row mb-0">
-                  <dt class="col-sm-4 text-muted">Nome:</dt>
-                  <dd class="col-sm-8">{{ clube.nome }}</dd>
-                  <dt class="col-sm-4 text-muted">Localização:</dt>
-                  <dd class="col-sm-8"></dd>
-                  <!-- Adicione mais campos aqui, ex: -->
-                  <!-- <dt class="col-sm-4 text-muted">Contato:</dt>
-                  <dd class="col-sm-8">{{ clube.contato }}</dd> -->
-                </dl>
-              </div>
-              <div class="col-md-6">
-                <!-- Espaço para mais detalhes ou imagem adicional, se necessário -->
-                <p class="text-muted">Outros detalhes do clube podem ser adicionados aqui.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-footer">
-    <button type="button" class="btn btn-outline-secondary" (click)="activeModal.close()">
-      Fechar
-    </button>
-    <!-- Opcional: Botão para editar -->
-    <!-- <button type="button" class="btn btn-primary" (click)="activeModal.close(); editarClube(clube.id)">
-      Editar
-    </button> -->
-  </div>
-</ng-template>

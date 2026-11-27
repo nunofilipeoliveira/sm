@@ -1,365 +1,235 @@
-/* Modern Estatisticas Styles */
-body {
-  background-color: #f8f9fa;
+/* Estatísticas: complementa ../administracao/admin-seccao.css */
+.estat-pagina {
+  padding-left: 0;
+  padding-right: 0;
 }
 
-/* Filter Section */
-.modern-card {
-  border: none;
-  border-radius: 16px;
-  overflow: hidden;
-  background: white;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-  margin-bottom: 20px;
+.vista .btn {
+  min-width: 96px;
 }
 
-.card-body-modern {
-  background: white;
-  padding: 24px;
+/* Filtros: grelha que passa a uma coluna em ecrãs pequenos */
+.estat-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px 12px;
+  margin-bottom: 10px;
 }
 
-.filter-group {
+.campo-pesquisa {
+  grid-column: span 2;
+}
+
+@media (max-width: 575.98px) {
+  .campo-pesquisa {
+    grid-column: auto;
+  }
+}
+
+.campo .form-label {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sm-ink-2);
+}
+
+.estat-linha-filtros {
   display: flex;
-  background: #f8f9fa;
-  border-radius: 12px;
-  padding: 0px;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
-
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
-.filter-group2 {
-  display: flex;
-  background: #f8f9fa;
-  border-radius: 12px;
+.limpar {
+  margin: 0 0 0 auto;
+  text-transform: none;
+}
+
+.vazio {
+  margin: 16px 0 4px;
+}
+
+/* Tabela */
+.estat-tabela-wrap {
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+}
+
+.estat-tabela {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.estat-tabela.detalhado {
+  min-width: 1100px;
+}
+
+.estat-tabela thead th {
+  padding: 0;
+  text-align: center;
+  vertical-align: bottom;
+  font-size: 0.8rem;
+}
+
+.estat-tabela thead th.col-cartoes {
+  padding: 10px 8px;
+}
+
+.th-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
   padding: 8px;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
-
-}
-
-/* Filter Sections */
-.filter-section {
-  width: 100%;
-}
-
-.date-filter-section {
-  width: 100%;
-  padding-top: 16px;
-  border-top: 1px solid #e9ecef;
-}
-
-.filter-btn {
-  border: none;
+  margin: 0;
+  border: 0;
   background: transparent;
-  color: #6c757d;
-  border-radius: 2px;
-  font-weight: 500;
-  transition: all 0.3s ease;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.filter-btn:hover {
-  background: #e9ecef;
+.th-btn .fa-solid {
+  font-size: 0.75em;
+  color: var(--sm-ink-3);
 }
 
-.filter-btn.active {
-  background: #6c757d !important;
-  color: white !important;
+.th-btn:hover {
+  color: var(--sm-primary);
 }
 
-/* Date Filter Toggle Button */
-.date-toggle-btn {
-  min-width: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  position: relative;
-  transition: all 0.3s ease;
+.th-btn:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: -2px;
 }
 
-.date-toggle-btn i {
-  transition: transform 0.3s ease;
+.col-jogador .th-btn {
+  justify-content: flex-start;
 }
 
-.date-toggle-btn:hover {
-  background: #e9ecef;
+/* Coluna pela qual a tabela está ordenada fica realçada de cima a baixo */
+.estat-tabela .col-ativa {
+  background-color: var(--sm-primary-soft);
 }
 
-.date-toggle-btn.active {
-  background: #6c757d !important;
-  color: white !important;
+.estat-tabela thead th.col-ativa,
+.estat-tabela thead th.col-ativa .th-btn .fa-solid {
+  color: var(--sm-primary);
 }
 
-.date-toggle-btn.active i {
-  color: white;
+.estat-tabela tbody tr:hover > * {
+  background-color: var(--sm-surface-2);
 }
 
-/* Advanced Toggle Button */
-.advanced-toggle-btn {
-  min-width: 160px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  position: relative;
-  transition: all 0.3s ease;
-  padding: 10px 20px;
-  font-weight: 500;
-}
-
-.advanced-toggle-btn i {
-  transition: transform 0.3s ease;
-}
-
-.advanced-toggle-btn:hover {
-  background: #e9ecef;
-}
-
-.advanced-toggle-btn.active {
-  background: #28a745 !important;
-  color: white !important;
-}
-
-.advanced-toggle-btn.active i {
-  color: white;
-}
-
-/* Header Stat Columns */
-.header-stat {
-  width: 8%;
-  text-align: center;
-  font-size: 0.8em;
-}
-
-.filter-btn.mat-button-toggle-checked {
-  background: #6c757d !important;
-  color: white !important;
-}
-
-/* Date Filter Styles */
-.date-filter-container {
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.date-label {
-  font-weight: 500;
-  color: #495057;
-  margin: 0;
-  white-space: nowrap;
-}
-
-.date-input {
-  padding: 8px 12px;
-  border: 1px solid #ced4da;
-  border-radius: 6px;
-  font-size: 14px;
-  background: white;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-}
-
-.date-input:focus {
-  outline: 0;
-  border-color: #80bdff;
-  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-}
-
-/* Table Styles */
-.table-modern {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table-modern thead th {
-  background: #f8f9fa;
-  border-bottom: 2px solid #dee2e6;
-  padding: 4px 6px;
+.num {
   text-align: center;
   font-weight: 600;
-  color: #495057;
-  font-size: 0.9em;
+  color: var(--sm-ink);
 }
 
-.table-modern tbody td {
-  padding: 10px 6px;
-  border-bottom: 1px solid #e9ecef;
+/* Coluna do jogador fixa ao deslizar a tabela na horizontal */
+.estat-tabela .col-jogador {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 170px;
+  text-align: left;
+  background-color: var(--sm-surface);
+  box-shadow: inset -1px 0 0 var(--sm-line);
 }
 
-.table-modern tbody tr:hover {
-  background: #f8f9fa;
+.estat-tabela thead .col-jogador {
+  z-index: 2;
+  background-color: #f1f3f5;
 }
 
-.sortable {
-  cursor: pointer;
-  user-select: none;
+.estat-tabela .col-jogador.col-ativa {
+  background-color: var(--sm-primary-soft);
 }
 
-.sortable:hover {
-  background: #e9ecef;
+tbody .col-jogador {
+  font-weight: 400;
 }
 
-.header-jogador {
-  width: 40%;
-}
-
-.header-jogos,
-.header-golos {
-  width: 10%;
-  text-align: center;
-}
-
-.header-cartoes {
-  width: 30%;
-  text-align: center;
-}
-
-.jogador-cell {
+.jogador {
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.jogador-info {
-
-  align-items: center;
-  gap: 8px;
-}
-
-.jogador-avatar-small {
+.avatar {
+  flex: 0 0 auto;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
+  background: var(--sm-surface-2);
 }
 
-.jogador-name {
-  font-weight: 600;
-  color: #495057;
-}
-
-.stat-cell {
+.col-cartoes {
   text-align: center;
-  font-weight: 600;
-  color: #495057;
+  white-space: nowrap;
 }
 
-.cartoes-cell {
-  text-align: center;
+.cartoes {
+  display: inline-flex;
+  gap: 4px;
 }
 
 .cartao {
   display: inline-block;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 0.8em;
+  min-width: 24px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: white;
-  margin: 0 2px;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .cartao.amarelo {
   background: #ffc107;
+  color: #3d2e00;
 }
 
 .cartao.azul {
-  background: #007bff;
+  background: #0d6efd;
+  color: #fff;
 }
 
 .cartao.vermelho {
   background: #dc3545;
+  color: #fff;
 }
 
-/* Empty State */
-.empty-state-modern {
-  text-align: center;
-  padding: 60px 20px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-}
-
-.empty-icon {
-  font-size: 4em;
-  color: #dee2e6;
-  margin-bottom: 20px;
-}
-
-.empty-state-modern h5 {
-  color: #495057;
-  margin-bottom: 10px;
-}
-
-/* Mobile Responsiveness */
-@media (max-width: 768px) {
-  .date-filter-container {
-    flex-direction: column;
-    gap: 8px;
-    align-items: stretch;
+@media (max-width: 575.98px) {
+  .estat-tabela .col-jogador {
+    min-width: 130px;
+    max-width: 150px;
   }
 
-  .date-label {
-    align-self: flex-start;
-    margin-bottom: 4px;
+  .avatar {
+    width: 26px;
+    height: 26px;
   }
 
-  .date-input {
-    width: 100%;
-    padding: 10px 12px;
+  .jogador {
+    gap: 6px;
   }
 
-  .date-toggle-btn {
-    min-width: auto;
-    width: 100%;
-    font-size: 0.9em;
-    padding: 10px 16px;
-  }
-
-  .filter-section {
-    margin-bottom: 16px;
-  }
-
-  .date-filter-section {
-    margin-top: 12px;
-    padding-top: 12px;
-  }
-
-  .estatistica-row-content {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-
-  .jogador-photo {
-    min-width: 40px;
-  }
-
-  .jogador-avatar {
-    width: 32px;
-    height: 32px;
-  }
-
-  .jogador-name {
-    font-size: 0.8em;
-  }
-
-  .estatistica-jogos,
-  .estatistica-golos {
-    min-width: 50px;
-  }
-
-  .stat-value {
-    font-size: 0.8em;
-  }
-
-  .stat-label {
-    font-size: 0.65em;
-  }
-
-  .estatistica-cartoes {
-    min-width: 80px;
-    gap: 4px;
+  .jogador .nome-linha {
+    font-size: 0.85rem;
   }
 
   .cartao {
-    padding: 1px 4px;
-    font-size: 0.7em;
+    min-width: 20px;
+    padding: 2px 4px;
+    font-size: 0.75rem;
   }
 }

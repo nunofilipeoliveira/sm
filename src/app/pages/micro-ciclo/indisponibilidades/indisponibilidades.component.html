@@ -1,0 +1,135 @@
+<!-- v3: um só botão compacto que explica o que faz; o formulário só abre ao tocar (diálogo, como o "Não vou").
+     As ativas e as agendadas ficam por baixo, uma linha cada; as que já acabaram, recolhidas. -->
+<section *ngIf="!oculto" class="ind" aria-labelledby="ind-titulo-secao">
+    <h3 id="ind-titulo-secao" class="visually-hidden">Indisponibilidades</h3>
+    <button *ngIf="carregado" type="button" class="ind-abrir" (click)="nova($event.currentTarget)">
+        <span class="ind-abrir__icone" aria-hidden="true"></span>
+        <span class="ind-abrir__texto">
+            <span class="ind-abrir__titulo">Vou faltar uns dias</span>
+            <span class="ind-abrir__nota">Indica as datas e o treinador é avisado</span>
+        </span>
+        <span class="ind-abrir__mais" aria-hidden="true"></span>
+    </button>
+
+    <!-- R33 e o resultado de cada ação; sempre no DOM para o leitor de ecrã -->
+    <div role="status" class="ind-status">
+        <p *ngIf="aviso" class="ind-aviso" [class.ind-aviso--erro]="avisoErro">{{ aviso }}</p>
+        <p *ngIf="aviso && avisoSemTreinador" class="ind-aviso ind-aviso--atencao">
+            A tua equipa não tem treinador na aplicação: avisa-o diretamente.</p>
+    </div>
+
+    <div *ngIf="erroLista" class="ind-erro">
+        <p class="ind-erro__texto">{{ erroLista }}</p>
+        <button type="button" class="btn btn-secondary ind-btn" (click)="carregar()">Tentar de novo</button>
+    </div>
+
+    <ul *ngIf="atuais.length" class="ind-lista" aria-label="As tuas indisponibilidades">
+        <ng-container *ngFor="let i of atuais; trackBy: trackById">
+            <ng-container *ngTemplateOutlet="linha; context: { $implicit: i }"></ng-container>
+        </ng-container>
+    </ul>
+
+    <details *ngIf="anteriores.length" class="ind-anteriores">
+        <summary class="ind-anteriores__titulo">{{ anteriores.length === 1 ? 'Ver a anterior' : 'Ver as anteriores (' + anteriores.length + ')' }}</summary>
+        <ul class="ind-lista">
+            <ng-container *ngFor="let i of anteriores; trackBy: trackById">
+                <ng-container *ngTemplateOutlet="linha; context: { $implicit: i }"></ng-container>
+            </ng-container>
+        </ul>
+    </details>
+</section>
+
+<!-- Uma indisponibilidade numa linha: datas e situação; motivo e o que cobre por baixo, em letra pequena; as ações à direita -->
+<ng-template #linha let-i>
+    <li class="ind-item" [class.is-passada]="i.situacao === 'TERMINADA' || i.situacao === 'CANCELADA'">
+        <div class="ind-item__linha1">
+            <div class="ind-item__texto">
+                <p class="ind-item__cab">
+                    <span class="ind-datas">{{ intervalo(i.dataInicio, i.dataFim) }}</span>
+                    <span class="ind-tag" [ngClass]="'ind-tag--' + i.situacao.toLowerCase()">{{ situacao(i) }}</span>
+                </p>
+                <p class="ind-item__resto">{{ motivoDe(i) }}<ng-container *ngIf="i.estado === 'ATIVA'">. Cobre {{ cobre(i) }}</ng-container></p>
+            </div>
+            <div *ngIf="i.podeEditar || i.podeCancelar" class="ind-acoes">
+                <button *ngIf="i.podeEditar" type="button" class="btn btn-link ind-btn ind-acao" [disabled]="aCancelar !== null"
+                    [attr.aria-label]="'Alterar a indisponibilidade de ' + intervalo(i.dataInicio, i.dataFim)"
+                    (click)="editar(i, $event.currentTarget)">Alterar</button>
+                <button *ngIf="i.podeCancelar" type="button" class="btn btn-link ind-btn ind-acao ind-acao--perigo" [disabled]="aCancelar !== null"
+                    [attr.aria-label]="'Cancelar a indisponibilidade de ' + intervalo(i.dataInicio, i.dataFim)"
+                    (click)="cancelar(i)">{{ aCancelar === i.id ? 'A verificar…' : 'Cancelar' }}</button>
+            </div>
+        </div>
+        <p *ngIf="i.convocadoEm?.length" class="ind-item__alerta">
+            Estás convocado para o jogo de {{ jogosConvocado(i.convocadoEm) }}. O treinador foi avisado para rever a convocatória.</p>
+    </li>
+</ng-template>
+
+<!-- Criar e alterar (R2–R8): dados e, depois, a confirmação com as contagens do servidor -->
+<ng-template #formulario let-modal>
+    <form *ngIf="f as x" class="ind-form" novalidate (ngSubmit)="continuar()">
+        <div class="modal-header">
+            <h2 class="modal-title h5" id="ind-titulo">{{ x.passo === 'dados' ? titulo : 'Confirmar' }}</h2>
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="modal.dismiss()"></button>
+        </div>
+
+        <div *ngIf="x.passo === 'dados'" class="modal-body">
+            <div class="ind-datas-campos">
+                <div class="ind-campo">
+                    <label for="ind-inicio" class="form-label">Primeiro dia</label>
+                    <input id="ind-inicio" name="inicio" type="date" class="form-control ind-input" [(ngModel)]="x.inicio"
+                        [min]="hojeIso" [disabled]="!x.podeMudarInicio" required
+                        [attr.aria-describedby]="x.podeMudarInicio ? null : 'ind-inicio-nota'">
+                </div>
+                <div class="ind-campo">
+                    <label for="ind-fim" class="form-label">Último dia</label>
+                    <input id="ind-fim" name="fim" type="date" class="form-control ind-input" [(ngModel)]="x.fim"
+                        [min]="x.inicio > hojeIso ? x.inicio : hojeIso" required aria-describedby="ind-fim-nota">
+                </div>
+            </div>
+            <p *ngIf="!x.podeMudarInicio" id="ind-inicio-nota" class="ind-nota">Já começou: para mudar o primeiro dia, cancela e cria outra.</p>
+            <p id="ind-fim-nota" class="ind-nota">Os dois dias contam. No máximo {{ maximoDias }} dias.</p>
+
+            <fieldset class="ind-cats">
+                <legend class="ind-legenda">Porquê?</legend>
+                <div class="ind-cats__lista">
+                    <label *ngFor="let c of categorias" class="ind-cat" [class.is-active]="x.categoria === c.id">
+                        <input type="radio" class="visually-hidden" name="categoria" [value]="c.id" [(ngModel)]="x.categoria">
+                        {{ c.texto }}
+                    </label>
+                </div>
+            </fieldset>
+
+            <label for="ind-motivo" class="form-label mt-3">{{ x.categoria === 'OUTRO' ? 'Explica o motivo *' : 'Mais detalhes (opcional)' }}</label>
+            <input id="ind-motivo" name="motivo" class="form-control ind-input" [maxlength]="max" [(ngModel)]="x.motivo"
+                aria-describedby="ind-motivo-conta ind-motivo-nota">
+            <small id="ind-motivo-conta" class="ind-conta">{{ x.motivo.length }}/{{ max }}</small>
+            <p id="ind-motivo-nota" class="ind-nota">Só tu, os teus treinadores e o administrador veem o motivo.</p>
+
+            <p *ngIf="x.erro" class="ind-form__erro" role="alert">{{ x.erro }}</p>
+        </div>
+
+        <div *ngIf="x.passo === 'confirmar' && x.previa as p" class="modal-body">
+            <p class="ind-resumo">
+                <span class="ind-datas">{{ intervalo(p.dataInicio, p.dataFim) }}</span>
+                <span class="ind-resumo__motivo">{{ motivoDe(p) }}</span>
+            </p>
+            <p *ngIf="p.treinos || p.jogos; else semNada" class="ind-texto">
+                Ficam cobertos {{ cobre(p) }}: nos treinos ficas como «Não vou» e nos jogos ficas indisponível.
+                Os treinos marcados depois nestes dias também ficam cobertos.</p>
+            <ng-template #semNada>
+                <p class="ind-texto">Para já não há treinos nem jogos teus nestes dias. Os que forem marcados depois ficam cobertos.</p>
+            </ng-template>
+            <p *ngIf="p.convocadoEm?.length" class="ind-item__alerta">
+                Estás convocado para o jogo de {{ jogosConvocado(p.convocadoEm) }}: o treinador vai ser avisado para rever a convocatória.</p>
+            <p *ngIf="p.semTreinador" class="ind-item__alerta">A tua equipa não tem treinador na aplicação: avisa-o diretamente.</p>
+            <p *ngIf="x.erro" class="ind-form__erro" role="alert">{{ x.erro }}</p>
+        </div>
+
+        <div class="modal-footer">
+            <button *ngIf="x.passo === 'dados'" type="button" class="btn btn-secondary ind-btn" (click)="modal.dismiss()">Cancelar</button>
+            <button *ngIf="x.passo === 'confirmar'" type="button" class="btn btn-secondary ind-btn" [disabled]="aGravar" (click)="voltar()">Voltar</button>
+            <button type="submit" class="btn btn-primary ind-btn ind-confirmar" [disabled]="aGravar">
+                {{ aGravar ? (x.passo === 'dados' ? 'A verificar…' : 'A gravar…') : (x.passo === 'dados' ? 'Continuar' : 'Confirmar') }}</button>
+        </div>
+    </form>
+</ng-template>

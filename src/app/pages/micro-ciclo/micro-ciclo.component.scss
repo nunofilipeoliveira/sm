@@ -440,3 +440,179 @@
 
 // --- v6.2: hoje com um filete na cor primária (grelha e listas por dia) -------------------------------------
 .mc-dia--hoje { box-shadow: inset 0 3px 0 var(--sm-primary); }
+
+// --- v9: Em aprovação / Pronto a publicar -------------------------------------------------------------------
+.mc-estado--em_aprovacao { background: var(--sm-warning-soft); color: var(--sm-warning-ink); border-color: var(--sm-warning-line); }
+.mc-estado--pronto { background: var(--sm-success-soft); color: var(--sm-success-ink); border-color: var(--sm-success-line); }
+
+.mc-progresso {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--sm-warning-line);
+  border-left: 4px solid var(--sm-warning);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  &.is-pronto { border-color: var(--sm-success-line); border-left-color: var(--sm-success); }
+}
+.mc-progresso__titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sm-warning-ink);
+  .is-pronto & { color: var(--sm-success-ink); }
+}
+.mc-progresso__barra {
+  display: flex;
+  height: 8px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--sm-surface-2);
+  overflow: hidden;
+}
+.mc-progresso__ok { background: var(--sm-success); }
+.mc-progresso__rej { background: var(--sm-danger); }
+.mc-progresso__nums { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.mc-progresso__num {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font: inherit;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  &.is-active { border-color: var(--sm-primary); box-shadow: inset 0 0 0 1px var(--sm-primary); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.mc-progresso__num--pend { background: var(--sm-warning-soft); color: var(--sm-warning-ink); border-color: var(--sm-warning-line); }
+.mc-progresso__num--rej { background: var(--sm-danger-soft); color: var(--sm-danger-ink); border-color: var(--sm-danger-line); }
+.mc-progresso__nota { font-size: .8125rem; color: var(--sm-ink-2); }
+.mc-progresso__ajuda { margin: 8px 0 0; font-size: .8125rem; color: var(--sm-ink-2); }
+.mc-acoes__ajuda { align-self: center; font-size: .8125rem; color: var(--sm-ink-2); }
+
+// --- Calendário maximizado ------------------------------------------------------------------------------
+// A página fica invisível (e fora do teclado e do leitor de ecrã); só a camada do calendário volta a ver-se.
+// A camada fica abaixo dos modais do ngb (backdrop 1050, janela 1055) e dos toasts, que abrem por cima.
+.mc--max { visibility: hidden; }
+.mc-cal--max {
+  visibility: visible;
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 6px 10px 0;
+  background: var(--sm-canvas);
+  overflow: hidden;
+}
+
+.mc-max-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  .btn { margin: 0; min-height: 44px; }
+}
+.mc-max-barra__semana { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mc-max-barra__titulo {
+  padding: 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-ink);
+}
+.mc-max-barra__sair:focus-visible { outline: 3px solid var(--sm-ink); outline-offset: 2px; }
+
+// Fora da página: o cabeçalho (navbar e menu) e o rodapé da aplicação, e os toasts que não são erro nem aviso
+::ng-deep body.sm-cal-maximizado {
+  overflow: hidden;
+  .sm-header, footer-cmp { display: none !important; }
+  .toast-container .ngx-toastr.toast-success,
+  .toast-container .ngx-toastr.toast-info { display: none !important; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mc-cal--max { animation: mc-max-entra .12s ease-out; }
+}
+@keyframes mc-max-entra { from { opacity: 0; } to { opacity: 1; } }
+
+// --- Balneários: interruptor "Mostrar balneários" (barra da semana e barra do calendário maximizado) ------------
+.mc-bal-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding-left: 0;
+  white-space: nowrap;
+  .form-check-input { float: none; margin: 0; width: 2.5em; height: 1.375em; cursor: pointer; }
+  .form-check-label { cursor: pointer; color: var(--sm-ink); }
+}
+
+// --- Ações do ADMIN (a do estado, destacada) e "Mais ações" da barra da semana (ver/definições; apagar/cancelar) -----------------
+.mc-acoes--barra {
+  align-items: center;
+  .btn { min-height: 44px; }
+}
+.mc-mais { display: inline-flex; }
+.mc-mais__menu {
+  min-width: 14rem;
+  padding: 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+}
+.mc-mais__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--sm-r-ctrl);
+  font-weight: 600;
+  color: var(--sm-ink);
+  i { width: 1.1em; text-align: center; }
+  &:hover, &:focus { background: var(--sm-surface-2); color: var(--sm-ink); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: -3px; }
+}
+.mc-mais__item--perigo, .mc-mais__item--perigo:hover, .mc-mais__item--perigo:focus { color: var(--sm-danger-ink); }
+.mc-mais__estado { margin-left: auto; padding-left: 12px; font-size: .8125rem; font-weight: 400; color: var(--sm-ink-2); }
+
+// --- Barra de ferramentas da semana: vista | filtros | maximizar, exportar, mais ações ------------------------------
+// Uma só linha a partir de 1200px; abaixo quebra por grupos, e em telemóvel cada grupo ocupa a largura toda.
+.mc-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sm-line);
+
+  > .mc-vista { flex: 0 1 360px; margin: 0; }
+  > .mc-filtros { flex: 1 1 360px; margin: 0; }
+  .mc-filtros > div { flex: 1 1 130px; max-width: 220px; }
+  .form-select { min-height: 44px; }
+}
+.mc-barra__fim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  margin-left: auto;
+  .btn { margin: 0; min-height: 44px; }
+}
+@media (max-width: 767.98px) {
+  .mc-barra > .mc-vista, .mc-barra > .mc-filtros, .mc-barra__fim { flex: 1 1 100%; }
+  .mc-barra .mc-filtros > div { max-width: none; }
+}

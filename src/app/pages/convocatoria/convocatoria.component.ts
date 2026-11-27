@@ -11,6 +11,7 @@ import html2canvas from 'html2canvas'; // Import da html2canvas
 import { JogoData } from '../lista-jogos/jogoData';
 import { EquipaData } from '../equipa/equipaData';
 import { ConvocatoriaData, ConvocatoriaDataWS, JogadorConvocado } from './convocatoriaData';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
 
 
 
@@ -65,14 +66,42 @@ export class ConvocatoriaComponent implements OnInit {
     mostrarModalIndisponivel: boolean = false;
   jogadorSelecionadoIndisponivel: ConvocatoriaData | null = null;
   obsIndisponivel: string = '';
+  /** Indisponibilidades (R25, R26): os atletas com uma indisponibilidade que cobre o jogo (yyyymmdd). Sobrevive à edição. */
+  indisponibilidades = new Map<number, { de: number; ate: number }>();
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private equipaService: EquipaService,
     private jogoService: JogoService,
-    private modalService: NgbModal
+    private modalService: NgbModal,
+    private confirmacao: ConfirmacaoService
   ) { }
+
+  /** Guarda as indisponibilidades que o servidor anotou (ausentes no backend antigo: o mapa fica vazio). */
+  private lerIndisponibilidades(data: ConvocatoriaDataWS | null | undefined): void {
+    this.indisponibilidades = new Map();
+    for (const j of data?.jogadoresConvocatoria ?? []) {
+      if (j.indisponivelDe && j.indisponivelAte) { this.indisponibilidades.set(j.id_jogador, { de: j.indisponivelDe, ate: j.indisponivelAte }); }
+    }
+  }
+
+  /** "dd/mm a dd/mm" da indisponibilidade do atleta, ou null. */
+  indisponivelTexto(atleta: ConvocatoriaData): string | null {
+    const i = this.indisponibilidades.get(atleta.id_jogador);
+    if (!i) { return null; }
+    const dm = (n: number) => `${String(n % 100).padStart(2, '0')}/${String(Math.floor(n / 100) % 100).padStart(2, '0')}`;
+    return i.de === i.ate ? dm(i.de) : `${dm(i.de)} a ${dm(i.ate)}`;
+  }
+
+  /** R26: o treinador passa a indisponível um atleta convocado que indicou indisponibilidade. */
+  passarAIndisponivel(atleta: ConvocatoriaData): void {
+    this.jogadorSelecionadoIndisponivel = atleta;
+    this.obsIndisponivel = 'Indisponível (indicado pelo atleta)';
+    this.confirmarIndisponivel();
+    this.obsIndisponivel = '';
+    this.jogadorSelecionadoIndisponivel = null;
+  }
 
   ngOnInit(): void {
     this.loading = true;
@@ -91,6 +120,11 @@ export class ConvocatoriaComponent implements OnInit {
         this.loading = false;
         localStorage.removeItem("convocatoria_jogo");
         localStorage.removeItem("convocatoria_jogo_id");
+        // Indisponibilidades: a lista vem da sessão, as datas vêm do servidor (sem elas não há alerta nem confirmação)
+        this.jogoService.getConvocatoriaByJogoId(this.idJogo).subscribe({
+          next: (data: ConvocatoriaDataWS) => this.lerIndisponibilidades(data),
+          error: (err) => console.error('Convocatória | indisponibilidades | erro', err)
+        });
       } else {
         localStorage.removeItem("convocatoria_jogo");
         localStorage.removeItem("convocatoria_jogo_id");
@@ -113,6 +147,7 @@ export class ConvocatoriaComponent implements OnInit {
     this.jogoService.getConvocatoriaByJogoId(this.idJogo).subscribe({
       next: (data: ConvocatoriaDataWS) => {
         console.log('Convocatória | Convocatória carregada:', data);
+        this.lerIndisponibilidades(data);
         if (data && data.jogadoresConvocatoria && data.jogadoresConvocatoria.length > 0) {
           for (let atleta of data.jogadoresConvocatoria) {
 
@@ -650,14 +685,23 @@ export class ConvocatoriaComponent implements OnInit {
 
 
   // No TS, adicione este método
-removerIndisponivel(atleta: ConvocatoriaData): void {
+async removerIndisponivel(atleta: ConvocatoriaData): Promise<void> {
+
+    // Indisponibilidades (R25, CA18): o atleta indicou que está indisponível; tirá-lo daqui é convocá-lo
+    const datas = this.indisponivelTexto(atleta);
+    if (datas && !(await this.confirmacao.confirmar({
+      titulo: `Convocar ${atleta.nome_jogador}?`,
+      texto: `Este atleta indicou que está indisponível ${datas.includes(' a ') ? 'de ' : 'a '}${datas}. Convocar mesmo assim?`,
+      botaoConfirmar: 'Convocar mesmo assim'
+    }))) { return; }
 
     const indexIndisponivel = this.atletasIndisponiveis.findIndex(a => a.id_jogador === atleta.id_jogador);
     if (indexIndisponivel !== -1) {
       // Remove obs ao voltar para disponíveis
       const jogadorRemovido = { ...this.atletasIndisponiveis[indexIndisponivel] };
 
-      jogadorRemovido.selecionado = false;  // Mantém não selecionado
+      // Com indisponibilidade fica convocado (o servidor marca a ligação como libertada); sem ela, não selecionado como antes
+      jogadorRemovido.selecionado = !!datas;
       jogadorRemovido.obs = '';  // Limpa a observação ao voltar a estar disponível
       this.atletasIndisponiveis.splice(indexIndisponivel, 1);
       this.atletasDisponiveis.push(jogadorRemovido);

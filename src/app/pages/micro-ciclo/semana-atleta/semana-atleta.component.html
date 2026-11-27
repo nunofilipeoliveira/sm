@@ -1,0 +1,84 @@
+<!-- F11 / R25: semana não publicada: só os jogos -->
+<p *ngIf="!publicado" class="sa-nota">
+    O plano desta semana ainda não foi publicado. Quando for, recebes uma notificação.
+</p>
+
+<!-- "Lista" (por omissão no telemóvel): os dias de hoje em diante, uma linha por treino ou jogo; os dias passados recolhidos -->
+<ng-container *ngIf="apres === 'semana'">
+    <button *ngIf="anteriores.length" type="button" class="sa-anteriores" [attr.aria-expanded]="verAnteriores" (click)="verAnteriores = !verAnteriores">
+        {{ verAnteriores ? 'Esconder os dias que já passaram' : (nAnteriores ? 'Ver os dias que já passaram (' + nAnteriores + ')' : 'Ver os dias que já passaram') }}
+    </button>
+    <section *ngFor="let d of diasLista; trackBy: trackDia" class="sa-dia" [class.is-hoje]="eHoje(d)" [class.is-passado]="passado(d)"
+        [class.is-vazio]="itensDe(d).length === 0" [attr.aria-labelledby]="'mca-dia-' + d.data">
+        <h3 class="sa-dia__titulo" [id]="'mca-dia-' + d.data">
+            <span class="sa-dia__nome">{{ titulo(d) }}</span>
+            <span class="sa-dia__data">{{ diaMes(d) }}</span>
+            <span *ngIf="indisponivel(d)" class="sa-marca-indisp">Indisponível</span>
+            <span *ngIf="itensDe(d).length === 0" class="sa-dia__livre">{{ vazio() }}</span>
+        </h3>
+        <ng-container *ngTemplateOutlet="lista; context: { $implicit: d }"></ng-container>
+    </section>
+</ng-container>
+
+<!-- "Por dia": barra de 7 dias + o dia escolhido (F13) -->
+<ng-container *ngIf="apres === 'dia' && dias.length">
+    <div class="sa-tabs" role="tablist" aria-label="Dias da semana" (keydown)="tecla($event)">
+        <button *ngFor="let d of dias; let i = index; trackBy: trackDia" type="button" role="tab" class="sa-tab" [id]="'sa-tab-' + i"
+            [class.is-active]="i === dia" [class.is-passado]="passado(d)" [attr.aria-selected]="i === dia" [attr.tabindex]="i === dia ? 0 : -1"
+            aria-controls="sa-painel" (click)="mudarDia.emit(i)">
+            <span class="sa-tab__abrev" aria-hidden="true">{{ eHoje(d) ? 'hoje' : abrevDia(d) }}</span>
+            <span class="sa-tab__num" aria-hidden="true">{{ d.date.getDate() }}</span>
+            <span class="sa-tab__marcas" aria-hidden="true">
+                <span *ngFor="let _ of pontos(d)" class="sa-ponto"></span>
+                <span *ngIf="temPorConfirmar(d)" class="sa-conf">?</span>
+                <i *ngIf="indisponivel(d)" class="fa-solid fa-ban sa-indisp"></i>
+            </span>
+            <span class="visually-hidden">{{ eHoje(d) ? 'Hoje, ' : '' }}{{ nomeDia(d) }} {{ d.date.getDate() }}{{ temPorConfirmar(d) ? ', com treinos por confirmar' : '' }}{{ indisponivel(d) ? ', indisponível' : '' }}</span>
+        </button>
+    </div>
+    <section id="sa-painel" class="sa-painel" role="tabpanel" [attr.aria-labelledby]="'sa-tab-' + dia"
+        (pointerdown)="inicioToque($event)" (pointerup)="fimToque($event)">
+        <div class="sa-painel__cab">
+            <button type="button" class="btn btn-secondary sa-seta" [disabled]="!podeAnterior" (click)="mudarDia.emit(dia - 1)" aria-label="Dia anterior">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <h3 class="sa-dia__titulo sa-dia__titulo--painel">
+                <span class="sa-dia__nome">{{ titulo(dias[dia]) }}</span>
+                <span class="sa-dia__data">{{ diaMes(dias[dia]) }}</span>
+                <span *ngIf="indisponivel(dias[dia])" class="sa-marca-indisp">Indisponível</span>
+            </h3>
+            <button type="button" class="btn btn-secondary sa-seta" [disabled]="!podeSeguinte" (click)="mudarDia.emit(dia + 1)" aria-label="Dia seguinte">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <p *ngIf="itensDe(dias[dia]).length === 0" class="sa-sem">{{ vazio() }}</p>
+        <ng-container *ngTemplateOutlet="lista; context: { $implicit: dias[dia] }"></ng-container>
+    </section>
+</ng-container>
+
+<!-- Grelha (≥ 1200px): 7 colunas, itens compactos que abrem o detalhe -->
+<div *ngIf="apres === 'grelha'" class="sa-grelha">
+    <section *ngFor="let d of dias; trackBy: trackDia" class="sa-col" [class.is-hoje]="eHoje(d)" [class.is-passado]="passado(d)"
+        [attr.aria-labelledby]="'mca-dia-' + d.data">
+        <h3 class="sa-col__cab" [id]="'mca-dia-' + d.data">
+            <span class="sa-col__abrev">{{ titulo(d) }}</span>
+            <span class="sa-col__num">{{ d.date.getDate() }}</span>
+            <span *ngIf="indisponivel(d)" class="sa-marca-indisp">Indisponível</span>
+        </h3>
+        <p *ngIf="itensDe(d).length === 0" class="sa-sem">{{ vazio() }}</p>
+        <ul *ngIf="itensDe(d).length > 0" class="sa-col__itens">
+            <li *ngFor="let i of itensDe(d); trackBy: trackItem">
+                <app-item-atleta [item]="i" [clube]="clube" modo="compacto" [ancora]="true" [comEtiqueta]="filtro === 'clube'"
+                    [aGravar]="gravarDe(i)" [erro]="erroDe(i)" (abrir)="abrirItem.emit($event)"></app-item-atleta>
+            </li>
+        </ul>
+    </section>
+</div>
+
+<!-- As linhas de um dia, numa só superfície, pela ordem de semanaDoAtleta (sem [style.order], P19) -->
+<ng-template #lista let-d>
+    <ul *ngIf="itensDe(d).length > 0" class="sa-itens">
+        <li *ngFor="let i of itensDe(d); trackBy: trackItem">
+            <app-item-atleta [item]="i" [clube]="clube" modo="linha" [ancora]="true" [comEtiqueta]="filtro === 'clube'"
+                [aGravar]="gravarDe(i)" [erro]="erroDe(i)" (acao)="acao.emit($event)"></app-item-atleta>
+        </li>
+    </ul>
+</ng-template>

@@ -2,7 +2,8 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
-  JogoSemanaData, SIMBOLO_CLUBE_OMISSAO, corDaEquipa, equipaJogo, simboloClube, textoCasaFora, contrasteDe, tomEscuro
+  JogoSemanaData, SIMBOLO_CLUBE_OMISSAO, corDaEquipa, equipaJogo, simboloClube, textoCasaFora, contrasteDe, tomEscuro,
+  textoBalneariosJogo
 } from '../microCicloData';
 import { deYyyymmdd, nomeDia } from '../micro-ciclo-datas';
 
@@ -21,6 +22,17 @@ export class JogoCartaoComponent {
   @Input() cor: string | null = null;
   /** v5 (R110, R111): atleta. Mostra "Convocado" ou "Jogo da tua equipa" e só é link quando pode abrir. */
   @Input() modoAtleta = false;
+  /** Interruptor "Mostrar balneários" da página (R25). */
+  @Input() mostrarBalnearios = true;
+
+  /** Só no staff (o atleta vê o seu no item-atleta, P15): "Balneário 1 · Adv. Visitantes". */
+  get balnearios(): string | null {
+    return this.mostrarBalnearios && !this.modoAtleta ? textoBalneariosJogo(this.jogo, true) : null;
+  }
+  /** v2 (R59): "1 · Adv. Visitantes"; o texto longo fica no rótulo. Sem avisos (R62). */
+  get balneariosCurto(): string | null {
+    return this.mostrarBalnearios && !this.modoAtleta ? textoBalneariosJogo(this.jogo, true, true) : null;
+  }
 
   private get base(): string { return corDaEquipa(this.jogo.idEquipa, this.cor ?? this.jogo.corEquipa); }
   get corFinal(): string { return this.base; }
@@ -43,7 +55,7 @@ export class JogoCartaoComponent {
   get rotulo(): string {
     const j = this.jogo;
     return [`Jogo ${this.equipa}`, `${nomeDia(deYyyymmdd(j.data))} ${j.hora || 'hora a definir'}`, this.casaFora,
-      `contra ${this.adversario}`, j.competicao ?? '', this.resultado ? `resultado ${this.resultado}` : '', this.etiquetaAtleta ?? ''].filter(p => p).join(', ');
+      `contra ${this.adversario}`, this.balnearios ?? '', j.competicao ?? '', this.resultado ? `resultado ${this.resultado}` : '', this.etiquetaAtleta ?? ''].filter(p => p).join(', ');
   }
 
   semSimbolo(ev: Event): void {

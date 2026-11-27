@@ -21,7 +21,7 @@ export const ROUTES: RouteInfo[] = [
   { path: '/presencas', title: 'Presenças', icon: 'fa-clipboard-list', class: '' },
   { path: '/listajogos', title: 'Jogos', icon: 'fa-person-skating', class: '' },
   { path: '/estatisticas', title: 'Estatísticas', icon: 'fa-chart-column', class: '' },
-  { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield-halved', class: '' },
+  { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield', class: '' },
 
 ];
 
@@ -47,7 +47,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   historicologinsMenu: RouteInfo = { path: '/historicologins', title: 'Historico_Logins', icon: 'fa-clock-rotate-left', class: '' };
   jogosMenu: RouteInfo = { path: '/listajogos', title: 'Jogos', icon: 'fa-person-skating', class: '' };
   adminMenu: RouteInfo = { path: '/administracao', title: 'Administração', icon: 'fa-gear', class: '' };
-  gestaoClubesMenu: RouteInfo = { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield-halved', class: '' };
+  gestaoClubesMenu: RouteInfo = { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield', class: '' };
   performanceMenu: RouteInfo = { path: '/performance', title: 'Performance', icon: 'fa-chart-line', class: '' };
   sairMenu: RouteInfo = { path: '/', title: 'Sair', icon: 'fa-right-from-bracket', class: 'active-pro' };
 

@@ -1,6 +1,6 @@
 // Espelho dos DTOs do Micro Ciclo (sm-core data/, §5.2 do desenho). Datas yyyymmdd (number), horas 'HH:MM'.
 
-export type EstadoMicroCiclo = 'RASCUNHO' | 'PUBLICADO' | 'CANCELADO';
+export type EstadoMicroCiclo = 'RASCUNHO' | 'EM_APROVACAO' | 'PUBLICADO' | 'CANCELADO'; // v9: EM_APROVACAO
 export type EstadoTreino = 'RASCUNHO' | 'PENDENTE' | 'APROVADO' | 'REJEITADO' | 'CANCELADO' | 'REALIZADO';
 export type TipoTreino = 'ESCALAO' | 'FISICO' | 'OUTRO';
 export type CategoriaAusencia = 'DOENCA' | 'LESAO' | 'ESCOLA' | 'FAMILIA' | 'OUTRO';
@@ -10,6 +10,8 @@ export interface MicroCicloData {
   dataInicio: number;
   estado: EstadoMicroCiclo;
   motivoCancelamento: string | null;
+  /** v9: só staff; PUBLICADO ou EM_APROVACAO (null = cancelado a partir de PUBLICADO). */
+  estadoAntesCancelamento?: string | null;
   idEpoca: number;
 }
 
@@ -56,6 +58,15 @@ export interface TreinoData {
   descartarAusencias?: boolean | null;
   /** v8 (Y9): "Vou"/"Não vou"/sem resposta; só nas sessões aprovadas e realizadas (null nos outros casos). */
   respostas?: ContagemRespostas | null;
+  // Balneários: resposta ([] sem nenhum; null se o clube não tem balneários e nos físicos ligados)
+  balnearios?: BalnearioAtribuidoData[] | null;
+  /** v2: só para o ADMIN (null aos outros); já não vêm em `avisos`. */
+  avisosBalnearios?: string[] | null;
+  /** v2: ids dos balneários que este treino não pode usar (só ADMIN; null sem regras). */
+  balneariosNaoPermitidos?: number[] | null;
+  /** Só pedido (B3): ausente = não mexer; a lista que o utilizador viu vai em idsBalneariosAntes. */
+  idsBalnearios?: number[];
+  idsBalneariosAntes?: number[];
 }
 
 export type PosicaoFisico = 'ANTES' | 'DURANTE' | 'DEPOIS';
@@ -101,11 +112,15 @@ export interface SemanaMicroCicloData {
   jogos?: JogoSemanaData[];
   /** v4: previsão da reativação (só ADMIN, micro ciclo cancelado e reativável). */
   reativacao?: { voltam: number; ficam: number } | null;
+  /** v9 (Z11): só em EM_APROVACAO; conta sessões. */
+  progresso?: ProgressoData | null;
   /** v5: catálogo de grupos de eventos do clube. */
   grupos?: GrupoEventoData[];
   avisos: string[] | null;
   /** v6 (X12): sempre presente no backend v6 (vazia para quem não é ADMIN); ausente no backend antigo. */
   fisicosLigaveis?: { idFisico: number; idPrincipal: number }[];
+  /** Balneários: catálogo do clube, só ao ADMIN e só com micro ciclo (null aos outros; ausente no backend antigo). */
+  balnearios?: BalnearioData[] | null;
 }
 
 // v4: jogo da semana (JogoSemanaData do backend). data em yyyymmdd; horas HH:MM, podem faltar.
@@ -130,6 +145,13 @@ export interface JogoSemanaData {
   podeAbrir?: boolean;
   /** Pode vir no backend (cor da equipa); senão vem de coresEquipas. */
   corEquipa?: string | null;
+  // Balneários: só jogos em casa com micro ciclo visível (null nos outros). No atleta, só `balnearios` (id e nome).
+  balnearios?: BalnearioAtribuidoData[] | null;
+  balneariosAdversario?: BalnearioAtribuidoData[] | null;
+  /** v2: só para o ADMIN (null aos outros). */
+  avisosBalnearios?: string[] | null;
+  balneariosNaoPermitidos?: number[] | null;
+  balneariosNaoPermitidosAdversario?: number[] | null;
 }
 
 export interface ResultadoCopiaData {
@@ -155,6 +177,8 @@ export interface ItemClubeAtleta {
 }
 export interface SemanaClubeAtletaData {
   dataInicio: number;
+  /** v9 (R250): false = ainda não publicado (itens vazios, jogos como sempre). Ausente no backend v8. */
+  publicado?: boolean;
   itens: ItemClubeAtleta[];
   jogos: JogoSemanaData[];
   cores: CorEquipaData[];
@@ -186,6 +210,42 @@ export interface TreinoAusenciaData {
   dataIndicacao: string | number | null;
   estado: string;
   pendenteConfirmacao: boolean;
+  /** Indisponibilidades (§5.2): preenchidos quando a ausência vem de uma indisponibilidade (null nas manuais). */
+  idIndisponibilidade?: number | null;
+  indisponivelDe?: number | null;
+  indisponivelAte?: number | null;
+}
+
+// --- Indisponibilidades (desenho §5.1) ---------------------------------------------------------------------
+export type SituacaoIndisponibilidade = 'AGENDADA' | 'EM_CURSO' | 'TERMINADA' | 'CANCELADA';
+
+export interface IndisponibilidadeData {
+  id: number;
+  dataInicio: number;   // yyyymmdd
+  dataFim: number;      // yyyymmdd, inclusiva
+  categoria: CategoriaAusencia;
+  motivo: string | null;
+  estado: 'ATIVA' | 'CANCELADA';
+  situacao: SituacaoIndisponibilidade;
+  treinos: number;
+  jogos: number;
+  /** Datas (yyyymmdd) dos jogos abrangidos em que o atleta já está convocado (R26). */
+  convocadoEm: number[];
+  podeEditar: boolean;
+  podeMudarInicio: boolean;
+  podeCancelar: boolean;
+  /** Só nas respostas de escrita. */
+  semTreinador?: boolean | null;
+  simulacao?: boolean | null;
+}
+
+export interface PedidoIndisponibilidadeData {
+  id: number;           // 0 = criar
+  dataInicio: number;
+  dataFim: number;
+  categoria: CategoriaAusencia;
+  motivo: string | null;
+  simular: boolean;
 }
 
 export interface TreinoDetalheData {
@@ -209,6 +269,10 @@ export interface AusenciaAtletaData {
   motivo: string | null;
   dataIndicacao: string | number | null;
   pendenteConfirmacao: boolean;
+  /** Indisponibilidades (§5.2): a ausência vem de uma indisponibilidade de indisponivelDe a indisponivelAte (yyyymmdd). */
+  idIndisponibilidade?: number | null;
+  indisponivelDe?: number | null;
+  indisponivelAte?: number | null;
 }
 
 export interface TreinoAtletaData {
@@ -237,18 +301,26 @@ export interface TreinoAtletaData {
   /** O que o atleta viu; vai no pedido "Vou" (Y6). */
   sessao?: string | null;
   podeResponder?: boolean;
+  /** v9 (Z4): já foi visto e está a ser revisto: sem horas ("--:--"), sem local nem ações. */
+  emRevisao?: boolean;
   /** v6: físicos ligados a este treino (a sessão). */
   fisicos?: FisicoData[] | null;
+  /** Balneários (nomes); null em "em revisão", cancelado ou sem nenhum. */
+  balnearios?: string[] | null;
 }
 
 export interface TreinosEquipaDiaData {
   dia: TreinoData[];
   porMarcar: TreinoData[];
+  /** Indisponibilidades (Z15): jogadores da equipa indisponíveis nesse dia, com o motivo já mascarado (ausente no backend antigo). */
+  indisponiveis?: { idJogador: number; motivo: string }[];
 }
 
 export interface PresencaTreinoData {
   presenca: PresencaData;
   idPresencaManual: number | null;
+  /** Indisponibilidades (Z16): jogadores pré-preenchidos a partir de uma indisponibilidade (ausente no backend antigo). */
+  indisponiveis?: number[];
   /** v7 (R199): participantes de cada físico (só informação; ausente no backend v6). */
   fisicos?: { idFisico: number; horas: string; posicao: PosicaoFisico | null; participantes: number[] }[];
 }
@@ -287,7 +359,7 @@ export const ICONE_ESTADO: Record<EstadoTreino, string> = {
   REJEITADO: 'fa-circle-xmark', CANCELADO: 'fa-ban', REALIZADO: 'fa-clipboard-check'
 };
 export const TEXTO_ESTADO_MC: Record<EstadoMicroCiclo, string> = {
-  RASCUNHO: 'Rascunho', PUBLICADO: 'Publicado', CANCELADO: 'Cancelado'
+  RASCUNHO: 'Rascunho', EM_APROVACAO: 'Em aprovação', PUBLICADO: 'Publicado', CANCELADO: 'Cancelado'
 };
 export const TEXTO_TIPO: Record<TipoTreino, string> = { ESCALAO: 'Escalão', FISICO: 'Físico', OUTRO: 'Outro' };
 export const CATEGORIAS_AUSENCIA: { id: CategoriaAusencia; texto: string }[] = [
@@ -333,15 +405,18 @@ export function intervaloFisico(f: { horaInicio: string; horaFim: string | null 
   return f.horaFim ? `${f.horaInicio}–${f.horaFim}` : `a partir das ${f.horaInicio}`;
 }
 
-/** R165: "Físico 17:00–18:00 · antes · Ginásio · Grupo A" (o local só se for diferente do do principal). */
+/** R165: "Físico 17:00–18:00 · Ginásio · Grupo A" (o local só se for diferente do do principal). */
 export function textoFisico(f: FisicoData, localPrincipal?: string | null): string {
   return 'Físico ' + intervaloFisico(f) + restoFisico(f, localPrincipal);
 }
 
-/** v6.3: o que vem depois das horas (" · antes · Ginásio"), para as horas ficarem num elemento que nunca parte. */
-export function restoFisico(f: FisicoData, localPrincipal?: string | null): string {
+/**
+ * v6.3: o que vem depois das horas (" · Ginásio"), para as horas ficarem num elemento que nunca parte.
+ * O ecrã já não mostra a posição (antes/durante/depois); só a exportação a pede (comPosicao).
+ */
+export function restoFisico(f: FisicoData, localPrincipal?: string | null, comPosicao = false): string {
   const partes: string[] = [];
-  if (f.posicao) { partes.push(TEXTO_POSICAO[f.posicao]); }
+  if (comPosicao && f.posicao) { partes.push(TEXTO_POSICAO[f.posicao]); }
   if (f.local && f.local.trim().toLowerCase() !== (localPrincipal ?? '').trim().toLowerCase()) { partes.push(f.local); }
   if (f.subGrupo) { partes.push(f.subGrupo); }
   return partes.map(p => ' · ' + p).join('');
@@ -611,4 +686,70 @@ export interface ResultadoConfirmarTodosData {
   confirmados: number[];
   falhas: { id: number; motivo: string }[];
   treinos?: TreinoAtletaData[];
+}
+
+// --- v9: submeter, aprovar e publicar (R244–R261) ------------------------------------------------------
+export interface ProgressoData {
+  total: number;
+  aprovados: number;
+  pendentes: number;
+  rejeitados: number;
+  naoAprovadosATempo: number;
+  pronto: boolean;
+}
+
+export interface PedidoPublicar { aprovarPendentes: boolean; itens: { id: number; versao: number }[]; }
+
+// --- Balneários (contrato em .melhorias/balnearios/03-backend.md) ------------------------------------------
+export type UsoBalneario = 'TODOS' | 'DEDICADO' | 'EXCLUSAO';
+export interface BalnearioData {
+  id: number; nome: string; ordem: number; libertacao: number | null; ativo: boolean; emUso: boolean;
+  // v2: ausentes no backend v1. Escrita: uso ausente/null = não mexer na regra.
+  uso?: UsoBalneario; usoEscaloes?: number[]; usoAdversarios?: boolean; notaUso?: string | null;
+}
+export interface BalnearioAtribuidoData { id: number; nome: string; ativo: boolean | null; origem: 'MANUAL' | 'AUTOMATICA' | null; }
+export interface EscalaoBalneariosData { idEscalao: number; nome: string; comEquipas: boolean; preferencias: number[]; }
+export interface ConfigBalneariosData {
+  antecedencia: number;
+  permanencia: number;
+  libertacao: number;
+  balnearios: BalnearioData[];
+  /** Escrita: null = não mexer na ordem; senão a permutação exata dos ids. */
+  ordem: number[] | null;
+  escaloes: EscalaoBalneariosData[];
+  preferenciaAdversarios: number[];
+  prioridade: number[];
+}
+/** Exatamente um de idTreino/idJogo. No jogo, um lado null = não muda. Os `…Antes` são o que o utilizador viu. */
+export interface PedidoBalneariosData {
+  idTreino?: number; ids?: number[]; idsAntes?: number[];
+  idJogo?: number; idsEquipa?: number[] | null; idsEquipaAntes?: number[];
+  idsAdversario?: number[] | null; idsAdversarioAntes?: number[];
+}
+export type MudancaBalneario = 'NOVO' | 'ALTERADO' | 'RETIRADO' | 'IGUAL' | 'SEM_LIVRE';
+export interface ItemCalculoBalneario {
+  tipo: 'JOGO' | 'TREINO'; id: number; lado: 'EQUIPA' | 'ADVERSARIO' | null; data: number;
+  inicio: string; fim: string; descricao: string; atuais: string[];
+  idProposto: number | null; nomeProposto: string | null; origem: 'PREFERENCIA' | 'ORDEM' | null;
+  mudanca: MudancaBalneario;
+  /** v2: só sem proposta. */
+  motivo?: 'SEM_LIVRE' | 'SEM_PERMITIDO' | null;
+}
+export interface CalculoBalneariosData {
+  idMicroCiclo: number; assinatura: string; itens: ItemCalculoBalneario[]; semBalneario: string[]; alteracoes: number;
+}
+
+/** null sem nenhum; "Balneário 2" ou "Balneários 2, 3". Com `curto`, só os nomes ("2, 3"). */
+export function textoBalnearios(nomes: string[] | null | undefined, curto = false): string | null {
+  if (!nomes?.length) { return null; }
+  if (curto) { return nomes.join(', '); }
+  return (nomes.length === 1 ? 'Balneário ' : 'Balneários ') + nomes.join(', ');
+}
+
+/** "Balneário 1 · Adv. Visitantes" (as partes vazias saem); null sem nenhuma. Com `curto`: "1 · Adv. Visitantes". */
+export function textoBalneariosJogo(j: { balnearios?: BalnearioAtribuidoData[] | null; balneariosAdversario?: BalnearioAtribuidoData[] | null },
+  comAdversario: boolean, curto = false): string | null {
+  const equipa = textoBalnearios(j.balnearios?.map(b => b.nome), curto);
+  const adv = comAdversario && j.balneariosAdversario?.length ? 'Adv. ' + j.balneariosAdversario.map(b => b.nome).join(', ') : null;
+  return [equipa, adv].filter(Boolean).join(' · ') || null;
 }

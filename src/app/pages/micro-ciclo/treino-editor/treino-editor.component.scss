@@ -67,3 +67,24 @@ fieldset { border: 0; padding: 0; margin: 0; }
   background: var(--sm-primary-soft);
   .btn { min-height: 44px; }
 }
+
+// --- Balneários: caixas de escolha em linha, cada uma com alvo de 44px ------------------------------
+.te-bal__titulo { font-weight: 600; }
+/* v2 (R57): nota discreta na escolha; a caixa continua ativa */
+.te-bal__nota { font-size: .8125rem; font-weight: 400; color: var(--sm-ink-2); }
+.te-bal { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.te-bal__op {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+
+  .form-check-input { float: none; margin: 0; width: 1.25em; height: 1.25em; }
+  cursor: pointer;
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}

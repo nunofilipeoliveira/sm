@@ -288,3 +288,22 @@
     font-size: 0.95rem;
   }
 }
+
+/* Indisponibilidades (R26): alerta junto ao atleta convocado; parte a linha (a tabela é nowrap) */
+.conv-indisp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  white-space: normal;
+}
+.conv-indisp__alerta {
+  padding: 4px 8px;
+  border-radius: var(--sm-r-ctrl, 6px);
+  background: var(--sm-warning-soft, #fff6dc);
+  color: var(--sm-warning-ink, #7a5200);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.conv-indisp__btn { min-height: 44px; }

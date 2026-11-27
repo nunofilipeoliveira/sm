@@ -29,7 +29,18 @@
             <dl class="td-dados">
                 <div *ngIf="evento"><dt>Tipo</dt><dd>Evento do clube</dd></div>
                 <div *ngIf="!evento"><dt>Tipo</dt><dd>{{ tipo }}</dd></div>
-                <div *ngIf="t.local"><dt>Local</dt><dd>{{ t.local }}</dd></div>
+                <!-- Balneários: sempre que houver (o interruptor da página só vale para a grelha e o calendário).
+                     v2 (R60, R62): texto secundário por baixo do local; os avisos (só o ADMIN os recebe) em linhas à parte -->
+                <div *ngIf="t.local"><dt>Local</dt><dd>{{ t.local }}<ng-container *ngTemplateOutlet="balDetalhe"></ng-container></dd></div>
+                <div *ngIf="!t.local && (t.balnearios?.length || t.avisosBalnearios?.length)">
+                    <dt>{{ t.balnearios?.length === 1 ? 'Balneário' : 'Balneários' }}</dt>
+                    <dd><ng-container *ngTemplateOutlet="balDetalhe"></ng-container></dd>
+                </div>
+                <ng-template #balDetalhe>
+                    <span *ngIf="t.balnearios?.length" class="td-sub"><i class="fa-solid fa-door-closed me-1" aria-hidden="true"></i>{{ t.balnearios!.length === 1 ? 'Balneário' : 'Balneários' }}
+                        <ng-container *ngFor="let b of t.balnearios; let ultimo = last">{{ b.nome }}<span *ngIf="isAdmin && b.ativo === false"> (inativo)</span>{{ ultimo ? '' : ', ' }}</ng-container></span>
+                    <span *ngFor="let a of t.avisosBalnearios ?? []" class="td-sub"><i class="fa-solid fa-triangle-exclamation me-1 td-bal-aviso" aria-hidden="true"></i><span class="visually-hidden">Aviso: </span>{{ a }}</span>
+                </ng-template>
                 <!-- v6 (R165): o físico faz parte desta sessão (altera-se no editor deste treino) -->
                 <div *ngIf="t.fisicos?.length"><dt>Treino físico</dt>
                     <dd>
@@ -54,18 +65,33 @@
             <p *ngIf="t.naoAprovadoATempo" class="td-aviso">
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Não aprovado a tempo: a hora de início já passou.
             </p>
-            <div *ngIf="t.avisos?.length" class="alert alert-warning mb-0" role="note">
+            <div *ngIf="sobreposicoes.length" class="alert alert-warning mb-0" role="note">
                 <p class="mb-1 fw-semibold">Sobreposições</p>
-                <ul class="mb-0 ps-3"><li *ngFor="let a of t.avisos">{{ a }}</li></ul>
+                <ul class="mb-0 ps-3"><li *ngFor="let a of sobreposicoes">{{ a }}</li></ul>
             </div>
         </section>
 
         <!-- Ausências avisadas (R41) -->
-        <section *ngIf="!evento && det.ausencias.length > 0" class="td-seccao" aria-labelledby="td-aus">
-            <h3 id="td-aus" class="td-h">Avisaram que não vêm ({{ det.ausencias.length }})</h3>
+        <!-- Indisponibilidades (D-1): não estão na convocatória mostrada, mas a falta fica justificada -->
+        <section *ngIf="!evento && indisponiveis.length > 0" class="td-seccao" aria-labelledby="td-indisp">
+            <h3 id="td-indisp" class="td-h">Indisponíveis ({{ indisponiveis.length }})</h3>
             <ul class="td-lista">
-                <li *ngFor="let a of det.ausencias">
-                    <i class="fa-solid fa-circle-minus text-warning" aria-hidden="true"></i>
+                <li *ngFor="let a of indisponiveis">
+                    <app-avatar-atleta class="td-indisp-ic" [idJogador]="a.idJogador" [nome]="a.nome" icone="fa-user-slash"></app-avatar-atleta>
+                    <div>
+                        <span class="fw-semibold">{{ a.nome }}</span>
+                        <span *ngIf="datasIndisponivel(a) as d" class="td-sub">Indisponível <span class="sm-hora">{{ d }}</span></span>
+                        <span class="td-sub">{{ textoCategoria(a.categoria) }}<ng-container *ngIf="a.motivo">: {{ a.motivo }}</ng-container></span>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section *ngIf="!evento && ausenciasManuais.length > 0" class="td-seccao" aria-labelledby="td-aus">
+            <h3 id="td-aus" class="td-h">Avisaram que não vêm ({{ ausenciasManuais.length }})</h3>
+            <ul class="td-lista">
+                <li *ngFor="let a of ausenciasManuais">
+                    <app-avatar-atleta class="text-warning" [idJogador]="a.idJogador" [nome]="a.nome" icone="fa-circle-minus"></app-avatar-atleta>
                     <div>
                         <span class="fw-semibold">{{ a.nome }}</span>
                         <span class="td-sub">{{ textoCategoria(a.categoria) }}<ng-container *ngIf="a.motivo">: {{ a.motivo }}</ng-container></span>
@@ -79,9 +105,9 @@
         <!-- Convocatória (R16) -->
         <!-- v5 (R127): um evento não tem convocatória, ausências nem presença -->
         <section *ngIf="!evento" class="td-seccao" aria-labelledby="td-conv">
-            <h3 id="td-conv" class="td-h">Convocatória ({{ t.numConvocados }} convocados)</h3>
+            <h3 id="td-conv" class="td-h">Convocatória ({{ numConvocadosVisiveis }} convocados)</h3>
             <!-- v8 (R236): o resumo das respostas, por extenso e com ícones -->
-            <p *ngIf="t.respostas as r" class="td-resp" role="note">
+            <p *ngIf="respostasVisiveis as r" class="td-resp" role="note">
                 <span class="td-resp__n td-resp__n--vou"><i class="fa-solid fa-check" aria-hidden="true"></i>{{ r.vao }} {{ r.vao === 1 ? 'vai' : 'vão' }}</span>
                 <span class="td-resp__n td-resp__n--nao"><i class="fa-solid fa-xmark" aria-hidden="true"></i>{{ r.naoVao }} não {{ r.naoVao === 1 ? 'vai' : 'vão' }}</span>
                 <span class="td-resp__n"><i class="fa-solid fa-question" aria-hidden="true"></i>{{ r.semResposta }} sem resposta<ng-container *ngIf="r.semConta"> ({{ r.semConta }} sem conta)</ng-container></span>
@@ -100,7 +126,8 @@
                 </div>
             </div>
             <ul class="td-lista">
-                <li *ngFor="let c of det.convocatoria" [class.td-fora]="!c.convocado && !adicionar.has(c.idJogador)">
+                <li *ngFor="let c of convocatoriaVisivel" [class.td-fora]="!c.convocado && !adicionar.has(c.idJogador)">
+                    <app-avatar-atleta [idJogador]="c.idJogador" [nome]="c.nome"></app-avatar-atleta>
                     <div class="flex-grow-1">
                         <span class="fw-semibold">{{ c.nome }}</span>
                         <span *ngIf="c.equipaOrigem" class="td-sub">{{ c.equipaOrigem }}</span>
@@ -123,7 +150,8 @@
                         <span>{{ textoAlternar(c) }}</span>
                     </button>
                 </li>
-                <li *ngFor="let n of novosAcrescentar">
+                <li *ngFor="let n of novosAcrescentar; trackBy: trackNovo">
+                    <app-avatar-atleta [idJogador]="n.id" [nome]="n.nome"></app-avatar-atleta>
                     <div class="flex-grow-1">
                         <span class="fw-semibold">{{ n.nome }}</span>
                         <span class="td-sub">A acrescentar</span>
@@ -139,7 +167,7 @@
                         [attr.aria-label]="'Não acrescentar ' + n.nome">Não acrescentar</button>
                 </li>
             </ul>
-            <p *ngIf="det.convocatoria.length === 0 && novosAcrescentar.length === 0" class="text-muted">Sem jogadores convocados.</p>
+            <p *ngIf="convocatoriaVisivel.length === 0 && novosAcrescentar.length === 0" class="text-muted">Sem jogadores convocados.</p>
 
             <div *ngIf="podeAjustar" class="td-ajustes">
                 <div class="td-acrescentar">

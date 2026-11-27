@@ -123,7 +123,7 @@
 
 <ng-template #itemConteudo let-s>
     <span *ngFor="let f of s.antes" class="ma-fis" aria-hidden="true">
-        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span> · antes
+        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span>
     </span>
     <span class="ma-item__cab" aria-hidden="true">
         <span class="sm-hora ma-item__hora">{{ horas(s.item) }}</span>
@@ -143,6 +143,6 @@
         <span *ngIf="ausencia(s.item) as a" class="ma-ausencia"><i class="fa-solid fa-circle-minus"></i>{{ a }}</span>
     </span>
     <span *ngFor="let f of s.depois" class="ma-fis ma-fis--depois" aria-hidden="true">
-        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span> · {{ posicaoTexto(s.item, f) }}
+        <i class="fa-solid fa-dumbbell"></i>Físico <span class="sm-hora">{{ horas(f) }}</span>
     </span>
 </ng-template>

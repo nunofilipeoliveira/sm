@@ -15,9 +15,15 @@
     <span *ngIf="treino.tipo !== 'ESCALAO' && !evento" class="tc__linha">
         <i *ngIf="treino.tipo === 'FISICO'" class="fa-solid fa-dumbbell" aria-hidden="true"></i>{{ tipo }}
     </span>
+    <!-- v2 (R60, R62): o balneário é texto secundário no fim da linha do local; sem local, numa linha própria -->
     <span *ngIf="treino.local" class="tc__linha">
-        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ treino.local }}
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{{ treino.local }}<ng-container *ngIf="balneariosCurto"> · <ng-container
+            *ngTemplateOutlet="bal"></ng-container></ng-container></span>
     </span>
+    <span *ngIf="!treino.local && balneariosCurto" class="tc__linha"><ng-container *ngTemplateOutlet="bal"></ng-container></span>
+    <ng-template #bal><span class="tc__bal" [title]="balnearios"><i class="fa-solid fa-door-closed" aria-hidden="true"></i>{{ balneariosCurto }}<i
+        *ngIf="avisosBalneario.length" class="fa-solid fa-triangle-exclamation tc__bal-aviso" aria-hidden="true"
+        [title]="avisosBalneario.join('\n')"></i></span></ng-template>
     <span class="tc__estado">
         <i class="fa-solid {{ iconeEstado[treino.estado] }}" aria-hidden="true"></i>{{ textoEstado[treino.estado] }}
     </span>

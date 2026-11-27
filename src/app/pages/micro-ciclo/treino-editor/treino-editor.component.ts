@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
 import {
-  FisicoData, GrupoEventoData, MAX_FISICOS, PosicaoFisico, TEXTO_POSICAO, TipoTreino, TreinoData, ehEvento, ehLigado,
+  BalnearioData, FisicoData, GrupoEventoData, MAX_FISICOS, PosicaoFisico, TEXTO_POSICAO, TipoTreino, TreinoData, ehEvento, ehLigado,
   posicaoFisico
 } from '../microCicloData';
 import { HORA_VALIDA, deYyyymmdd, inicioPassou, minutos, paraYyyymmdd, somaDias } from '../micro-ciclo-datas';
@@ -39,6 +39,10 @@ export class TreinoEditorComponent implements OnInit {
   @Input() treinos: TreinoData[] = [];
   /** v6 (§6.1): o backend aceita físicos ligados. Sem isto, não há secção "Treino físico" nem "Treino principal". */
   @Input() backendV6 = false;
+  /** Balneários: catálogo do clube (semana.balnearios, só ADMIN); null = sem o campo (backend antigo ou sem micro ciclo). */
+  @Input() balnearios: BalnearioData[] | null = null;
+  /** Ids escolhidos no campo "Balneários". */
+  escolhidos: number[] = [];
 
   // v6 (R163): físicos do treino de escalão (texto dos campos) e o principal de um físico (0 = avulso)
   fisicos: LinhaFisico[] = [];
@@ -95,6 +99,7 @@ export class TreinoEditorComponent implements OnInit {
       id: f.id, horaInicio: f.horaInicio, horaFim: f.horaFim ?? '', local: f.local ?? '', subGrupo: f.subGrupo ?? ''
     }));
     this.idPrincipal = t.idTreinoPrincipal ?? 0;
+    this.escolhidos = this.balneariosAntes;
     this.minIso = this.iso(this.segunda);
     this.maxIso = this.iso(paraYyyymmdd(somaDias(deYyyymmdd(this.segunda), 6)));
   }
@@ -185,6 +190,30 @@ export class TreinoEditorComponent implements OnInit {
     const mover = (h: string) => HORA_VALIDA.test(h) ? this.hhmm(Math.min(23 * 60 + 59, Math.max(0, minutos(h) + d))) : h;
     this.fisicos.forEach(f => { f.horaInicio = mover(f.horaInicio); f.horaFim = mover(f.horaFim); });
     this.deslocadoCom += d;
+  }
+
+  // --- Balneários (FE-3): não entram em mudouEssencial (R12) -------------------------------------
+  /** O que o utilizador viu ao abrir (num novo é sempre vazio: não há nada gravado). */
+  private get balneariosAntes(): number[] { return this.novo ? [] : (this.treino.balnearios ?? []).map(b => b.id); }
+
+  /** Os ativos e os já atribuídos, pela ordem do clube. */
+  get opcoesBalnearios(): BalnearioData[] {
+    const antes = this.balneariosAntes;
+    return (this.balnearios ?? []).filter(b => b.ativo || antes.includes(b.id));
+  }
+
+  /** Só o ADMIN, com o catálogo, fora de um físico ligado (o balneário é da sessão do principal). */
+  get mostraBalnearios(): boolean {
+    return this.isAdmin && this.balnearios !== null && !this.principal && this.opcoesBalnearios.length > 0;
+  }
+
+  /** v2 (R57, W2): "só …"/"exclui …" num balneário que o treino gravado não pode usar; num novo não há nota. */
+  notaUso(b: BalnearioData): string | null {
+    return !this.novo && this.treino.balneariosNaoPermitidos?.includes(b.id) ? b.notaUso ?? null : null;
+  }
+
+  marcarBalneario(id: number, marcado: boolean): void {
+    this.escolhidos = marcado ? [...this.escolhidos.filter(x => x !== id), id] : this.escolhidos.filter(x => x !== id);
   }
 
   private hhmm(m: number): string { return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
@@ -286,6 +315,11 @@ export class TreinoEditorComponent implements OnInit {
       pedido.fisicos = this.fisicos.map((f): FisicoData => ({
         id: f.id, horaInicio: f.horaInicio, horaFim: this.vazioNulo(f.horaFim), local: this.vazioNulo(f.local), subGrupo: this.vazioNulo(f.subGrupo)
       }));
+    }
+    // Balneários (B3): só com o campo visível; nunca se devolve o `balnearios` da resposta
+    if (this.mostraBalnearios) {
+      pedido.idsBalnearios = this.opcoesBalnearios.map(b => b.id).filter(id => this.escolhidos.includes(id));
+      pedido.idsBalneariosAntes = this.balneariosAntes;
     }
     if (principal) {
       pedido.idTreinoPrincipal = principal.id;

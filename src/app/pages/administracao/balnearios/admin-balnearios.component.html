@@ -1,0 +1,217 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Balneários</h5>
+        </div>
+
+        <div *ngIf="loading" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <p *ngIf="indisponivel" class="text-muted" role="status">Os balneários não estão disponíveis.</p>
+        <div *ngIf="erroLista" class="alert alert-danger" role="alert">
+            {{ erroLista }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="!loading && !indisponivel && !erroLista">
+            <p class="text-muted small mb-3">
+                Os balneários do clube, os tempos de ocupação e as preferências usadas no cálculo automático do Micro Ciclo.
+            </p>
+
+            <div class="ab-mensagem" role="status" aria-live="polite">
+                <div *ngIf="erro" class="alert alert-danger mb-3">
+                    {{ erro }}
+                    <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Carregar de novo</a>
+                </div>
+            </div>
+
+            <!-- Catálogo -->
+            <section class="ab-bloco" aria-labelledby="ab-titulo-lista">
+                <h6 id="ab-titulo-lista" class="ab-titulo">Balneários do clube</h6>
+                <p class="ab-ajuda">Pela ordem do clube: o cálculo experimenta-os por esta ordem quando não há preferência.
+                    A libertação própria substitui a global; vazia, vale a global.
+                    "Quem pode usar" grava-se com o botão Gravar de cada balneário.</p>
+
+                <p *ngIf="!temBalnearios" class="text-muted">Ainda não há balneários. Acrescente o primeiro em baixo.</p>
+
+                <ol *ngIf="temBalnearios" class="ab-lista">
+                    <li *ngFor="let l of linhasOrdenadas; let i = index; let ultimo = last; trackBy: trackId" class="ab-linha"
+                        [class.ab-inativo]="!l.original.ativo">
+                        <div class="ab-mover">
+                            <button type="button" class="btn btn-outline-secondary ab-icone" [disabled]="i === 0 || aGravar"
+                                (click)="moverOrdem(i, -1)" [attr.aria-label]="'Subir ' + l.original.nome">
+                                <i class="fa fa-arrow-up" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-secondary ab-icone" [disabled]="ultimo || aGravar"
+                                (click)="moverOrdem(i, 1)" [attr.aria-label]="'Descer ' + l.original.nome">
+                                <i class="fa fa-arrow-down" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="ab-campo ab-nome">
+                            <label class="form-label" [for]="'ab-nome-' + l.id">Nome</label>
+                            <input class="form-control" [id]="'ab-nome-' + l.id" [(ngModel)]="l.nome" [maxlength]="MAXIMO_NOME"
+                                [disabled]="aGravar">
+                        </div>
+                        <div class="ab-campo ab-min">
+                            <label class="form-label" [for]="'ab-lib-' + l.id">Libertação (min)</label>
+                            <input class="form-control" type="number" min="0" [max]="MAXIMO_MINUTOS" step="1" [id]="'ab-lib-' + l.id"
+                                [(ngModel)]="l.libertacao" placeholder="Global" [disabled]="aGravar">
+                        </div>
+                        <div class="form-check form-switch ab-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" [id]="'ab-ativo-' + l.id"
+                                [(ngModel)]="l.ativo" [disabled]="aGravar">
+                            <label class="form-check-label" [for]="'ab-ativo-' + l.id">{{ l.ativo ? 'Ativo' : 'Inativo' }}</label>
+                        </div>
+                        <!-- v2: só com o backend v2 (uso undefined no v1) -->
+                        <div *ngIf="l.original.uso !== undefined" class="ab-uso">
+                            <div class="ab-campo ab-uso-modo">
+                                <label class="form-label" [for]="'ab-uso-' + l.id">Quem pode usar</label>
+                                <select class="form-select" [id]="'ab-uso-' + l.id" [(ngModel)]="l.uso" [disabled]="aGravar">
+                                    <option value="TODOS">Todos</option>
+                                    <option value="DEDICADO">Só…</option>
+                                    <option value="EXCLUSAO">Todos exceto…</option>
+                                </select>
+                            </div>
+                            <fieldset *ngIf="temRegra(l)" class="ab-uso-lista">
+                                <legend class="ab-uso-legenda">{{ l.uso === 'DEDICADO' ? 'Só podem usar o ' : 'Não podem usar o ' }}{{ l.original.nome }}</legend>
+                                <div *ngFor="let e of escaloes" class="form-check ab-caixa">
+                                    <input class="form-check-input" type="checkbox" [id]="'ab-uso-' + l.id + '-' + e.idEscalao"
+                                        [checked]="l.usoEscaloes.includes(e.idEscalao)" (change)="alternarEscalao(l, e.idEscalao)"
+                                        [disabled]="aGravar">
+                                    <label class="form-check-label" [for]="'ab-uso-' + l.id + '-' + e.idEscalao">{{ e.nome }}
+                                        <span *ngIf="!e.comEquipas" class="ab-nota">sem equipas na época ativa</span></label>
+                                </div>
+                                <div class="form-check ab-caixa">
+                                    <input class="form-check-input" type="checkbox" [id]="'ab-uso-' + l.id + '-adv'"
+                                        [(ngModel)]="l.usoAdversarios" [disabled]="aGravar">
+                                    <label class="form-check-label" [for]="'ab-uso-' + l.id + '-adv'">Adversários</label>
+                                </div>
+                            </fieldset>
+                            <p *ngIf="semUtilizadores(l)" class="ab-aviso" role="note">
+                                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                Dedicado só a escalões sem equipas na época ativa</p>
+                        </div>
+                        <div class="ab-acoes">
+                            <button type="button" class="btn btn-primary btn-sm ab-btn" [disabled]="aGravar || !mudouLinha(l)"
+                                (click)="gravarLinha(l)">Gravar</button>
+                            <button *ngIf="!l.original.emUso" type="button" class="btn btn-outline-danger btn-sm ab-btn"
+                                [disabled]="aGravar" (click)="apagar(l)">Apagar</button>
+                            <span *ngIf="l.original.emUso" class="sub-linha">Com atribuições: desative-o para deixar de o usar.</span>
+                        </div>
+                    </li>
+                </ol>
+                <p *ngIf="ordemMudou" class="ab-pendente">A ordem nova é gravada com "Gravar regras", no fim da página.</p>
+
+                <form class="ab-novo" (ngSubmit)="acrescentar()">
+                    <div class="ab-campo ab-nome">
+                        <label class="form-label" for="ab-novo-nome">Balneário novo</label>
+                        <input class="form-control" id="ab-novo-nome" name="novoNome" [(ngModel)]="novoNome" [maxlength]="MAXIMO_NOME"
+                            placeholder="Ex.: 3 ou Visitantes" [disabled]="aGravar">
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary ab-btn" [disabled]="aGravar || !novoNome.trim()">
+                        <i class="fa fa-plus" aria-hidden="true"></i> Acrescentar balneário</button>
+                </form>
+            </section>
+
+            <!-- Tempos -->
+            <section class="ab-bloco" aria-labelledby="ab-titulo-tempos">
+                <h6 id="ab-titulo-tempos" class="ab-titulo">Tempos de ocupação</h6>
+                <p class="ab-ajuda">Um treino ocupa o balneário desde a antecedência antes do início até à permanência depois do fim.
+                    Um jogo, desde a concentração (ou uma hora antes) até 90 minutos mais a permanência. A libertação é a folga
+                    entre dois usos seguidos. Entre 0 e {{ MAXIMO_MINUTOS }} minutos.</p>
+                <div class="ab-tempos">
+                    <div class="ab-campo">
+                        <label class="form-label" for="ab-antecedencia">Antecedência (min)</label>
+                        <input class="form-control" type="number" min="0" [max]="MAXIMO_MINUTOS" step="1" id="ab-antecedencia"
+                            [(ngModel)]="antecedencia" [disabled]="aGravar">
+                    </div>
+                    <div class="ab-campo">
+                        <label class="form-label" for="ab-permanencia">Permanência (min)</label>
+                        <input class="form-control" type="number" min="0" [max]="MAXIMO_MINUTOS" step="1" id="ab-permanencia"
+                            [(ngModel)]="permanencia" [disabled]="aGravar">
+                    </div>
+                    <div class="ab-campo">
+                        <label class="form-label" for="ab-libertacao">Libertação (min)</label>
+                        <input class="form-control" type="number" min="0" [max]="MAXIMO_MINUTOS" step="1" id="ab-libertacao"
+                            [(ngModel)]="libertacao" [disabled]="aGravar">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Preferências -->
+            <section class="ab-bloco" aria-labelledby="ab-titulo-pref">
+                <h6 id="ab-titulo-pref" class="ab-titulo">Preferências por escalão</h6>
+                <p class="ab-ajuda">O cálculo tenta primeiro estes balneários, por esta ordem; se nenhum estiver livre, segue a ordem do clube.</p>
+                <p *ngIf="escaloes.length === 0" class="text-muted">Não há escalões com equipas na época ativa.</p>
+                <div *ngFor="let e of escaloes" class="ab-escalao">
+                    <h6 class="ab-subtitulo" [id]="'ab-esc-' + e.idEscalao">{{ e.nome }}
+                        <span *ngIf="!e.comEquipas" class="ab-nota">sem equipas na época ativa</span></h6>
+                    <ng-container *ngTemplateOutlet="listaOrdenada; context: { lista: e.preferencias, chave: 'esc-' + e.idEscalao,
+                        rotulo: e.nome, opcoes: balneariosFora(e.preferencias), balneario: true }"></ng-container>
+                    <ng-container *ngTemplateOutlet="avisos; context: { lista: avisosDestinatario(e.idEscalao, e.nome, e.preferencias) }">
+                    </ng-container>
+                </div>
+
+                <div class="ab-escalao">
+                    <h6 class="ab-subtitulo" id="ab-esc-adv">Adversários</h6>
+                    <ng-container *ngTemplateOutlet="listaOrdenada; context: { lista: preferenciaAdversarios, chave: 'adv',
+                        rotulo: 'Adversários', opcoes: balneariosFora(preferenciaAdversarios), balneario: true }"></ng-container>
+                    <ng-container *ngTemplateOutlet="avisos; context: { lista: avisosDestinatario('ADV', 'Adversários', preferenciaAdversarios) }">
+                    </ng-container>
+                </div>
+            </section>
+
+            <!-- Prioridade -->
+            <section class="ab-bloco" aria-labelledby="ab-titulo-prio">
+                <h6 id="ab-titulo-prio" class="ab-titulo">Prioridade dos escalões</h6>
+                <p class="ab-ajuda">No mesmo dia, os escalões do topo escolhem primeiro (os jogos em casa vêm sempre antes dos treinos).
+                    Os que não estão na lista ficam no fim, por nome.</p>
+                <ng-container *ngTemplateOutlet="listaOrdenada; context: { lista: prioridade, chave: 'prio',
+                    rotulo: 'Prioridade', opcoes: escaloesFora(prioridade), balneario: false }"></ng-container>
+            </section>
+
+            <div class="ab-gravar">
+                <button type="button" class="btn btn-primary ab-btn" [disabled]="aGravar" (click)="gravarRegras()">
+                    <span *ngIf="aGravar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    Gravar regras</button>
+                <span class="ab-ajuda mb-0">Grava a ordem, os tempos, as preferências e a prioridade. As atribuições já feitas não mudam.</span>
+            </div>
+        </ng-container>
+    </div>
+</div>
+
+<!-- Avisos de configuração (R48): só informam, a gravação faz-se -->
+<ng-template #avisos let-lista="lista">
+    <p *ngFor="let a of lista" class="ab-aviso" role="note">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ a }}</p>
+</ng-template>
+
+<!-- Lista ordenada comum: preferências (balneários) e prioridade (escalões) -->
+<ng-template #listaOrdenada let-lista="lista" let-chave="chave" let-rotulo="rotulo" let-opcoes="opcoes" let-balneario="balneario">
+    <p *ngIf="lista.length === 0" class="ab-vazia">Sem preferência.</p>
+    <ol *ngIf="lista.length > 0" class="ab-ordenada">
+        <li *ngFor="let id of lista; let i = index; let ultimo = last">
+            <span class="ab-item" [class.ab-riscado]="balneario && inativo(id)">
+                {{ balneario ? nome(id) : nomeEscalao(id) }}<span *ngIf="balneario && inativo(id)"> (inativo)</span></span>
+            <span class="ab-item-acoes">
+                <button type="button" class="btn btn-outline-secondary ab-icone" [disabled]="i === 0 || aGravar"
+                    (click)="mover(lista, i, -1)" [attr.aria-label]="'Subir ' + (balneario ? nome(id) : nomeEscalao(id)) + ' em ' + rotulo">
+                    <i class="fa fa-arrow-up" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-outline-secondary ab-icone" [disabled]="ultimo || aGravar"
+                    (click)="mover(lista, i, 1)" [attr.aria-label]="'Descer ' + (balneario ? nome(id) : nomeEscalao(id)) + ' em ' + rotulo">
+                    <i class="fa fa-arrow-down" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-outline-danger ab-icone" [disabled]="aGravar"
+                    (click)="retirar(lista, i)" [attr.aria-label]="'Retirar ' + (balneario ? nome(id) : nomeEscalao(id)) + ' de ' + rotulo">
+                    <i class="fa fa-xmark" aria-hidden="true"></i></button>
+            </span>
+        </li>
+    </ol>
+    <div *ngIf="opcoes.length > 0" class="ab-acrescentar">
+        <label class="visually-hidden" [for]="'ab-sel-' + chave">Acrescentar a {{ rotulo }}</label>
+        <select class="form-select" [id]="'ab-sel-' + chave" [ngModel]="escolha[chave] ?? null"
+            (ngModelChange)="escolha[chave] = $event" [disabled]="aGravar">
+            <option [ngValue]="null">{{ balneario ? 'Escolher balneário' : 'Escolher escalão' }}</option>
+            <option *ngFor="let o of opcoes" [ngValue]="o.id">{{ o.nome }}</option>
+        </select>
+        <button type="button" class="btn btn-outline-primary ab-btn" [disabled]="aGravar || !escolha[chave]"
+            (click)="acrescentarA(lista, chave)">Acrescentar</button>
+    </div>
+</ng-template>

@@ -1,8 +1,8 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  ICONE_ESTADO, TEXTO_ESTADO, TEXTO_POSICAO, FisicoData, TreinoData, corDaEquipa, ehEvento, ehLigado, textoTipo, restoFisico, intervaloFisico,
-  fisicosAntes, fisicosDepois, contrasteDe, tomEscuro, contagemFisico, ninguemFaz, rotuloContagem, ContagemRespostas
+  ICONE_ESTADO, TEXTO_ESTADO, FisicoData, TreinoData, corDaEquipa, ehEvento, ehLigado, textoTipo, restoFisico, intervaloFisico,
+  fisicosAntes, fisicosDepois, contrasteDe, tomEscuro, contagemFisico, ninguemFaz, rotuloContagem, ContagemRespostas, textoBalnearios
 } from '../microCicloData';
 import { deYyyymmdd, intervalo, nomeDia } from '../micro-ciclo-datas';
 
@@ -22,6 +22,17 @@ export class TreinoCartaoComponent {
   /** v4 (R86): "Copiar para outros dias", só para o ADMIN numa semana editável. */
   @Input() podeCopiar = false;
   @Output() copiar = new EventEmitter<TreinoData>();
+  /** Interruptor "Mostrar balneários" da página (R25). */
+  @Input() mostrarBalnearios = true;
+
+  /** "Balneários 1, 2" ou null (sem nenhum, ou com o interruptor desligado). */
+  get balnearios(): string | null {
+    return this.mostrarBalnearios ? textoBalnearios(this.treino.balnearios?.map(b => b.nome)) : null;
+  }
+  /** v2 (R59): só os nomes ("1, 2"); o texto longo fica no `title` e no rótulo. */
+  get balneariosCurto(): string | null {
+    return this.mostrarBalnearios ? textoBalnearios(this.treino.balnearios?.map(b => b.nome), true) : null;
+  }
 
   readonly textoEstado = TEXTO_ESTADO;
   readonly iconeEstado = ICONE_ESTADO;
@@ -42,7 +53,13 @@ export class TreinoCartaoComponent {
   get aprovavel(): boolean {
     return this.treino.estado === 'PENDENTE' && this.treino.podeAprovar && !this.treino.naoAprovadoATempo;
   }
-  get sobreposto(): boolean { return (this.treino.avisos?.length ?? 0) > 0; }
+  /** Com o backend v1 os avisos de balneário também vêm em `avisos` (V3): não contam como sobreposição. */
+  get sobreposto(): boolean {
+    const bal = this.treino.avisosBalnearios ?? [];
+    return (this.treino.avisos ?? []).some(a => !bal.includes(a));
+  }
+  /** v2 (R62): só o ADMIN os recebe (null aos outros perfis); mostra-se o que vier. */
+  get avisosBalneario(): string[] { return this.mostrarBalnearios ? (this.treino.avisosBalnearios ?? []) : []; }
 
   // v6 (R165): físicos ligados (as linhas do cartão) e o físico avulso (contorno "fora da pista", Q85)
   get antes(): FisicoData[] { return fisicosAntes(this.treino); }
@@ -58,7 +75,7 @@ export class TreinoCartaoComponent {
 
   get rotulo(): string {
     const t = this.treino;
-    const fis = (l: FisicoData[]) => l.map(f => `físico ${intervaloFisico(f)}${f.posicao ? ' ' + TEXTO_POSICAO[f.posicao] : ''}`
+    const fis = (l: FisicoData[]) => l.map(f => `físico ${intervaloFisico(f)}`
       + (ninguemFaz(f) ? ', ninguém faz o físico' : this.contagem(f) ? `, ${this.contagem(f)} fazem o físico` : ''));
     const partes = [
       (this.evento ? '' : '') + this.nomeCurto,
@@ -68,12 +85,15 @@ export class TreinoCartaoComponent {
       ...fis(this.depois),
       t.tipo !== 'ESCALAO' && !this.evento ? this.tipo : '',
       t.local ? 'local ' + t.local : '',
+      this.balnearios ?? '',
       TEXTO_ESTADO[t.estado],
       t.naoAprovadoATempo ? 'não aprovado a tempo' : '',
       this.evento ? '' : `${t.numConvocados} convocados`,
       t.respostas ? rotuloContagem(t.respostas)
         : t.numAusencias > 0 ? `${t.numAusencias} ${t.numAusencias === 1 ? 'avisou que não vem' : 'avisaram que não vêm'}` : '',
-      this.sobreposto ? 'com sobreposição' : ''
+      this.sobreposto ? 'com sobreposição' : '',
+      // R62, R63: "balneário com aviso" e os textos (o ícone não tem texto)
+      this.avisosBalneario.length ? 'balneário com aviso: ' + this.avisosBalneario.join('; ') : ''
     ];
     return partes.filter(p => p).join(', ');
   }

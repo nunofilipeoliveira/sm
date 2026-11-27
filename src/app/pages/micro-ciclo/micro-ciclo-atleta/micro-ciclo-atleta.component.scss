@@ -1,146 +1,186 @@
-// Página do atleta: o mesmo vocabulário do staff (tom claro, faixa escura), sem ações além do "Não vou".
-.mca { padding-bottom: 24px; }
+// "A minha semana" do atleta (reformulação v2). Uma só coisa em destaque (o "Agora", hora grande); o resto é calmo:
+// a faixa "por responder", a agenda (dias no fundo da página, cada um numa superfície com linhas) e, no fim, o que
+// se usa pouco. Só tokens; a cor da equipa só aparece nas faixas e marcas dos itens (R18).
+.mca { max-width: 760px; margin: 0 auto; padding-bottom: 32px; }
+.mca.is-grelha { max-width: none; } // a grelha de 7 colunas (≥ 1200px) precisa da largura toda
 
-.mca-cab, .mca-barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
+.mca-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+.mca-titulo { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 800; color: var(--sm-ink); }
+.mca-atualizar { font-size: .875rem; color: var(--sm-ink-2); }
+
+// Botões: dois níveis de seletor para vencer `html:root .btn` (40px) do tema e ter os 44px de R13
+.mca .mca-btn, .mca-nv .mca-btn { margin: 0; min-height: 44px; font-size: .9375rem; }
+.mca .mca-link { padding-left: 4px; padding-right: 4px; color: var(--sm-ink); text-decoration: underline; text-underline-offset: 3px; }
+.mca-vazio { margin: 0; color: var(--sm-ink-2); }
+
+// --- Agora: superfície branca com filete superior na cor do clube (D2) ------------------------------------------
+.mca-agora {
   margin-bottom: 12px;
-}
-
-.mca-titulo { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 700; color: var(--sm-ink); }
-.mca-sub { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--sm-ink); }
-.mca-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-.mca-vista {
-  display: flex;
-  padding: 3px;
-  border: 1px solid var(--sm-line);
-  border-radius: var(--sm-r-ctrl);
-  background: var(--sm-surface);
-}
-.mca-vista__btn {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: calc(var(--sm-r-ctrl) - 2px);
-  background: transparent;
-  color: var(--sm-ink-2);
-  font-weight: 600;
-  white-space: nowrap;
-  &.is-active { background: var(--sm-primary); color: var(--sm-primary-contrast); }
-  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
-}
-.mca-so { margin: 0; min-height: 44px; gap: 6px; }
-.mca-so[aria-pressed='true'] { border-color: var(--sm-primary); color: var(--sm-primary); }
-
-.mca-clube {
-  padding: 16px;
+  padding: 16px 16px 18px;
   border: 1px solid var(--sm-line);
   border-top: 4px solid var(--sm-primary);
   border-radius: var(--sm-r-card);
   background: var(--sm-surface);
 }
-.mca-vazio { margin: 0; color: var(--sm-ink-2); }
+.mca-agora__quando { margin: 0 0 6px; font-size: 1rem; font-weight: 700; color: var(--sm-ink-2); }
+.mca-agora__quando.is-decorrer { color: var(--sm-success-ink); }
+.mca-agora__nota { margin: 12px 0 0; font-size: .875rem; color: var(--sm-ink-2); }
+.mca-agora__vazio { margin: 0; font-size: 1.0625rem; color: var(--sm-ink); max-width: 46ch; }
 
-.mca-dias { list-style: none; margin: 0; padding: 0; }
-.mca-dia { padding: 10px 0; border-bottom: 1px solid var(--sm-line); &:last-child { border-bottom: 0; } }
-.mca-dia__nome { margin: 0 0 6px; font-size: .95rem; font-weight: 700; display: flex; gap: 6px; align-items: baseline;
-  &::first-letter { text-transform: uppercase; } }
-.mca-dia__data { font-weight: 400; font-size: .8125rem; color: var(--sm-ink-2); }
-.mca-dia--hoje .mca-dia__nome { color: var(--sm-primary); }
-.mca-sem { margin: 0; color: var(--sm-ink-3); font-size: .875rem; }
-
-.mca-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-
-.mca-item {
-  --eq: #E2E8F0;
-  --eq-bordo: #475569;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid var(--eq-bordo);
-  border-left-width: 4px;
-  border-radius: var(--sm-r-ctrl);
-  background: var(--eq);
-  color: var(--eq-txt, var(--sm-ink));
-  font-size: .875rem;
-  opacity: .8;
+// --- Por responder: uma faixa, não um cartão ---------------------------------------------------------------------
+.mca-pend {
+  margin-bottom: 20px;
+  padding: 4px 14px;
+  border: 1px solid var(--sm-warning-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
 }
-.mca-item--meu { opacity: 1; box-shadow: 0 0 0 2px var(--eq-bordo); }
-.mca-item__hora { font-weight: 700; font-variant-numeric: tabular-nums; }
-.mca-item__nome { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-.mca-item__linha { display: flex; gap: 5px; align-items: baseline; font-size: .8125rem; color: var(--eq-txt, var(--sm-ink-2)); }
-.mca-item__tag {
-  align-self: flex-start;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--sm-surface);
-  font-size: .7rem;
-  font-weight: 700;
-}
-
-@media (max-width: 420px) {
-  .mca-clube { padding: 12px; }
-  .mca-vista { width: 100%; }
-  .mca-vista__btn { flex: 1 1 0; padding: 0 6px; }
-}
-
-// v6.2: físico ligado "agrafado" ao item (de bordo a bordo, encostado à faixa da equipa)
-.mca-fis {
-  align-self: stretch;
-  margin: 2px -10px;
-  padding: 2px 10px;
-  border-top: 1px dashed var(--eq-bordo, var(--sm-ink-3));
-  border-bottom: 1px dashed var(--eq-bordo, var(--sm-ink-3));
-  background: var(--sm-surface);
-  color: var(--sm-ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  i { color: var(--eq-bordo, var(--sm-ink-2)); }
-}
-.mca-fis:first-child { margin-top: -8px; border-top: 0; }
-
-// v6.3: as horas nunca partem nem se cortam (algarismos de largura fixa)
-.sm-hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mca-item__hora { white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-// v7 (R195): o destaque "o teu" só no físico em que o atleta participa
-.mca-fis { flex-wrap: wrap; }
-.mca-fis__meu {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--sm-ink);
-  color: #fff;
-  font-size: .7rem;
-  font-weight: 700;
-}
-
-// v8 (R225): aviso "Tens N treinos por confirmar"
-.mca-aviso {
+.mca-pend__linha {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
+  gap: 6px 12px;
+  padding: 10px 0;
+  & + & { border-top: 1px solid var(--sm-warning-line); }
+}
+.mca-pend__texto { display: flex; gap: 8px; align-items: baseline; margin: 0; font-weight: 700; color: var(--sm-warning-ink); i { flex: 0 0 auto; } }
+.mca-pend__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mca-pend .mca-link { color: var(--sm-warning-ink); }
+
+// --- Semana ---------------------------------------------------------------------------------------------------------
+.mca-semana { margin-bottom: 28px; scroll-margin-top: calc(var(--sm-header-h) + 12px); }
+
+// Controlo segmentado: ativo em superfície branca com contorno --sm-primary e texto --sm-ink (P17)
+.mca-seg {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
   border: 1px solid var(--sm-line);
-  border-left: 4px solid var(--sm-primary);
   border-radius: var(--sm-r-ctrl);
-  background: var(--sm-primary-soft);
+  background: var(--sm-surface-2);
 }
-.mca-aviso__texto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0;
+.mca-seg__btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: calc(var(--sm-r-ctrl) - 1px);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  &.is-active { background: var(--sm-surface); border-color: var(--sm-primary); color: var(--sm-ink); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+// Barra da semana: o seletor ocupa o que sobra; "Exportar" fica à direita (e desce, ainda à direita, se não couber)
+.mca-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mca-seg--semana { display: flex; flex: 1 1 16rem; }
+.mca-seg--semana .mca-seg__btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px 6px; }
+.mca-seg__data { font-size: .8125rem; font-weight: 400; color: var(--sm-ink-2); font-variant-numeric: tabular-nums; }
+.mca-seg--peq .mca-seg__btn { padding: 0 10px; }
+
+.mca-ferr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 10px 0 4px; }
+.mca-resumo { margin: 0; color: var(--sm-ink-2); font-variant-numeric: tabular-nums; }
+.mca-ferr__ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+// "Todo o clube": um interruptor com caixa desenhada em CSS (sem depender dos ícones do CDN)
+.mca-alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: var(--sm-r-ctrl);
+  background: transparent;
   color: var(--sm-ink);
-  span { color: var(--sm-ink-2); }
+  font: inherit;
+  font-weight: 600;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
 }
-.mca-aviso__acoes { display: flex; flex-wrap: wrap; gap: 8px; .btn { margin: 0; min-height: 44px; } }
+.mca-alt__caixa {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--sm-ink-2);
+  border-radius: 4px;
+  background: var(--sm-surface);
+}
+.mca-alt.is-active .mca-alt__caixa {
+  border-color: var(--sm-primary);
+  background: var(--sm-primary);
+  &::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 6px;
+    height: 11px;
+    border: solid var(--sm-primary-contrast);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.mca-nota {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-info-soft);
+  color: var(--sm-info-ink);
+}
+.mca-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 8px 0; }
+.mca-vazio-meus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 12px 0; }
+.mca-erro p { color: inherit; }
+
+// --- Esqueleto (R25): animação só sem prefers-reduced-motion (Q5) ------------------------------------------------
+.mca-esq__agora { display: flex; flex-direction: column; gap: 12px; border-top-color: var(--sm-line); }
+.mca-esq__barra { display: block; height: 14px; width: 70%; border-radius: var(--sm-r-ctrl); background: var(--sm-surface-2); }
+.mca-esq__barra--curta { width: 30%; }
+.mca-esq__barra--alta { height: 44px; width: 45%; }
+.mca-esq__lista { border: 1px solid var(--sm-line); border-radius: var(--sm-r-card); background: var(--sm-surface); }
+.mca-esq__linha { display: block; height: 64px; & + & { border-top: 1px solid var(--sm-line); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mca-esq__barra, .mca-esq__lista { animation: mca-pulsar 1.4s ease-in-out infinite; }
+}
+@keyframes mca-pulsar { 50% { opacity: .55; } }
+
+// --- Formulário "Não vou" (no diálogo) ------------------------------------------------------------------------------
+.mca-nv__cats { border: 0; margin: 0; padding: 0; }
+.mca-nv__legenda { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+.mca-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.mca-cat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 2px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  &.is-active { background: var(--sm-primary-soft); border-color: var(--sm-primary); }
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.mca-nv__campo { min-height: 44px; font-size: 1rem; } // Q4: ≥ 16px evita o zoom do iOS
+.mca-nv__conta { display: block; text-align: right; font-size: .8125rem; color: var(--sm-ink-2); }
+.mca-nv__erro {
+  margin: 10px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 420px) {
+  .mca-agora { padding: 14px 14px 16px; }
+  .mca-ferr__ctrl { width: 100%; justify-content: space-between; }
+}

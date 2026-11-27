@@ -63,6 +63,9 @@
 
 .tc__linha { color: var(--eq-txt, var(--sm-ink-2)); }
 .tc__alerta { color: var(--sm-warning-ink); font-weight: 600; }
+// v2 (R59, R62): balneário um degrau abaixo, peso normal, na cor da linha; só o ícone de aviso tem cor
+.tc__bal { font-size: .75rem; font-weight: 400; white-space: nowrap; i { margin-right: 4px; } }
+.tc__bal .tc__bal-aviso { margin: 0 0 0 4px; color: var(--sm-warning-ink); }
 
 .tc__estado {
   display: inline-flex;

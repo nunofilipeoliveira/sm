@@ -1,0 +1,142 @@
+// A agenda do atleta (reformulação v2). Cada dia é um título no fundo da página e uma só superfície com as linhas,
+// separadas por um filete. Os dias sem nada são uma linha curta. Só tokens.
+:host { display: block; }
+
+.sa-nota {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-info-soft);
+  color: var(--sm-info-ink);
+}
+
+.sa-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  overflow: hidden;
+  > li + li { border-top: 1px solid var(--sm-line); }
+}
+.sa-sem { margin: 0; padding: 4px 0; color: var(--sm-ink-2); }
+
+.sa-marca-indisp {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+// --- Lista ------------------------------------------------------------------------------------------------------
+.sa-anteriores {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sm-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.sa-dia { margin-top: 18px; &:first-of-type { margin-top: 4px; } }
+.sa-dia.is-vazio { margin-top: 10px; }
+.sa-dia__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--sm-ink);
+  scroll-margin-top: calc(var(--sm-header-h) + 12px);
+}
+.sa-dia__nome { font-weight: 800; }
+.sa-dia__data { font-weight: 400; color: var(--sm-ink-2); }
+.sa-dia__livre { margin-left: auto; font-size: .875rem; font-weight: 400; color: var(--sm-ink-2); }
+.sa-dia.is-vazio .sa-dia__titulo { margin: 0; padding-bottom: 8px; border-bottom: 1px dashed var(--sm-line); }
+.sa-dia.is-vazio .sa-dia__nome { font-weight: 600; }
+.sa-dia.is-hoje .sa-dia__nome { font-size: 1.125rem; }
+.sa-dia.is-passado .sa-dia__nome { color: var(--sm-ink-2); }
+
+// --- "Por dia": a barra de 7 separadores, a toda a largura ------------------------------------------------------
+.sa-tabs { display: flex; gap: 2px; margin-bottom: 12px; }
+.sa-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 0;
+  border: 2px solid transparent;
+  border-radius: var(--sm-r-ctrl);
+  background: transparent;
+  color: var(--sm-ink-2);
+  font-size: .75rem;
+  line-height: 1.15;
+  &.is-active { background: var(--sm-surface); border-color: var(--sm-primary); color: var(--sm-ink); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 1px; }
+}
+.sa-tab__num { font-size: 1.0625rem; font-weight: 800; color: var(--sm-ink); font-variant-numeric: tabular-nums; }
+.sa-tab.is-passado:not(.is-active) .sa-tab__num { font-weight: 600; color: var(--sm-ink-2); }
+.sa-tab__marcas { display: flex; gap: 2px; align-items: center; min-height: 14px; }
+.sa-ponto { width: 6px; height: 6px; border-radius: 50%; background: var(--sm-ink-2); }
+.sa-conf {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
+  box-shadow: inset 0 0 0 1px var(--sm-warning-line);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.sa-indisp { font-size: .75rem; color: var(--sm-danger-ink); }
+
+.sa-painel { touch-action: pan-y; }
+.sa-painel__cab { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sa-dia__titulo--painel { flex: 1 1 auto; justify-content: center; margin: 0; }
+.sa-painel__cab .sa-seta { flex: 0 0 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; margin: 0; }
+
+// --- Grelha (≥ 1200px): 7 colunas --------------------------------------------------------------------------------
+.sa-grelha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.sa-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 180px;
+  padding: 8px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  &.is-hoje { border: 2px solid var(--sm-primary); }
+  &.is-passado { background: var(--sm-surface-2); }
+}
+.sa-col__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 0 2px 6px;
+  border-bottom: 1px solid var(--sm-line);
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--sm-ink-2);
+  scroll-margin-top: calc(var(--sm-header-h) + 12px);
+}
+.sa-col__num { font-size: 1.25rem; line-height: 1; font-weight: 800; color: var(--sm-ink); font-variant-numeric: tabular-nums; }
+.sa-col .sa-sem { font-size: .8125rem; }
+.sa-col__itens { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }

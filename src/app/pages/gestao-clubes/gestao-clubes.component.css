@@ -1,161 +1,163 @@
-/* Estilos gerais para a página de administração */
-.container {
-  margin-top: 30px;
+/* Gestão de clubes: complementa ../administracao/admin-seccao.css */
+.clubes-pagina {
+  max-width: 1100px;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-.card {
-  border-radius: 15px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  margin-bottom: 25px;
+/* Novo clube */
+.novo-clube {
+  background: var(--sm-surface-2);
+  border: 1px solid var(--sm-line);
+  border-left: 3px solid var(--sm-primary);
+  border-radius: var(--sm-r-card);
+  padding: 16px;
+  margin-bottom: 16px;
 }
 
-.card-header {
-  
-  border-bottom: 1px solid #e9ecef;
-  padding: 15px 20px;
-  border-top-left-radius: 15px;
-  border-top-right-radius: 15px;
-}
-
-.card-title {
-  margin-bottom: 0;
-  font-size: 1.5rem;
+.novo-titulo {
+  margin: 0;
   font-weight: 600;
-  color: #343a40;
+  color: var(--sm-ink);
 }
 
-.card-body {
-  padding: 20px;
+.novo-ajuda {
+  margin: 2px 0 12px;
+  font-size: 0.85rem;
+  color: var(--sm-ink-2);
 }
 
-/* Estilos para o spinner de carregamento */
-.spinner-border {
-  width: 3rem;
-  height: 3rem;
-  margin: 20px auto;
+.obrigatorio {
+  color: var(--sm-danger);
+  font-weight: 600;
+}
+
+.novo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.novo-acoes .btn {
+  margin: 0;
+}
+
+/* Aviso de clube igual ou parecido, por baixo do nome */
+.conflito {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--sm-r-ctrl);
+  border: 1px solid;
+  font-size: 0.875rem;
+}
+
+.conflito > .fa-solid {
+  margin-top: 3px;
+}
+
+.conflito-igual {
+  background: var(--sm-danger-soft);
+  border-color: var(--sm-danger-line);
+  color: var(--sm-danger-ink);
+}
+
+.conflito-parecido {
+  background: var(--sm-warning-soft);
+  border-color: var(--sm-warning-line);
+  color: var(--sm-warning-ink);
+}
+
+.conflito-lista {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+.conflito-lista li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.conflito .btn-link {
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-transform: none;
+}
+
+/* Lista de clubes: escudo + nome + pavilhão */
+.lista-clubes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+}
+
+.clube-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  margin: 0;
+  text-align: left;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  color: var(--sm-ink);
+  cursor: pointer;
+}
+
+.clube-linha:hover {
+  border-color: var(--sm-primary);
+  background: var(--sm-primary-soft);
+}
+
+.clube-linha:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 2px;
+}
+
+.clube-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.clube-texto .nome-linha {
   display: block;
 }
 
-/* Estilos para o card de Época Atual */
-.display-4 {
-  font-size: 3.5rem;
-  font-weight: 700;
-  color: var(--sm-primary);
+.sem-pavilhao {
+  color: var(--sm-ink-3);
+  font-style: italic;
 }
 
-.text-muted {
-  color: #6c757d !important;
+.seta {
+  color: var(--sm-ink-3);
+  font-size: 0.8rem;
 }
 
-/* Estilos para a tabela de Equipas */
-.table {
-  width: 100%;
-  margin-bottom: 1rem;
-  color: #212529;
+.escudo {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-line);
 }
 
-.table th,
-.table tr {
-    padding: 0.50rem 0.25rem;
-  vertical-align: middle;
-  border-top: 1px solid #dee2e6;
+.escudo-mini {
+  width: 24px;
+  height: 24px;
 }
-
-.table thead th {
-  vertical-align: bottom;
-  border-bottom: 2px solid #dee2e6;
-  background-color: #595959;
-  color: #010101;
-}
-
-.table-responsive {
-    overflow: auto;
-    padding-bottom: 10px;
-  }
-
-
-
-  .project-list-table tr {
-      background-color: #fff
-  }
-
-  .table-nowrap td, .table-nowrap th {
-      white-space: nowrap;
-  }
-
-
-  .table-nowrap td-r {
-      text-align: right;
-}
-
-  .table-borderless>:not(caption)>*>* {
-      border-bottom-width: 0;
-  }
-  .table>:not(caption)>*>* {
-      background-color: var(--bs-table-bg);
-      border-bottom-width: 1px;
-      box-shadow: inset 0 0 0 9999px var(--bs-table-accent-bg);
-  }
-
-
-.table-hover tbody tr:hover {
-  background-color: #f2f2f2;
-}
-
-.btn-info {
-  background-color: #17a2b8;
-  border-color: #17a2b8;
-  color: white;
-}
-
-.btn-info:hover {
-  background-color: #138496;
-  border-color: #138496;
-}
-
-/* Estilos para mensagens de erro */
-.alert-danger {
-  color: #721c24;
-  background-color: #f8d7da;
-  border-color: #f5c6cb;
-  padding: 0.75rem 1.25rem;
-  margin-bottom: 1rem;
-  border: 1px solid transparent;
-  border-radius: 0.25rem;
-}
-
- .badge-soft-danger {
-      color: #f56e6e !important;
-      background-color: rgba(245,110,110,.1);
-  }
-  .badge-soft-success {
-      color: #63ad6f !important;
-      background-color: rgba(99,173,111,.1);
-  }
-
-  .badge-soft-primary {
-      color: #3b76e1 !important;
-      background-color: rgba(59,118,225,.1);
-  }
-
-  .badge-soft-info {
-      color: #57c9eb !important;
-      background-color: rgba(87,201,235,.1);
-  }
-
-    .avatar-sm {
-        height: 3rem;
-        width: 3rem;
-        border: 1px solid #000000; 
-       
-    }
-    .rounded-circle {
-        border-radius: 50%!important;
-        
-    }
-    .me-2 {
-        margin-right: 0.5rem!important;
-    }
-    img, svg {
-        vertical-align: middle;
-    }

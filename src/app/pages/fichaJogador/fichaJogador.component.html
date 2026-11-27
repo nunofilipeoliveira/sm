@@ -191,11 +191,18 @@
                 </div>
               </div>
               <div class="row">
-                <div class="pl-1 ml-auto mr-auto">
+                <div class="col-md-6 pr-1">
                   <div class="form-group">
                     <label>Email</label>
                     <input type="text" class="form-control" placeholder="" name="email" [(ngModel)]="jogadorData.email"
                       [readonly]="!isEditing" [class.readonly]="!isEditing">
+                  </div>
+                </div>
+                <div class="col-md-6 pl-1">
+                  <div class="form-group">
+                    <label>Telemóvel</label>
+                    <input type="text" class="form-control" placeholder="" name="telemovel"
+                      [(ngModel)]="jogadorData.telemovel" [readonly]="!isEditing" [class.readonly]="!isEditing">
                   </div>
                 </div>
               </div>

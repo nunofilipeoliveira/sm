@@ -6,7 +6,8 @@ import { CommonModule } from '@angular/common';
 import {
   DURACAO_JOGO_MIN, ForaDoPlanoData, ICONE_ESTADO, JogoSemanaData, SIMBOLO_CLUBE_OMISSAO, TEXTO_ESTADO, TreinoData,
   ChaveOrdem, chaveFora, chaveJogo, chaveTreino, comparaItens, corDaEquipa, ehEvento, equipaJogo, simboloClube,
-  textoCasaFora, textoTipo, contrasteDe, tomEscuro, ehLigado, FisicoData, intervaloFisico, fisicosAntes, fisicosDepois, TEXTO_POSICAO, contagemFisico, ninguemFaz, rotuloContagem
+  textoCasaFora, textoTipo, contrasteDe, tomEscuro, ehLigado, FisicoData, intervaloFisico, fisicosAntes, fisicosDepois, contagemFisico, ninguemFaz, rotuloContagem,
+  textoBalnearios, textoBalneariosJogo
 } from '../microCicloData';
 import { inicioPassou, intervalo, minutos } from '../micro-ciclo-datas';
 
@@ -89,6 +90,8 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
   @Input() destaqueIds: Map<string, string> | null = null;
   /** Cor guardada por equipa (coresEquipas), para os jogos. */
   @Input() corDe: (idEquipa: number) => string | null = () => null;
+  /** Interruptor "Mostrar balneários" da página (R25; também no modo maximizado, que é esta instância). */
+  @Input() mostrarBalnearios = true;
   @Output() abrir = new EventEmitter<TreinoData>();
   @Output() abrirFora = new EventEmitter<ForaDoPlanoData>();
   @Output() abrirJogo = new EventEmitter<JogoSemanaData>();
@@ -209,14 +212,15 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
   /** Altura (px) de que o bloco precisa para mostrar tudo, numa estimativa pela largura da faixa. */
   private precisa(b: Bloco, compacto: boolean): number {
     const t = b.treino;
-    if (!t) { return LINHA_PX * 3 + 14; } // jogo e "fora do plano": 3 linhas (o jogo tem 90 min, cabe sempre)
+    // jogo e "fora do plano": 3 linhas (o jogo tem 90 min, cabe sempre), mais a do balneário
+    if (!t) { return LINHA_PX * (3 + (b.jogo && this.balneariosJogo(b.jogo) ? 1 : 0)) + 14; }
     const largura = Math.max(40, this.larguraCol / b.faixas - 16);
     const linhasDe = (txt: string) => Math.max(1, Math.ceil((txt.length * 6.6) / largura));
     const nome = this.nomeTreino(t) + (t.subGrupo ? ` (${t.subGrupo})` : '');
     const fis = (t.fisicos ?? []).reduce((s, f) => s + linhasDe(this.textoFis(f)) * FIS_PX + 2, 0);
     if (compacto) { return (linhasDe(this.intervaloDe(t) + ' ' + nome) * LINHA_PX) + fis + 8; }
     const linhas = 1 + linhasDe(nome) + (t.tipo !== 'ESCALAO' && !ehEvento(t) ? 1 : 0) + (t.estado ? 1 : 0)
-      + (this.etiquetaDestaque(b) ? 1 : 0) + (t.respostas ? 1 : 0);
+      + (this.etiquetaDestaque(b) ? 1 : 0) + (t.respostas ? 1 : 0) + (this.balneariosTreino(t) ? 1 : 0);
     return linhas * LINHA_PX + fis + 8;
   }
 
@@ -307,6 +311,15 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
     if (!img.src.endsWith(SIMBOLO_CLUBE_OMISSAO)) { img.src = SIMBOLO_CLUBE_OMISSAO; }
   }
   textoCasaFora(j: JogoSemanaData): string { return textoCasaFora(j.casaFora); }
+  balneariosTreino(t: TreinoData): string | null {
+    return this.mostrarBalnearios ? textoBalnearios(t.balnearios?.map(x => x.nome)) : null;
+  }
+  balneariosJogo(j: JogoSemanaData): string | null { return this.mostrarBalnearios ? textoBalneariosJogo(j, true) : null; }
+  // v2 (R59): só os nomes, na caixa; os longos ficam no rótulo, na dica e em `precisa`
+  balneariosTreinoCurto(t: TreinoData): string | null {
+    return this.mostrarBalnearios ? textoBalnearios(t.balnearios?.map(x => x.nome), true) : null;
+  }
+  balneariosJogoCurto(j: JogoSemanaData): string | null { return this.mostrarBalnearios ? textoBalneariosJogo(j, true, true) : null; }
   equipaJogo(j: JogoSemanaData): string { return equipaJogo(j); }
 
   editavel(b: Bloco, dia: DiaCalendario): boolean {
@@ -319,15 +332,17 @@ export class CalendarioSemanaComponent implements OnChanges, AfterViewInit {
     if (b.fora) { return `Fora do plano, ${b.fora.nomeEquipa}, ${d.nome} ${b.fora.hora}, ver presença`; }
     if (b.jogo) {
       const j = b.jogo;
-      return `Jogo ${equipaJogo(j)}, ${d.nome} ${j.hora}, ${textoCasaFora(j.casaFora)}, contra ${j.nomeAdversario || 'Adversário'}`;
+      const bal = this.balneariosJogo(j);
+      return `Jogo ${equipaJogo(j)}, ${d.nome} ${j.hora}, ${textoCasaFora(j.casaFora)}, contra ${j.nomeAdversario || 'Adversário'}`
+        + (bal ? `, ${bal}` : '');
     }
     const t = b.treino!;
     const partes = [
       (ehEvento(t) ? '' + (t.nomeGrupo ?? '') : t.nomeEquipa) + (t.subGrupo ? ' ' + t.subGrupo : ''), `${d.nome} ${intervalo(t.horaInicio, t.horaFim)}`,
-      t.tipo !== 'ESCALAO' && !ehEvento(t) ? textoTipo(t) : '', this.somenteLeitura && !t.estado ? '' : TEXTO_ESTADO[t.estado],
+      t.tipo !== 'ESCALAO' && !ehEvento(t) ? textoTipo(t) : '', this.balneariosTreino(t) ?? '', this.somenteLeitura && !t.estado ? '' : TEXTO_ESTADO[t.estado],
       t.numConvocados != null && !ehEvento(t) ? `${t.numConvocados} convocados` : '', this.etiquetaDestaque(b) ?? '',
       t.respostas ? rotuloContagem(t.respostas) : t.numAusencias > 0 ? `${t.numAusencias} avisaram que não vêm` : '',
-      ...(t.fisicos ?? []).map(f => `físico ${intervaloFisico(f)}${f.posicao ? ' ' + TEXTO_POSICAO[f.posicao] : ''}`
+      ...(t.fisicos ?? []).map(f => `físico ${intervaloFisico(f)}`
         + (ninguemFaz(f) ? ', ninguém faz o físico' : this.contagemFis(f, t) ? `, ${this.contagemFis(f, t)} fazem o físico` : ''))
     ];
     return partes.filter(p => p).join(', ');

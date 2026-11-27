@@ -164,6 +164,9 @@
 .cal-b__equipa { font-weight: 600; overflow-wrap: anywhere; }
 .cal-b__linha, .cal-b__estado { display: inline-flex; align-items: baseline; gap: 4px; }
 .cal-b__estado { font-weight: 700; }
+// v2 (R59, R60): balneário um degrau abaixo e peso normal, na cor herdada do sítio
+.cal-b__bal { font-size: .6875rem; font-weight: 400; }
+.cal-cab__bal { font-size: .6875rem; font-weight: 400; }
 
 // "A lápis": riscas escuras por cima da cor (mantêm o contraste do texto claro) e contorno tracejado
 .cal-b--rascunho,
@@ -332,7 +335,7 @@
 .cal-bloco.is-compacto {
   .cal-b__cab { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 5px; }
   .cal-b__ico-estado { display: inline; margin-left: auto; font-size: .7rem; }
-  .cal-b__tipo, .cal-b__estado { display: none; }
+  .cal-b__tipo, .cal-b__estado, .cal-b__bal { display: none; }
 }
 
 // Nem compacto cabe: um "…" diz que há mais. Com o foco do teclado o bloco abre por inteiro (o rato tem o tooltip
@@ -357,7 +360,7 @@
   .cal-b { height: auto; min-height: var(--h); box-shadow: 0 8px 20px rgba(24, 32, 49, .22); }
   .cal-b::after { display: none; }
   .cal-b__cab { flex-direction: column; }
-  .cal-b__tipo, .cal-b__estado { display: inline-flex; }
+  .cal-b__tipo, .cal-b__estado, .cal-b__bal { display: inline-flex; }
   .cal-b__ico-estado { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -8,7 +8,9 @@ import { NgbTooltipModule, NgbDatepickerModule } from '@ng-bootstrap/ng-bootstra
 import { EquipaService } from '../../services/equipa.service';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import moment, { Moment } from 'moment'
+import { normalizar } from '../administracao/convite-link';
 
 
 export interface AtletasDados {
@@ -44,9 +46,9 @@ export interface TreinosDados {
 @Component({
   selector: 'presencas',
   standalone: true,
-  imports: [FormsModule, CommonModule, NgbTooltipModule, MatButtonToggleModule, NgbDatepickerModule, MatSlideToggleModule],
+  imports: [FormsModule, CommonModule, NgbTooltipModule, MatButtonToggleModule, NgbDatepickerModule, MatSlideToggleModule, RouterLink],
   templateUrl: './presencas.component.html',
-  styleUrl: './presencas.component.css'
+  styleUrls: ['../administracao/admin-seccao.css', './presencas.component.css']
 })
 export class PresencasComponent implements OnInit {
 
@@ -65,11 +67,11 @@ export class PresencasComponent implements OnInit {
   filtroNome: string = '';
   filtroNome2: string = '';
   filtroNomes: string[] = [];
-  flagFiltroNomes: boolean = false;
   countFiltroNome: number = 1;
 
   spinner: boolean = false;
   public semRegistos: boolean = false;
+  public erroCarregar: boolean = false;
   public filtro: string = "mes_atual";
   public filtro_datas: boolean = false;
   public filtro_dataInicio = {
@@ -287,20 +289,14 @@ export class PresencasComponent implements OnInit {
 
   }
 
-  toggleFiltroNomes() {
-    this.flagFiltroNomes = !this.flagFiltroNomes;
-    console.log("toggleFiltroNomes", this.flagFiltroNomes);
-    if (this.flagFiltroNomes == false) {
-      this.filtroNomes = [];
-      this.presencasFiltradas = [...this.linhasQuadro];
-      this.presencasStaffFiltradas = [...this.linhasQuadroStaff];
-      this.sortData();
-    }
-    if (this.flagFiltroNomes == true && this.filtroNomes.length == 0) {
-      this.filtroNomes.push("");
+  /** Há pelo menos um nome escrito na pesquisa */
+  get pesquisaAtiva(): boolean {
+    return this.filtroNomes.some(filtro => !!filtro && !!filtro.trim());
+  }
 
-    }
-
+  limparPesquisa() {
+    this.filtroNomes = [""];
+    this.filtrarTabela();
   }
 
   trackByIndex(index: number, item: any): number {
@@ -315,32 +311,27 @@ export class PresencasComponent implements OnInit {
   removeFiltro(index: number) {
     if (this.filtroNomes.length > 1) {
       this.filtroNomes.splice(index, 1);
-      this.filtrarTabela();
+    } else {
+      this.filtroNomes[0] = "";
     }
+    this.filtrarTabela();
   }
 
   filtrarTabela() {
 
 
-    if (this.filtroNomes.length == 0 || this.filtroNomes.every(filtro => !filtro)) {
+    // Sem acentos nem maiúsculas: "joao" encontra "João"; vários nomes somam resultados
+    const termos = this.filtroNomes.map(filtro => normalizar(filtro).trim()).filter(termo => termo);
+    if (termos.length == 0) {
       this.presencasFiltradas = [...this.linhasQuadro];
       this.presencasStaffFiltradas = [...this.linhasQuadroStaff];
     } else {
-      this.presencasFiltradas = this.linhasQuadro.filter(presenca => {
-        const nome = presenca.nomeJogador.toLowerCase();
-        return (
-          this.filtroNomes.length > 0 &&
-          this.filtroNomes.some(filtro => filtro && nome.includes(filtro.toLowerCase()))
-        );
-      });
-
-      this.presencasStaffFiltradas = this.linhasQuadroStaff.filter(presenca => {
-        const nome = presenca.nomeJogador.toLowerCase();
-        return (
-          this.filtroNomes.length > 0 &&
-          this.filtroNomes.some(filtro => filtro && nome.includes(filtro.toLowerCase()))
-        );
-      });
+      const corresponde = (linha: LinhaQuadro) => {
+        const nome = normalizar(linha.nomeJogador);
+        return termos.some(termo => nome.includes(termo));
+      };
+      this.presencasFiltradas = this.linhasQuadro.filter(corresponde);
+      this.presencasStaffFiltradas = this.linhasQuadroStaff.filter(corresponde);
     }
 
     // Reapply sorting after filtering
@@ -366,6 +357,22 @@ export class PresencasComponent implements OnInit {
   changed_modoResumo() {
     this.modoResumo = !this.modoResumo;
     console.log("changed_modoResumo", this.modoResumo);
+  }
+
+  /** Percentagem de presenças sobre os treinos em que foi convocado (null se não houver) */
+  taxa(linha: LinhaQuadro): number | null {
+    const total = linha.count_falta_justificada + linha.count_falta_injustificada + linha.count_presenca;
+    return total > 0 ? linha.count_presenca / total * 100 : null;
+  }
+
+  /** Dia da semana abreviado (seg., ter., ...) a partir de YYYYMMDD */
+  diaSemana(data: any): string {
+    const texto = data != null ? String(data) : '';
+    if (texto.length < 8) {
+      return '';
+    }
+    const dia = new Date(+texto.slice(0, 4), +texto.slice(4, 6) - 1, +texto.slice(6, 8));
+    return dia.toLocaleDateString('pt-PT', { weekday: 'short' });
   }
 
   getStatusClass(status: string): string {
@@ -452,6 +459,7 @@ export class PresencasComponent implements OnInit {
     let parmDataInicio: string = "";
     let parmDataFim: string = "";
     this.spinner = true;
+    this.erroCarregar = false;
 
     switch (parmFiltro) {
 
@@ -518,9 +526,7 @@ export class PresencasComponent implements OnInit {
           if (data != null) {
             if (this.presencas[0] != null) {
               this.loadQuadro();
-              this.presencasFiltradas = [...this.linhasQuadro];
-              this.presencasStaffFiltradas = [...this.linhasQuadroStaff];
-              this.sortData();
+              this.filtrarTabela(); // mantém a pesquisa ao mudar de período
               this.spinner = false;
               this.semRegistos = false;
             } else {
@@ -542,6 +548,7 @@ export class PresencasComponent implements OnInit {
         error: error => {
           console.log("LoginComponent | Serviço Login Erro!!");
           this.spinner = false;
+          this.erroCarregar = true;
         }
       });
 
@@ -618,7 +625,7 @@ export class PresencasComponent implements OnInit {
   }
 
   /** dd/mm - igual à apresentação no cabeçalho da tabela do ecrã */
-  private formatarDataCurta(data: any): string {
+  formatarDataCurta(data: any): string {
     const texto = data != null ? String(data) : '';
     if (texto.length < 8) {
       return texto;

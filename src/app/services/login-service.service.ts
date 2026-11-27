@@ -384,7 +384,7 @@ export class LoginServiceService {
 }
 
 export interface EstadoAdministracao {
-  seccao: 'utilizadores' | 'atletas' | 'epoca' | 'funcionalidades';
+  seccao: 'utilizadores' | 'atletas' | 'epoca' | 'funcionalidades' | 'balnearios' | 'importar';
   utilizadores: { pesquisa: string; perfil: string; estado: string; ordem: string; pagina: number };
   atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number };
 }

@@ -1,0 +1,303 @@
+/* Balneários: blocos empilhados, mobile first; alvos de 44px */
+.ab-bloco {
+  padding: 16px 0;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ab-titulo {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.ab-subtitulo {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.ab-nota {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--sm-ink-2);
+}
+
+.ab-ajuda {
+  max-width: 70ch;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ab-pendente {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--sm-warning-ink);
+}
+
+.ab-lista,
+.ab-ordenada {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Uma linha por balneário: setas, nome, libertação, ativo, ações; parte em várias linhas em ecrãs estreitos */
+.ab-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-line);
+  border-left: 4px solid var(--sm-primary);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+}
+
+.ab-linha + .ab-linha {
+  margin-top: 8px;
+}
+
+.ab-linha.ab-inativo {
+  border-left-color: var(--sm-line);
+  background: var(--sm-surface-2);
+}
+
+.ab-mover,
+.ab-item-acoes,
+.ab-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ab-campo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ab-campo .form-label {
+  margin-bottom: 2px;
+  font-size: 0.8rem;
+  color: var(--sm-ink-2);
+}
+
+.ab-campo .form-control,
+.ab-acrescentar .form-select {
+  min-height: 44px;
+}
+
+.ab-nome {
+  flex: 1 1 180px;
+}
+
+.ab-min {
+  flex: 0 1 140px;
+}
+
+.ab-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding-left: 0;
+}
+
+.ab-switch .form-check-input {
+  float: none;
+  margin: 0;
+  width: 2.75em;
+  height: 1.5em;
+  cursor: pointer;
+}
+
+.ab-switch .form-check-label {
+  min-width: 4.5em;
+}
+
+.ab-icone {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ab-btn {
+  min-height: 44px;
+  margin: 0;
+}
+
+/* v2: "Quem pode usar" ocupa a largura toda da linha; as caixas partem em várias linhas a 320px */
+.ab-uso {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.ab-uso-modo {
+  flex: 0 1 200px;
+}
+
+.ab-uso-modo .form-select {
+  min-height: 44px;
+}
+
+.ab-uso-lista {
+  flex: 1 1 240px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ab-uso-legenda {
+  flex: 1 1 100%;
+  margin: 0 0 2px;
+  font-size: 0.8rem;
+  color: var(--sm-ink-2);
+  float: none;
+}
+
+.ab-caixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding-left: 0;
+}
+
+.ab-caixa .form-check-input {
+  float: none;
+  margin: 0;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  cursor: pointer;
+  /* O paper-dashboard esconde as checkboxes dentro de .form-check (opacity 0, visibility hidden, absolute) */
+  position: static;
+  opacity: 1;
+  visibility: visible;
+}
+
+.ab-caixa .form-check-label {
+  padding-left: 0;
+}
+
+/* Avisos de configuração (R48): texto secundário, só o ícone na cor de aviso */
+.ab-aviso {
+  flex: 1 1 100%;
+  max-width: 70ch;
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ab-aviso .fa-triangle-exclamation {
+  margin-right: 4px;
+  color: var(--sm-warning-ink);
+}
+
+.ab-acoes .sub-linha {
+  max-width: 24ch;
+  word-break: normal;
+}
+
+.ab-novo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-top: 12px;
+  max-width: 560px;
+}
+
+.ab-tempos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  max-width: 560px;
+}
+
+.ab-escalao + .ab-escalao {
+  margin-top: 16px;
+}
+
+.ab-ordenada {
+  max-width: 560px;
+}
+
+.ab-ordenada li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 2px 0 2px 10px;
+  border-bottom: 1px solid var(--sm-line);
+  counter-increment: posicao;
+}
+
+.ab-ordenada {
+  counter-reset: posicao;
+}
+
+/* A posição na lista é informação (a ordem conta) */
+.ab-item::before {
+  content: counter(posicao) ".";
+  display: inline-block;
+  min-width: 1.75em;
+  color: var(--sm-ink-2);
+}
+
+.ab-item {
+  color: var(--sm-ink);
+  overflow-wrap: anywhere;
+}
+
+.ab-riscado {
+  text-decoration: line-through;
+  color: var(--sm-ink-2);
+}
+
+.ab-vazia {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ab-acrescentar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 560px;
+}
+
+.ab-acrescentar .form-select {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.ab-gravar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sm-line);
+}

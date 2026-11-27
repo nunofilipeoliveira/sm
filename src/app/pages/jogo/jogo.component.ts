@@ -107,6 +107,8 @@ export class JogoComponent implements OnInit {
   ];
 
   atletasIndisponiveis: JogadorConvocado[] = [];
+  /** Indisponibilidades (R26): os textos do alerta "convocado, mas indicou indisponibilidade". */
+  convocadosIndisponiveis: string[] = [];
 
   // --- Novo painel de registo (seletor de jogadores + separadores + histórico) ---
   activeJogadorId: number | null = null;
@@ -185,6 +187,19 @@ export class JogoComponent implements OnInit {
     this.isAtleta = this.loginservice.isAtleta();
     const routeParams = this.route.snapshot.paramMap;
     this.idJogo = Number(routeParams.get('id'));
+    // Indisponibilidades (R26, Z10): só o staff (a rota é só de staff); um erro só esconde o alerta
+    if (!this.isAtleta) {
+      this.jogoService.getConvocatoriaByJogoId(this.idJogo).subscribe({
+        next: (c) => {
+          const dm = (n: number) => `${String(n % 100).padStart(2, '0')}/${String(Math.floor(n / 100) % 100).padStart(2, '0')}`;
+          this.convocadosIndisponiveis = (c?.jogadoresConvocatoria ?? [])
+            .filter(j => j.estado === 'CONVOCADO' && j.indisponivelDe && j.indisponivelAte)
+            .map(j => `${j.nome}: convocado, mas indicou indisponibilidade (${j.indisponivelDe === j.indisponivelAte
+              ? dm(j.indisponivelDe!) : dm(j.indisponivelDe!) + ' a ' + dm(j.indisponivelAte!)})`);
+        },
+        error: (err) => console.error('JogoComponent | indisponibilidades | erro', err?.status)
+      });
+    }
     this.jogoService.getJogoById(this.idJogo).subscribe({
       next: (data) => {
 // Ao carregar os dados do jogo, inicialize a propriedade 'expanded' para cada jogador

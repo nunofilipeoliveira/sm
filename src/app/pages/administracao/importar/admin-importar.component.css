@@ -1,0 +1,391 @@
+/* Importar: assistente em passos, mobile first (320px), alvos de 44px nos controlos principais */
+
+/* Passos */
+.ai-passos {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.ai-passo {
+  flex: 1 1 0;
+  min-width: 0;
+  border-bottom: 3px solid var(--sm-line);
+}
+
+.ai-passo.ai-feito {
+  border-bottom-color: var(--sm-primary-soft-2);
+}
+
+.ai-passo.ai-atual {
+  border-bottom-color: var(--sm-primary);
+}
+
+.ai-passo-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--sm-ink-3);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.ai-passo-btn:not(:disabled) {
+  color: var(--sm-primary);
+  cursor: pointer;
+}
+
+.ai-passo-btn:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 2px;
+}
+
+.ai-atual .ai-passo-btn {
+  color: var(--sm-ink);
+  font-weight: 600;
+}
+
+.ai-passo-n {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ai-atual .ai-passo-n {
+  border-color: var(--sm-primary);
+  background: var(--sm-primary);
+  color: var(--sm-primary-contrast);
+}
+
+.ai-passo-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Em ecrãs estreitos só o passo atual mostra o texto */
+@media (max-width: 767.98px) {
+  .ai-passo:not(.ai-atual) .ai-passo-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .ai-passo.ai-atual {
+    flex: 3 1 0;
+  }
+}
+
+/* Blocos */
+.ai-bloco {
+  padding: 16px 0 0;
+}
+
+.ai-titulo {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.ai-ajuda {
+  max-width: 70ch;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ai-nota {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--sm-ink-2);
+}
+
+.ai-erro {
+  margin: 4px 0;
+  font-size: 0.875rem;
+  color: var(--sm-danger-ink);
+}
+
+.ai-aviso {
+  margin: 4px 0;
+  font-size: 0.875rem;
+  color: var(--sm-warning-ink);
+}
+
+.ai-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ai-rodape .btn,
+.ai-massa .btn {
+  margin: 0;
+}
+
+/* 1. Ficheiro */
+.ai-ficheiro {
+  margin: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ai-ficheiro:focus-within {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 2px;
+}
+
+.ai-nome-ficheiro {
+  margin-left: 8px;
+  font-size: 0.875rem;
+  color: var(--sm-ink);
+  word-break: break-all;
+}
+
+.ai-leitura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 16px;
+}
+
+.ai-campo {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.ai-resumo {
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ai-grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ai-grupo .form-check {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3. Colunas */
+.ai-colunas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-coluna {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ai-coluna.ai-ignorada .nome-linha {
+  color: var(--sm-ink-2);
+}
+
+.ai-coluna-nome {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .ai-coluna {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+    align-items: start;
+  }
+}
+
+/* 4. Pré-visualização */
+.ai-massa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+}
+
+.ai-massa .form-select {
+  flex: 1 1 160px;
+  width: auto;
+  max-width: 260px;
+}
+
+.ai-linhas {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-linha {
+  padding: 12px 0;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ai-linha-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.ai-linha-n {
+  font-size: 0.8rem;
+  color: var(--sm-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-msg {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ai-msgs {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.ai-candidato {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--sm-ink);
+  word-break: break-word;
+}
+
+.ai-candidato-rotulo,
+.ai-dif-rotulo {
+  margin-right: 4px;
+  color: var(--sm-ink-2);
+}
+
+.ai-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ai-escolha .form-check {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+
+.ai-difs {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-left: 3px solid var(--sm-primary-soft-2);
+}
+
+.ai-dif {
+  padding: 4px 0 4px 10px;
+}
+
+.ai-dif-fixa {
+  color: var(--sm-ink-2);
+}
+
+.ai-dif .form-check {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.ai-dif-valores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding-left: 1.5em;
+  font-size: 0.875rem;
+  word-break: break-word;
+}
+
+/* 5. Resultado */
+.ai-progresso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  color: var(--sm-ink);
+}
+
+.ai-totais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+@media (min-width: 768px) {
+  .ai-totais {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.ai-total {
+  padding: 8px 10px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+}
+
+.ai-total dt {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--sm-ink-2);
+}
+
+.ai-total dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-motivo {
+  min-width: 140px;
+  word-break: break-word;
+}

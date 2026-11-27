@@ -38,10 +38,10 @@
 
                 <app-jogo-cartao *ngFor="let j of d.jogos" [jogo]="j" [modoAtleta]="true" [style.order]="ordemJogo(d, j)"></app-jogo-cartao>
                 <article *ngFor="let t of d.treinos" [style.order]="ordemTreino(d, t)" [style.--eq]="corFundo(t)" [style.--eq-txt]="corTexto(t)" [style.--eq-bordo]="corBordo(t)" class="mt-treino" [class.mt-treino--cancelado]="t.estado === 'CANCELADO'"
-                    [class.mt-treino--falta]="t.ausencia" [attr.aria-label]="t.nomeEquipa + ', ' + intervalo(t.horaInicio, t.horaFim) + (t.fisicos?.length ? ', com treino físico' : '')">
+                    [class.mt-treino--falta]="t.ausencia" [attr.aria-label]="t.nomeEquipa + ', ' + (t.emRevisao ? 'em revisão' : intervalo(t.horaInicio, t.horaFim)) + (t.fisicos?.length ? ', com treino físico' : '')">
                     <p *ngFor="let f of fisicosAntes(t)" class="mt-info mt-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFisico(f, t.local) }}</p>
                     <div class="mt-treino__linha">
-                        <span class="mt-hora">{{ intervalo(t.horaInicio, t.horaFim) }}</span>
+                        <span class="mt-hora">{{ t.emRevisao ? 'Em revisão' : intervalo(t.horaInicio, t.horaFim) }}</span>
                         <span *ngIf="t.estado === 'CANCELADO'" class="mt-tag mt-tag--cancelado">
                             <i class="fa-solid fa-ban" aria-hidden="true"></i>Cancelado
                         </span>
@@ -56,6 +56,10 @@
                     </p>
                     <p *ngFor="let f of fisicosDepois(t)" class="mt-info mt-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFisico(f, t.local) }}</p>
                     <p *ngIf="t.local" class="mt-info"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ t.local }}</p>
+                    <!-- v9 (R254): já foi visto e está a ser revisto; as horas e o local voltam quando for aprovado de novo -->
+                    <p *ngIf="t.emRevisao" class="mt-resposta mt-resposta--mudou" role="status">
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Este treino está em revisão: as horas e o local vão ser confirmados. Recebes uma notificação.
+                    </p>
                     <p *ngIf="t.observacoes" class="mt-info">{{ t.observacoes }}</p>
                     <p *ngIf="t.sobreposto" class="mt-aviso">
                         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>À mesma hora de outro treino teu

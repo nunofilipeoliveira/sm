@@ -1,8 +1,8 @@
-import { Component, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { MicroCicloService } from '../../services/micro-ciclo.service';
@@ -11,7 +11,7 @@ import { LoginServiceService } from '../../services/login-service.service';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
 import {
   EstadoTreino, ForaDoPlanoData, GrupoEventoData, ICONE_ESTADO, JogoSemanaData, SUGESTOES_CORES, SemanaMicroCicloData, TEXTO_ESTADO,
-  TEXTO_ESTADO_MC, TipoTreino, TreinoData, ChaveOrdem, SemanaAtletasData, avisoComoAdministrador, chaveFora, chaveJogo, chaveTreino,
+  TEXTO_ESTADO_MC, TipoTreino, TreinoData, ChaveOrdem, SemanaAtletasData, ProgressoData, PedidoPublicar, avisoComoAdministrador, chaveFora, chaveJogo, chaveTreino,
   comparaItens, corDaEquipa, ehEvento, equipaJogo, parecidaCom, simboloClube, textoCasaFora, textoTipo, contrasteDe, tomEscuro,
   FisicoData, ehLigado, intervaloFisico, textoFisico, v6
 } from './microCicloData';
@@ -22,18 +22,24 @@ import { TreinoCartaoComponent } from './treino-cartao/treino-cartao.component';
 import { JogoCartaoComponent } from './jogo-cartao/jogo-cartao.component';
 import { CopiarTreinoComponent } from './copiar-treino/copiar-treino.component';
 import { MicroCicloAtletaComponent } from './micro-ciclo-atleta/micro-ciclo-atleta.component';
-import { MicroCicloPdfService, ModoPdf } from '../../services/micro-ciclo-pdf.service';
+import { ModoPdf, OpcoesPdf } from '../../services/micro-ciclo-pdf.service';
+import { ExportarMicroCicloComponent, FormatoExportar } from './exportar-micro-ciclo/exportar-micro-ciclo.component';
 import { modeloPdf } from './micro-ciclo-pdf-modelo';
 import { CalendarioSemanaComponent, MudancaTreino, NovoIntervalo } from './calendario-semana/calendario-semana.component';
 import { EquipaOpcao, TreinoEditorComponent } from './treino-editor/treino-editor.component';
 import { ResultadoDetalhe, TreinoDetalheComponent } from './treino-detalhe/treino-detalhe.component';
 import { MeusAtletasComponent } from './meus-atletas/meus-atletas.component';
+import { BalneariosSemanaComponent } from './balnearios-semana/balnearios-semana.component';
 import { mensagemErroGravar, mensagemErroLista } from '../administracao/convite-link';
 
 type Vista = 'grelha' | 'calendario' | 'atletas'; // v6.3: sem "Os meus treinos"; v7: "Os meus atletas" (TREINADOR e ADMIN)
 
 /** Vista escolhida, lembrada enquanto a aplicação estiver aberta. */
 let vistaDaSessao: Vista | null = null;
+/** Classe no body enquanto o calendário está maximizado: esconde o cabeçalho e o rodapé da aplicação. */
+const CLASSE_MAX = 'sm-cal-maximizado';
+/** P20: o interruptor "Mostrar balneários" fica neste browser (ligado por omissão). */
+const CHAVE_BALNEARIOS = 'sm.microCiclo.mostrarBalnearios';
 
 interface Dia {
   data: number;
@@ -62,12 +68,15 @@ interface Lote { ambito: string; texto: string; itens: TreinoData[]; fora: strin
   selector: 'app-micro-ciclo',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TreinoCartaoComponent, CalendarioSemanaComponent, JogoCartaoComponent,
-    MicroCicloAtletaComponent, MeusAtletasComponent],
+    MicroCicloAtletaComponent, MeusAtletasComponent, ExportarMicroCicloComponent, BalneariosSemanaComponent, NgbDropdownModule],
   templateUrl: './micro-ciclo.component.html',
   styleUrls: ['./micro-ciclo.component.scss']
 })
 export class MicroCicloComponent implements OnInit, OnDestroy {
   @ViewChild('tplCancelar') tplCancelar!: TemplateRef<any>;
+  @ViewChild('btnMax') btnMax?: ElementRef<HTMLButtonElement>;
+  @ViewChild('btnSairMax') btnSairMax?: ElementRef<HTMLButtonElement>;
+  @ViewChild(CalendarioSemanaComponent) calendario?: CalendarioSemanaComponent;
 
   semana: SemanaMicroCicloData | null = null;
   segunda: Date = segundaDe(hoje());
@@ -113,11 +122,14 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   private mq?: MediaQueryList;
   private readonly onMq = (e: MediaQueryListEvent) => this.zone.run(() => this.estreito = e.matches);
   private mqLargo?: MediaQueryList;
-  private readonly onMqLargo = (e: MediaQueryListEvent) => this.zone.run(() => this.largo = e.matches);
+  private readonly onMqLargo = (e: MediaQueryListEvent) => this.zone.run(() => {
+    this.largo = e.matches;
+    if (!e.matches) { this.sairMaximizado(false); } // abaixo de 992px não há calendário
+  });
 
   constructor(private route: ActivatedRoute, private router: Router, private modalService: NgbModal,
     private microCicloService: MicroCicloService, private equipaService: EquipaService,
-    loginService: LoginServiceService, private zone: NgZone, private pdfService: MicroCicloPdfService,
+    loginService: LoginServiceService, private zone: NgZone,
     private confirmacao: ConfirmacaoService, private toastr: ToastrService) {
     const login = loginService.getLoginData();
     const perfil = (login?.perfil || 'UTILIZADOR').toUpperCase();
@@ -169,6 +181,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     this.mq?.removeEventListener('change', this.onMq);
     this.mqLargo?.removeEventListener('change', this.onMqLargo);
     this.detalheRef?.dismiss();
+    document.body.classList.remove(CLASSE_MAX);
   }
 
   // --- Carregar ---------------------------------------------------------------
@@ -186,6 +199,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('MicroCiclo | carregar | erro', err);
         this.loading = false;
+        this.sairMaximizado(false); // sem semana não há calendário (e o erro tem de se ver)
         this.semana = null;
         this.dias = [];
         this.erroCarregar = mensagemErroLista(err, 'Não tem acesso ao Micro Ciclo deste clube.',
@@ -194,10 +208,24 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     });
   }
 
-  private aplicarSemana(s: SemanaMicroCicloData): void {
+  aplicarSemana(s: SemanaMicroCicloData): void {
     this.semana = s;
     this.aplicarCores();
     this.montarDias();
+  }
+
+  // --- Balneários (P20, R25) ---------------------------------------------------------------------------
+  mostrarBalnearios = lerMostrarBalnearios();
+
+  /** Algum treino ou jogo da semana traz balneários (backend novo e clube com balneários). */
+  get haBalnearios(): boolean {
+    const s = this.semana;
+    return !!s && ((s.treinos ?? []).some(t => t.balnearios != null) || (s.jogos ?? []).some(j => j.balnearios != null));
+  }
+
+  mudarMostrarBalnearios(v: boolean): void {
+    this.mostrarBalnearios = v;
+    try { localStorage.setItem(CHAVE_BALNEARIOS, v ? '1' : '0'); } catch { /* modo privado: fica só nesta sessão */ }
   }
 
   montarDias(): void {
@@ -320,6 +348,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   }
 
   mudarVista(v: Vista): void {
+    if (v !== 'calendario') { this.sairMaximizado(false); }
     this.vista = v;
     vistaDaSessao = v;
     if (v === 'atletas') {
@@ -331,6 +360,36 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       }
       this.carregarAtletas();
     }
+  }
+
+  // --- Calendário maximizado: só o calendário e uma barra fina, numa camada fixa por cima da aplicação ---------------
+  // Só em memória (não vai para o URL nem para a sessão); sai ao mudar de vista, de página ou com Esc.
+  maximizado = false;
+
+  maximizar(): void {
+    this.maximizado = true;
+    document.body.classList.add(CLASSE_MAX);
+    this.reescalarCalendario();
+    setTimeout(() => this.btnSairMax?.nativeElement.focus());
+  }
+
+  sairMaximizado(devolverFoco = true): void {
+    if (!this.maximizado) { return; }
+    this.maximizado = false;
+    document.body.classList.remove(CLASSE_MAX);
+    this.reescalarCalendario();
+    if (devolverFoco) { setTimeout(() => this.btnMax?.nativeElement.focus()); }
+  }
+
+  /** O calendário mede a altura disponível no resize da janela; a camada muda-a sem haver resize. */
+  private reescalarCalendario(): void { setTimeout(() => window.dispatchEvent(new Event('resize'))); }
+
+  @HostListener('document:keydown.escape')
+  escMaximizado(): void {
+    // Com um modal aberto, o Esc é do modal; a arrastar no calendário, cancela primeiro o arrastar
+    if (!this.maximizado || this.modalService.hasOpenModals() || document.body.classList.contains('modal-open')
+      || this.calendario?.interacao) { return; }
+    this.sairMaximizado();
   }
 
   // --- v7: "Os meus atletas" (R205–R215; X8) ---------------------------------------------------------
@@ -474,17 +533,107 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       'Micro ciclo criado em rascunho.', 'Não foi possível criar o micro ciclo.');
   }
 
-  async publicar(): Promise<void> {
+  // --- v9 (R244–R261): Rascunho → Em aprovação → Publicado ------------------------------------------------
+  get progresso(): ProgressoData | null { return this.semana?.progresso ?? null; }
+  /** "Pronto a publicar": todas as sessões aprovadas (o servidor calcula; sem progresso, não há pronto). */
+  get pronto(): boolean { return !!this.progresso?.pronto; }
+  /** Os pendentes que ainda se podem aprovar (os "não aprovados a tempo" são cancelados pelo servidor ao publicar). */
+  get pendentesPublicar(): TreinoData[] { return this.todosTreinos.filter(t => t.estado === 'PENDENTE' && !t.naoAprovadoATempo); }
+  get naoATempoPublicar(): TreinoData[] { return this.todosTreinos.filter(t => t.estado === 'PENDENTE' && t.naoAprovadoATempo); }
+  get rejeitadosPublicar(): number { return this.progresso?.rejeitados ?? this.todosTreinos.filter(t => t.estado === 'REJEITADO').length; }
+
+  /** O filtro rápido do progresso ("4 pendentes" → filtro Estado = Pendente; outra vez → todos). */
+  filtrarEstado(e: EstadoTreino): void {
+    this.filtroEstado = this.filtroEstado === e ? '' : e;
+    if (this.vista === 'atletas') { this.mudarVista('grelha'); }
+    this.montarDias();
+  }
+
+  async submeter(): Promise<void> {
     const rascunhos = this.todosTreinos.filter(t => t.estado === 'RASCUNHO');
     const jaAprovados = rascunhos.filter(t => ehEvento(t) && t.aprovarAoPublicar).length;
     const n = rascunhos.length - jaAprovados;
-    const detalhes = [`${n} ${n === 1 ? 'treino passa' : 'treinos passam'} a Pendente e os treinadores podem aprová-los.`];
+    const equipas = new Set(rascunhos.filter(t => !ehEvento(t)).map(t => t.idEquipa)).size;
+    const detalhes = [`${n} ${n === 1 ? 'treino vai' : 'treinos vão'} para aprovação dos treinadores`
+      + (equipas ? ` de ${equipas} ${equipas === 1 ? 'equipa' : 'equipas'}.` : '.'),
+      'Os atletas só veem a semana depois de a publicar.'];
     if (jaAprovados > 0) { detalhes.push(`${jaAprovados} ${jaAprovados === 1 ? 'evento fica' : 'eventos ficam'} logo aprovado${jaAprovados === 1 ? '' : 's'}.`); }
+    const sem = this.equipasSemTreinador;
+    if (sem.length > 0) {
+      detalhes.push(`${sem.length === 1 ? '1 equipa não tem' : sem.length + ' equipas não têm'} treinador (${sem.join(', ')}): pode aprovar esses treinos como administrador.`);
+    }
     if (!(await this.confirmacao.confirmar({
-      titulo: 'Publicar o micro ciclo?', texto: `Semana de ${this.tituloSemana}.`, detalhes, botaoConfirmar: 'Publicar micro ciclo'
+      titulo: 'Submeter para aprovação?', texto: `Semana de ${this.tituloSemana}.`, detalhes, botaoConfirmar: 'Submeter para aprovação'
     }))) { return; }
-    this.executar(this.microCicloService.publicarMicroCiclo(this.mc!.id), 'Micro ciclo publicado.',
-      'Não foi possível publicar o micro ciclo.');
+    this.aGravar = true;
+    this.microCicloService.submeterMicroCiclo(this.mc!.id).subscribe({
+      next: (s) => {
+        this.aGravar = false;
+        this.aplicarSemana(s);
+        this.toastr.success('Micro ciclo submetido: os treinadores já podem aprovar os treinos.');
+      },
+      error: (err) => {
+        // 404: servidor anterior à v9 (sem o passo "submeter"); publica como antes, o que deixa os treinos Pendentes
+        if (err?.status === 404) {
+          this.executar(this.microCicloService.publicarMicroCiclo(this.mc!.id),
+            'Micro ciclo publicado (este servidor ainda não tem o passo de aprovação).', 'Não foi possível publicar o micro ciclo.');
+          return;
+        }
+        this.aGravar = false;
+        this.toastr.error(mensagemErroGravar(err, 'Não foi possível submeter o micro ciclo.'));
+        this.carregar();
+      }
+    });
+  }
+
+  /** Publicar (só com tudo aprovado). */
+  async publicar(): Promise<void> {
+    if (!this.pronto) { return; }
+    if (!(await this.confirmacao.confirmar({
+      titulo: 'Publicar o micro ciclo?', texto: `Semana de ${this.tituloSemana}.`,
+      detalhes: ['Os atletas convocados são notificados e passam a ver a semana.'], botaoConfirmar: 'Publicar micro ciclo'
+    }))) { return; }
+    this.publicarCom(undefined, 'Micro ciclo publicado: os atletas foram notificados.');
+  }
+
+  /** "Aprovar os N pendentes e publicar" (Z2): tudo numa transação; um treino mudado entretanto não publica nada. */
+  async aprovarEPublicar(): Promise<void> {
+    const itens = this.pendentesPublicar;
+    if (!itens.length || this.rejeitadosPublicar > 0) { return; }
+    const porEquipa = new Map<string, number>();
+    itens.forEach(t => { const nome = this.nomeItem(t); porEquipa.set(nome, (porEquipa.get(nome) ?? 0) + 1); });
+    const detalhes = [...porEquipa.entries()].map(([nome, n]) => `${nome}: ${n}`);
+    detalhes.push('Vai aprová-los como administrador, com a convocatória que têm agora.');
+    const cancela = this.naoATempoPublicar;
+    if (cancela.length) {
+      detalhes.push('Serão cancelados (não aprovados a tempo): '
+        + cancela.map(t => `${this.nomeItem(t)} ${nomeDia(deYyyymmdd(t.data))} ${t.horaInicio}`).join('; ') + '.');
+    }
+    detalhes.push('Depois, a semana é publicada e os atletas são notificados.');
+    if (!(await this.confirmacao.confirmar({
+      titulo: `Aprovar ${itens.length === 1 ? 'o pendente' : 'os ' + itens.length + ' pendentes'} e publicar?`,
+      texto: `Semana de ${this.tituloSemana}.`, detalhes, botaoConfirmar: 'Aprovar e publicar'
+    }))) { return; }
+    this.publicarCom({ aprovarPendentes: true, itens: itens.map(t => ({ id: t.id, versao: t.versao })) },
+      `${itens.length === 1 ? '1 treino aprovado' : itens.length + ' treinos aprovados'} e micro ciclo publicado.`);
+  }
+
+  private publicarCom(pedido: PedidoPublicar | undefined, ok: string): void {
+    this.aGravar = true;
+    this.microCicloService.publicarMicroCiclo(this.mc!.id, pedido).subscribe({
+      next: (s) => { this.aGravar = false; this.aplicarSemana(s); this.toastr.success(ok); },
+      error: (err) => {
+        this.aGravar = false;
+        // 409: um treino mudou entretanto, há rejeitados ou pendentes; nada foi publicado. Mostra a semana como está.
+        this.toastr.error(mensagemErroGravar(err, 'Não foi possível publicar o micro ciclo.') + (err?.status === 409 ? ' Nada foi publicado.' : ''));
+        this.carregar();
+      }
+    });
+  }
+
+  /** Cores das equipas e Grupos de eventos: o conteúdo de sempre, aberto a partir de "Mais ações". */
+  abrirPainel(tpl: TemplateRef<any>, titulo: string): void {
+    this.modalService.open(tpl, { ariaLabelledBy: titulo, size: 'lg', scrollable: true, modalDialogClass: 'modal-fullscreen-sm-down' });
   }
 
   abrirCancelar(): void {
@@ -524,7 +673,8 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   // --- Aprovar em lote (v5, R118–R121; W5) --------------------------------------------------------
   /** Lotes disponíveis para o perfil: semana (ADMIN), equipa do filtro (ADMIN) e "os meus" (quem tem equipas). */
   private calcLotes(): Lote[] {
-    if (this.mc?.estado !== 'PUBLICADO' || this.semana?.somenteLeitura || !(this.isAdmin || this.isTreinador)) { return []; }
+    // v9: também em Em aprovação (é aí que os treinadores aprovam)
+    if (!['PUBLICADO', 'EM_APROVACAO'].includes(this.mc?.estado ?? '') || this.semana?.somenteLeitura || !(this.isAdmin || this.isTreinador)) { return []; }
     const lotes: Lote[] = [];
     const monta = (ambito: string, texto: string, noAmbito: (t: TreinoData) => boolean): Lote => {
       const todos = this.todosTreinos.filter(noAmbito);
@@ -595,7 +745,9 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       treino, equipas: this.equipas, locais: this.semana?.locais ?? [], segunda: paraYyyymmdd(this.segunda),
       grupos: this.semana?.grupos ?? [], isAdmin: this.isAdmin,
       // v6: as sessões da semana (campo "Treino principal" e sugestão) e se o backend aceita físicos ligados
-      treinos: this.todosTreinos, backendV6: v6(this.semana)
+      treinos: this.todosTreinos, backendV6: v6(this.semana),
+      // Balneários: o catálogo só vem ao ADMIN (null = sem o campo no editor)
+      balnearios: this.semana?.balnearios ?? null
     });
     ref.result.then((gravado: TreinoData) => {
       this.toastr.success(treino.id ? 'Treino alterado.' : (ehEvento(gravado ?? {} as TreinoData) ? 'Evento criado.' : 'Treino criado.'));
@@ -654,11 +806,12 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     if (!this.mc || !r) { return; }
     if (!(await this.confirmacao.confirmar({
       titulo: 'Reativar o micro ciclo?', texto: `Semana de ${this.tituloSemana}.`,
-      detalhes: [`Voltam a pedir aprovação ${r.voltam} ${r.voltam === 1 ? 'treino' : 'treinos'}.`,
+      detalhes: ['Volta a Em aprovação: depois de aprovado, é preciso publicá-lo de novo.',
+        `Voltam a pedir aprovação ${r.voltam} ${r.voltam === 1 ? 'treino' : 'treinos'}.`,
         `${r.ficam === 1 ? 'Fica cancelado 1' : 'Ficam cancelados ' + r.ficam} (cancelados um a um ou que já passaram).`],
       botaoConfirmar: 'Reativar micro ciclo'
     }))) { return; }
-    this.executar(this.microCicloService.reativarMicroCiclo(this.mc.id), 'Micro ciclo reativado: os treinos voltaram a Pendente.',
+    this.executar(this.microCicloService.reativarMicroCiclo(this.mc.id), 'Micro ciclo reativado: voltou a Em aprovação.',
       'Não foi possível reativar o micro ciclo.');
   }
 
@@ -877,7 +1030,6 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   }
 
   // --- Exportar PDF (v5, R130–R134): semana completa, só aprovados e realizados, mais os jogos -----------
-  aGerarPdf = false;
 
   /** Quem vê a semana exporta (Q58). Num rascunho só o ADMIN, e o PDF só leva os jogos e o aviso. */
   get podeExportar(): boolean {
@@ -896,30 +1048,32 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     return { modo: 'lista', origem: this.vistaSemana ? todos : todos.slice(this.diaEscolhido, this.diaEscolhido + 1) };
   }
 
-  async exportarPdf(): Promise<void> {
-    if (this.aGerarPdf || !this.semana) { return; }
-    this.aGerarPdf = true;
-    try {
-      // v6.1: o PDF segue a vista e os filtros do ecrã (sem os escrever); continua a levar só aprovados e realizados
-      const { modo, origem } = this.vistaPdf();
-      // v6.3: o modelo é uma função pura (micro-ciclo-pdf-modelo.ts); os físicos vêm da sessão, com os ligados de reserva
-      const m = modeloPdf(origem.map(o => ({ date: o.dia.date, itens: o.itens })), this.semana.treinos ?? [],
-        j => corDaEquipa(j.idEquipa, this.corGuardada(j.idEquipa) ?? j.corEquipa));
-      const domingo = somaDias(this.segunda, 6);
-      const dd = (x: Date) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
-      await this.pdfService.exportar({
-        titulo: `Micro Ciclo – semana de ${dd(this.segunda)} a ${dd(domingo)}/${domingo.getFullYear()}`,
-        modo,
-        semAprovados: m.numTreinos === 0,
-        dias: m.dias,
-        legenda: m.legenda,
-        ficheiroData: this.iso(paraYyyymmdd(this.segunda))
-      });
-    } catch (e) {
-      console.error('MicroCiclo | exportarPdf | erro', e);
-      this.toastr.error('Não foi possível gerar o PDF. Tente de novo.');
-    } finally {
-      this.aGerarPdf = false;
-    }
-  }
+  /**
+   * v9 (Z6, Q148): PDF ou PNG com o mesmo conteúdo; antes da publicação leva a marca "Por publicar" (R274).
+   * O botão, o "A gerar…", os erros e o partilhar/descarregar estão em app-exportar-micro-ciclo; aqui só o modelo.
+   */
+  opcoesExportar = (formato: FormatoExportar, _ambito: string | null = null, incluirBalnearios = false): OpcoesPdf => {
+    // v6.1: o PDF segue a vista e os filtros do ecrã (sem os escrever); continua a levar só aprovados e realizados
+    const { modo, origem } = this.vistaPdf();
+    // v6.3: o modelo é uma função pura (micro-ciclo-pdf-modelo.ts); os físicos vêm da sessão, com os ligados de reserva
+    const m = modeloPdf(origem.map(o => ({ date: o.dia.date, itens: o.itens })), this.semana?.treinos ?? [],
+      j => corDaEquipa(j.idEquipa, this.corGuardada(j.idEquipa) ?? j.corEquipa), incluirBalnearios);
+    const domingo = somaDias(this.segunda, 6);
+    const dd = (x: Date) => `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+    return {
+      titulo: `Micro Ciclo – semana de ${dd(this.segunda)} a ${dd(domingo)}/${domingo.getFullYear()}`,
+      modo,
+      semAprovados: m.numTreinos === 0,
+      dias: m.dias,
+      legenda: m.legenda,
+      ficheiroData: this.iso(paraYyyymmdd(this.segunda)),
+      formato, dividirPorDia: true,
+      marca: this.mc && this.mc.estado !== 'PUBLICADO' && this.mc.estado !== 'CANCELADO' ? 'Por publicar' : undefined
+    };
+  };
+}
+
+/** P20: sem valor guardado (ou sem acesso ao localStorage), ligado. */
+function lerMostrarBalnearios(): boolean {
+  try { return localStorage.getItem(CHAVE_BALNEARIOS) !== '0'; } catch { return true; }
 }

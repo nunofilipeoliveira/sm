@@ -153,6 +153,23 @@
             <small class="text-danger" *ngIf="erros['local']">{{ erros['local'] }}</small>
         </div>
 
+        <!-- Balneários (só ADMIN): não muda o estado do treino nem avisa ninguém -->
+        <fieldset *ngIf="mostraBalnearios" class="mb-3" aria-describedby="te-bal-ajuda">
+            <legend class="form-label te-bal__titulo">Balneários</legend>
+            <small id="te-bal-ajuda" class="text-muted d-block mb-2">
+                Mudar os balneários não altera o estado do treino nem envia notificações.
+            </small>
+            <div class="te-bal">
+                <label *ngFor="let b of opcoesBalnearios" class="te-bal__op">
+                    <input class="form-check-input" type="checkbox" [name]="'bal' + b.id"
+                        [checked]="escolhidos.includes(b.id)" [disabled]="!b.ativo && !escolhidos.includes(b.id)"
+                        (change)="marcarBalneario(b.id, $any($event.target).checked)">
+                    <span>{{ b.nome }}<span *ngIf="!b.ativo"> (inativo)</span><span *ngIf="notaUso(b) as n"
+                        class="te-bal__nota"> ({{ n }})</span></span>
+                </label>
+            </div>
+        </fieldset>
+
         <!-- v6 (R163, R182): físicos deste treino de escalão; gravam-se com ele -->
         <fieldset *ngIf="mostraFisicos" class="te-fis mb-3" aria-describedby="te-fis-ajuda">
             <legend class="form-label te-fis__titulo"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Treino físico</legend>

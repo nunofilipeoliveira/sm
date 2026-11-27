@@ -1,364 +1,290 @@
-<div class="container-fluid presencas-container">
-  <div class="d-flex justify-content-center align-items-center py-4" *ngIf="spinner">
-    <div class="modern-spinner">
-      <div class="spinner-ring"></div>
-      <div class="spinner-ring"></div>
-      <div class="spinner-ring"></div>
-      <div class="spinner-ring"></div>
+<div class="container-fluid presencas-pagina">
+  <div class="card">
+    <div class="card-body">
+
+      <!-- Cabeçalho: título, período e ação principal -->
+      <div class="seccao-topo">
+        <div>
+          <h5 id="titulo-presencas">Presenças</h5>
+          <span class="sub-linha">
+            {{ periodoDescricao }}<ng-container *ngIf="!spinner && !erroCarregar && !semRegistos">, {{ presencas.length }} {{ presencas.length === 1 ? 'treino' : 'treinos' }}</ng-container>
+          </span>
+        </div>
+        <div class="seccao-acoes">
+          <a routerLink="/mpresenca" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Marcar presença
+          </a>
+        </div>
+      </div>
+
+      <!-- Período e modo de visualização -->
+      <div class="barra-periodo">
+        <mat-button-toggle-group name="filtroData" aria-label="Período" class="periodo-grupo"
+          (change)="onValChange()" [(ngModel)]="filtro">
+          <mat-button-toggle value="todos">Todos</mat-button-toggle>
+          <mat-button-toggle value="mes_atual">Mês atual</mat-button-toggle>
+          <mat-button-toggle value="semana_atual">Semana atual</mat-button-toggle>
+          <mat-button-toggle value="datas">Datas</mat-button-toggle>
+        </mat-button-toggle-group>
+
+        <div class="barra-direita">
+          <button *ngIf="filtro === 'datas' && !filtro_datas" type="button" class="btn btn-link btn-sm p-0"
+            (click)="filtro_datas = true" aria-controls="painel-datas">
+            Alterar datas
+          </button>
+          <mat-slide-toggle [ngModel]="modoResumo" (change)="changed_modoResumo()">
+            Resumo
+          </mat-slide-toggle>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="exportarPDF()"
+            [disabled]="exportandoPDF || spinner || semRegistos || erroCarregar"
+            title="Exportar para PDF a informação apresentada (período e pesquisa de nomes)">
+            <i class="fa-solid me-1" [ngClass]="exportandoPDF ? 'fa-spinner fa-spin' : 'fa-file-pdf'" aria-hidden="true"></i>
+            {{ exportandoPDF ? 'A gerar...' : 'Exportar PDF' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Intervalo de datas -->
+      <div *ngIf="filtro_datas" id="painel-datas" class="painel-datas" role="group" aria-labelledby="titulo-datas">
+        <h6 id="titulo-datas" class="painel-titulo">Escolha o intervalo de datas</h6>
+        <div class="datas-grelha">
+          <div>
+            <span id="lbl-data-inicio" class="form-label d-block">Data de início</span>
+            <ngb-datepicker [(ngModel)]="filtro_dataInicio" aria-labelledby="lbl-data-inicio"></ngb-datepicker>
+          </div>
+          <div>
+            <span id="lbl-data-fim" class="form-label d-block">Data de fim</span>
+            <ngb-datepicker [(ngModel)]="filtro_dataFim" aria-labelledby="lbl-data-fim"></ngb-datepicker>
+          </div>
+        </div>
+        <div class="painel-acoes">
+          <button type="button" class="btn btn-primary btn-sm" (click)="aplicarFiltro()"
+            [disabled]="!filtro_dataInicio.year || !filtro_dataFim.year">
+            Mostrar presenças
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="spinner" class="carregar">
+        <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+      </div>
+
+      <div *ngIf="!spinner && erroCarregar" class="alert alert-danger" role="alert">
+        Não foi possível carregar as presenças.
+        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" (click)="loadFromBDPresencas(filtro)">Tentar de novo</button>
+      </div>
+
+      <div *ngIf="!spinner && !erroCarregar && semRegistos" class="vazio">
+        <i class="fa-solid fa-clipboard-list vazio-icone" aria-hidden="true"></i>
+        <p class="mb-2">Não há treinos registados neste período.</p>
+        <a routerLink="/mpresenca" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Marcar presença
+        </a>
+      </div>
+
+      <ng-container *ngIf="!spinner && !erroCarregar && !semRegistos">
+
+        <!-- Treinos do período: cada um abre o detalhe -->
+        <h6 id="titulo-treinos" class="bloco-titulo">Treinos</h6>
+        <ul class="faixa-treinos" aria-labelledby="titulo-treinos">
+          <li *ngFor="let presenca of presencas; index as i">
+            <a class="treino" [routerLink]="['/presenca', presenca.id]"
+              [attr.aria-label]="'Treino de ' + formatarDataCurta(presenca.data) + ' às ' + presenca.hora + ', ' + (count_presenca_por_treino[i] || 0) + ' atletas presentes. Ver detalhe'">
+              <span class="treino-dia">{{ diaSemana(presenca.data) }}</span>
+              <span class="treino-data">{{ formatarDataCurta(presenca.data) }}</span>
+              <span class="treino-hora">{{ presenca.hora }}</span>
+              <span class="treino-presentes">
+                <i class="fa-solid fa-user-check" aria-hidden="true"></i>{{ count_presenca_por_treino[i] || 0 }}
+              </span>
+            </a>
+          </li>
+        </ul>
+
+        <!-- Pesquisa por nome (um ou vários) -->
+        <div class="filtros pesquisa-nomes" role="search">
+          <div class="pesquisa-campo" *ngFor="let f of filtroNomes; index as i; trackBy: trackByIndex">
+            <i class="fa-solid fa-magnifying-glass pesquisa-icone" aria-hidden="true"></i>
+            <input type="search" class="form-control" [placeholder]="i === 0 ? 'Pesquisar atleta ou staff' : 'Outro nome'"
+              [attr.aria-label]="i === 0 ? 'Pesquisar atleta ou staff por nome' : 'Outro nome a pesquisar'"
+              [(ngModel)]="filtroNomes[i]" (ngModelChange)="filtrarTabela()">
+            <button *ngIf="filtroNomes.length > 1" type="button" class="pesquisa-remover"
+              (click)="removeFiltro(i)" aria-label="Remover este nome da pesquisa">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="addFiltro()">
+            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Outro nome
+          </button>
+        </div>
+
+        <p *ngIf="pesquisaAtiva && presencasFiltradas.length === 0 && presencasStaffFiltradas.length === 0" class="text-muted" role="status">
+          Ninguém corresponde à pesquisa.
+          <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" (click)="limparPesquisa()">Limpar pesquisa</button>
+        </p>
+
+        <!-- Legenda das letras -->
+        <ul class="legenda" aria-label="Legenda">
+          <li><span class="estado estado-p">P</span>Presente</li>
+          <li><span class="estado estado-a">A</span>Faltou, avisou</li>
+          <li><span class="estado estado-f">F</span>Faltou, não avisou</li>
+          <li><span class="estado estado-l">L</span>Lesão</li>
+          <li *ngIf="!modoResumo"><span class="estado estado-n">N</span>Não convocado</li>
+        </ul>
+
+        <div class="table-responsive quadro" *ngIf="presencasFiltradas.length > 0 || presencasStaffFiltradas.length > 0">
+          <table class="table mb-0 presencas-table" aria-labelledby="titulo-presencas">
+            <thead>
+              <tr>
+                <th scope="col" class="col-nome" [attr.aria-sort]="sortColumn === 'nome' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                  <button type="button" class="ordenar" (click)="sortTable('nome')">
+                    Nome <i [class]="getSortIcon('nome')" aria-hidden="true"></i>
+                  </button>
+                </th>
+                <ng-container *ngIf="!modoResumo">
+                  <th scope="col" *ngFor="let presenca of presencas" class="col-dia">
+                    <a [routerLink]="['/presenca', presenca.id]" [attr.aria-label]="'Ver treino de ' + formatarDataCurta(presenca.data)">
+                      {{ formatarDataCurta(presenca.data) }}
+                    </a>
+                    <span class="col-hora">{{ presenca.hora }}</span>
+                  </th>
+                  <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'total' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('total')">
+                      Total <i [class]="getSortIcon('total')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                </ng-container>
+                <ng-container *ngIf="modoResumo">
+                  <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'presenca' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('presenca')" ngbTooltip="Presenças" container="body" aria-label="Ordenar por presenças">
+                      P <i [class]="getSortIcon('presenca')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                  <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'falta_justificada' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('falta_justificada')" ngbTooltip="Faltas avisadas" container="body" aria-label="Ordenar por faltas avisadas">
+                      FJ <i [class]="getSortIcon('falta_justificada')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                  <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'falta_injustificada' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('falta_injustificada')" ngbTooltip="Faltas não avisadas" container="body" aria-label="Ordenar por faltas não avisadas">
+                      FI <i [class]="getSortIcon('falta_injustificada')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                  <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'falta_lesao' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('falta_lesao')" ngbTooltip="Lesão" container="body" aria-label="Ordenar por lesão">
+                      FL <i [class]="getSortIcon('falta_lesao')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                  <th scope="col" class="col-taxa" [attr.aria-sort]="sortColumn === 'taxa_presenca' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" class="ordenar" (click)="sortTable('taxa_presenca')" ngbTooltip="Taxa de presença" container="body" aria-label="Ordenar por taxa de presença">
+                      Taxa <i [class]="getSortIcon('taxa_presenca')" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                </ng-container>
+              </tr>
+            </thead>
+
+            <!-- Modo detalhe: uma coluna por treino -->
+            <tbody *ngIf="!modoResumo">
+              <tr *ngFor="let linha of presencasFiltradas">
+                <th scope="row" class="col-nome">
+                  <span class="pessoa">
+                    <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
+                      onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
+                      alt="" class="avatar" loading="lazy" />
+                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                  </span>
+                </th>
+                <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
+                  <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
+                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}"
+                    [attr.aria-label]="treinos.presenca + treinos.motivo">{{ treinos.presenca_1letra }}</span>
+                </td>
+                <td class="col-num fw-semibold">{{ linha.count_treinos }}</td>
+              </tr>
+              <tr class="linha-total">
+                <th scope="row" class="col-nome">Presentes</th>
+                <td *ngFor="let countJogadorTreino of count_presenca_por_treino" class="col-dia">{{ countJogadorTreino }}</td>
+                <td class="col-num"></td>
+              </tr>
+            </tbody>
+            <tbody *ngIf="!modoResumo && presencasStaffFiltradas.length > 0" class="grupo-staff">
+              <tr class="linha-grupo">
+                <th scope="colgroup" [attr.colspan]="presencas.length + 2">Staff</th>
+              </tr>
+              <tr *ngFor="let linha of presencasStaffFiltradas">
+                <th scope="row" class="col-nome">
+                  <span class="pessoa">
+                    <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
+                      onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
+                      alt="" class="avatar" loading="lazy" />
+                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                  </span>
+                </th>
+                <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
+                  <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
+                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}"
+                    [attr.aria-label]="treinos.presenca + treinos.motivo">{{ treinos.presenca_1letra }}</span>
+                </td>
+                <td class="col-num fw-semibold">{{ linha.count_treinos }}</td>
+              </tr>
+            </tbody>
+
+            <!-- Modo resumo: contagens por pessoa -->
+            <tbody *ngIf="modoResumo">
+              <tr *ngFor="let linha of presencasFiltradas">
+                <th scope="row" class="col-nome">
+                  <span class="pessoa">
+                    <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
+                      onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
+                      alt="" class="avatar" loading="lazy" />
+                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                  </span>
+                </th>
+                <td class="col-num"><span class="contagem contagem-p">{{ linha.count_presenca }}</span></td>
+                <td class="col-num"><span class="contagem contagem-a">{{ linha.count_falta_justificada }}</span></td>
+                <td class="col-num"><span class="contagem contagem-f">{{ linha.count_falta_injustificada }}</span></td>
+                <td class="col-num"><span class="contagem contagem-l">{{ linha.count_falta_lesao }}</span></td>
+                <td class="col-taxa">
+                  <ng-container *ngIf="taxa(linha) !== null; else semTaxa">
+                    <span class="taxa">
+                      <span class="taxa-barra" aria-hidden="true"><span [style.width.%]="taxa(linha)"></span></span>
+                      <span class="taxa-valor">{{ taxa(linha) | number:'1.0-0' }}%</span>
+                    </span>
+                  </ng-container>
+                </td>
+              </tr>
+            </tbody>
+            <tbody *ngIf="modoResumo && presencasStaffFiltradas.length > 0" class="grupo-staff">
+              <tr class="linha-grupo">
+                <th scope="colgroup" colspan="6">Staff</th>
+              </tr>
+              <tr *ngFor="let linha of presencasStaffFiltradas">
+                <th scope="row" class="col-nome">
+                  <span class="pessoa">
+                    <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
+                      onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
+                      alt="" class="avatar" loading="lazy" />
+                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                  </span>
+                </th>
+                <td class="col-num"><span class="contagem contagem-p">{{ linha.count_presenca }}</span></td>
+                <td class="col-num"><span class="contagem contagem-a">{{ linha.count_falta_justificada }}</span></td>
+                <td class="col-num"><span class="contagem contagem-f">{{ linha.count_falta_injustificada }}</span></td>
+                <td class="col-num"><span class="contagem contagem-l">0</span></td>
+                <td class="col-taxa">
+                  <ng-container *ngIf="taxa(linha) !== null; else semTaxa">
+                    <span class="taxa">
+                      <span class="taxa-barra" aria-hidden="true"><span [style.width.%]="taxa(linha)"></span></span>
+                      <span class="taxa-valor">{{ taxa(linha) | number:'1.0-0' }}%</span>
+                    </span>
+                  </ng-container>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #semTaxa><span class="text-muted" aria-label="Sem treinos convocados">-</span></ng-template>
+      </ng-container>
     </div>
   </div>
-
-  <div *ngIf="!spinner">
-    <!-- Header Section -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <div class="row align-items-center">
-              <div class="col-md-6 col-12 mb-3 mb-md-0">
-                <h4 class="card-title mb-0 text-primary">
-                  Controlo de Presenças
-                </h4>
-              </div>
-              <div class="col-md-6 col-12 text-md-end">
-                <mat-slide-toggle
-                  [ngModel]="modoResumo"
-                  (change)="changed_modoResumo()"
-                  class="me-3">
-                  Modo Resumo
-                </mat-slide-toggle>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Filters Section -->
-    <div class="row mb-4">
-      <div class="col-12">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-12 mb-3">
-                <label class="form-label fw-bold text-muted mb-3">
-                  Filtrar por período:
-                </label>
-                <mat-button-toggle-group
-                  name="filtroData"
-                  (change)="onValChange()"
-                  [(ngModel)]="filtro"
-                  class="d-flex flex-wrap gap-2 filter-toggle-group">
-                  <mat-button-toggle value="todos" class="btn-sm filter-btn">
-                    Todos
-                  </mat-button-toggle>
-                  <mat-button-toggle value="mes_atual" class="btn-sm filter-btn">
-                    Mês Atual
-                  </mat-button-toggle>
-                  <mat-button-toggle value="semana_atual" class="btn-sm filter-btn">
-                    Semana Atual
-                  </mat-button-toggle>
-                  <mat-button-toggle value="datas" class="btn-sm filter-btn">
-                    Datas específicas
-                  </mat-button-toggle>
-                </mat-button-toggle-group>
-              </div>
-
-              <div class="col-12" *ngIf="filtro_datas">
-                <div class="row g-3 align-items-end">
-                  <div class="col-md-4 col-12">
-                    <label class="form-label fw-bold text-muted">
-                      Data Início:
-                    </label>
-                    <div class="input-group">
-                      <span class="input-group-text bg-light border-end-0">
-                        <i class="fa-solid fa-calendar-day text-primary" aria-hidden="true"></i>
-                      </span>
-                      <ngb-datepicker #dp [(ngModel)]="filtro_dataInicio" class="d-block border-start-0"></ngb-datepicker>
-                    </div>
-                  </div>
-                  <div class="col-md-4 col-12">
-                    <label class="form-label fw-bold text-muted">
-                      Data Fim:
-                    </label>
-                    <div class="input-group">
-                      <span class="input-group-text bg-light border-end-0">
-                        <i class="fa-solid fa-calendar-day text-primary" aria-hidden="true"></i>
-                      </span>
-                      <ngb-datepicker #dp [(ngModel)]="filtro_dataFim" class="d-block border-start-0"></ngb-datepicker>
-                    </div>
-                  </div>
-                  <div class="col-md-4 col-12">
-                    <button type="button" class="btn btn-primary w-100 filter-apply-btn" (click)="aplicarFiltro()">
-                      Aplicar Filtro
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- No Records Message -->
-    <div class="row" *ngIf="semRegistos">
-      <div class="col-12">
-        <div class="alert alert-info text-center py-5" role="alert">
-          <h5 class="alert-heading">Sem registos encontrados</h5>
-          <p class="mb-0">Não existem presenças registadas para o período selecionado.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Attendance Table Section -->
-    <div class="row" *ngIf="!semRegistos">
-      <div class="col-12">
-        <div class="card shadow-sm">
-          <div class="card-header bg-light">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <h5 class="mb-0">
-                Quadro de Presenças
-              </h5>
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <button type="button" class="export-pdf-btn" (click)="exportarPDF()"
-                  [disabled]="exportandoPDF || spinner"
-                  title="Exportar para PDF exatamente a informação apresentada (respeitando os filtros de período e de atleta)">
-                  <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" *ngIf="exportandoPDF"></i>
-                  <span>{{ exportandoPDF ? 'A gerar...' : 'Exportar' }}</span>
-                </button>
-                <button type="button" class="name-filter-toggle-btn" [class.active]="flagFiltroNomes" (click)="toggleFiltroNomes()">
-                  <span>Filtrar Nomes</span>
-                  <span class="filter-count-badge" *ngIf="flagFiltroNomes && filtroNomes.length > 1">{{filtroNomes.length}}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Barra de filtro por nome (chips), fora da tabela -->
-            <div class="name-filter-bar" *ngIf="flagFiltroNomes">
-
-              <div class="name-filter-chip" *ngFor="let filtro of filtroNomes; index as i; trackBy: trackByIndex">
-                <input type="text" class="name-filter-input" placeholder="Nome do jogador..."
-                  [(ngModel)]="filtroNomes[i]" (input)="filtrarTabela()" />
-                <button type="button" class="chip-remove-btn"
-                  (click)="i === 0 ? toggleFiltroNomes() : removeFiltro(i)"
-                  [title]="i === 0 ? 'Fechar filtro de nomes' : 'Remover este filtro'">
-                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
-              </div>
-
-              <button type="button" class="name-filter-add-btn" (click)="addFiltro()" title="Adicionar outro filtro">
-                Adicionar
-              </button>
-            </div>
-          </div>
-          <div class="card-body p-0">
-            <div class="table-responsive">
-              <table class="table table-hover mb-0 presencas-table">
-                <thead class="table-light">
-                  <tr>
-                    <th class="border-0 fw-bold text-muted sortable-header" style="width: 140px; min-width: 140px; max-width: 140px;" (click)="sortTable('nome')" role="button">
-                      <div class="d-flex align-items-center justify-content-between">
-                        <span>Nome</span>
-                        <i [class]="getSortIcon('nome')" aria-hidden="true" class="sort-icon"></i>
-                      </div>
-                    </th>
-                    <ng-container *ngIf="!modoResumo">
-                      <th *ngFor="let presenca of presencas" class="text-center border-0 fw-bold text-muted small" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
-                        <a href="#/presenca/{{presenca.id}}" class="text-decoration-none">
-                          {{(presenca.data).toString().slice(6,8)}}/{{(presenca.data).toString().slice(4,6)}}
-                        </a>
-                      </th>
-                      <th class="text-end border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" (click)="sortTable('total')" role="button">
-                        <div class="d-flex align-items-center justify-content-end">
-                          <span>Total</span>
-                          <i [class]="getSortIcon('total')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                    </ng-container>
-                    <ng-container *ngIf="modoResumo">
-                      <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Presença" placement="top" container="body" (click)="sortTable('presenca')" role="button">
-                        <div class="d-flex align-items-center justify-content-center">
-                          <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>
-                          <span>P</span>
-                          <i [class]="getSortIcon('presenca')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                      <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Justificada" placement="top" container="body" (click)="sortTable('falta_justificada')" role="button">
-                        <div class="d-flex align-items-center justify-content-center">
-                          <i class="fa-solid fa-circle-minus text-warning me-1" aria-hidden="true"></i>
-                          <span>FJ</span>
-                          <i [class]="getSortIcon('falta_justificada')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                      <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Injustificada" placement="top" container="body" (click)="sortTable('falta_injustificada')" role="button">
-                        <div class="d-flex align-items-center justify-content-center">
-                          <i class="fa-solid fa-circle-xmark text-danger me-1" aria-hidden="true"></i>
-                          <span>FI</span>
-                          <i [class]="getSortIcon('falta_injustificada')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                      <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Falta Lesão" placement="top" container="body" (click)="sortTable('falta_lesao')" role="button">
-                        <div class="d-flex align-items-center justify-content-center">
-                          <i class="fa-solid fa-kit-medical text-info me-1" aria-hidden="true"></i>
-                          <span>FL</span>
-                          <i [class]="getSortIcon('falta_lesao')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                      <th class="text-center border-0 fw-bold text-muted sortable-header" style="width: 45px; min-width: 45px;" ngbTooltip="Taxa Presença" placement="top" container="body" (click)="sortTable('taxa_presenca')" role="button">
-                        <div class="d-flex align-items-center justify-content-center">
-                          <span>TP</span>
-                          <i [class]="getSortIcon('taxa_presenca')" aria-hidden="true" class="sort-icon ms-1"></i>
-                        </div>
-                      </th>
-                    </ng-container>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  <!-- Hours Row (Detailed Mode) -->
-                  <ng-container *ngIf="!modoResumo">
-                    <tr class="table-light">
-                      <th class="border-0 fw-bold text-muted small">
-                        Hora
-                      </th>
-                      <th *ngFor="let presenca of presencas" class="text-center border-0 fw-bold text-muted small" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
-                        {{presenca.hora}}
-                      </th>
-                      <th class="text-end border-0 fw-bold text-muted small">{{presencas.length}}</th>
-                    </tr>
-                  </ng-container>
-
-                  <!-- Detailed Mode Data Rows -->
-                  <ng-container *ngIf="!modoResumo">
-                    <!-- Player Rows -->
-                    <tr *ngFor="let linha of presencasFiltradas; index as posicao">
-                      <td class="border-0" style="width: 140px; min-width: 140px; max-width: 140px;">
-                        <div class="d-flex align-items-center">
-                          <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
-                            onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
-                            alt="Avatar" class="avatar-sm rounded-circle me-1" />
-                          <span class="fw-medium" style="font-size: 0.9rem; white-space: nowrap; overflow: visible;">{{linha.nomeJogador}}</span>
-                        </div>
-                      </td>
-                      <td *ngFor="let treinos of linha.presenca_treino" class="text-center border-0" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
-                        <button type="button" class="btn btn-sm status-btn" [ngClass]="getStatusClass(treinos.presenca_1letra)"
-                          placement="top" ngbTooltip="{{treinos.presenca}} {{treinos.motivo}}">
-                          {{treinos.presenca_1letra}}
-                        </button>
-                      </td>
-                      <td class="text-end border-0 fw-bold">{{linha.count_treinos}}</td>
-                    </tr>
-
-                    <!-- Totals Row -->
-                    <tr class="table-light fw-bold">
-                      <td class="border-0">
-                        Total
-                      </td>
-                      <td *ngFor="let countJogadorTreino of count_presenca_por_treino; index as posicao" class="text-center border-0" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
-                        {{countJogadorTreino}}
-                      </td>
-                      <td class="text-end border-0"></td>
-                    </tr>
-
-                    <!-- Separator -->
-                    <tr>
-                      <td [attr.colspan]="presencas.length + 2" class="border-0 bg-light" style="height: 10px;"></td>
-                    </tr>
-
-                    <!-- Staff Rows -->
-                    <tr *ngFor="let linha of presencasStaffFiltradas; index as posicao" class="table-secondary">
-                      <td class="border-0" style="width: 140px; min-width: 140px; max-width: 140px;">
-                        <div class="d-flex align-items-center">
-                          <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
-                            onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
-                            alt="Avatar Staff" class="avatar-sm rounded-circle me-1" />
-                          <span class="fw-medium" style="font-size: 0.9rem; white-space: nowrap; overflow: visible;">{{linha.nomeJogador}}</span>
-                        </div>
-                      </td>
-                      <td *ngFor="let treinos of linha.presenca_treino" class="text-center border-0" style="width: 40px; min-width: 40px; max-width: 40px; padding: 0.375rem 0.1875rem;">
-                        <button type="button" class="btn btn-sm status-btn" [ngClass]="getStatusClass(treinos.presenca_1letra)"
-                          placement="top" ngbTooltip="{{treinos.presenca}} {{treinos.motivo}}">
-                          {{treinos.presenca_1letra}}
-                        </button>
-                      </td>
-                      <td class="text-end border-0 fw-bold">{{linha.count_treinos}}</td>
-                    </tr>
-                  </ng-container>
-
-
-
-                  <!-- Summary Mode Data Rows -->
-                  <ng-container *ngIf="modoResumo">
-                    <!-- Player Rows -->
-                    <tr *ngFor="let linha of presencasFiltradas; index as posicao">
-                      <td class="border-0" style="width: 140px; min-width: 140px; max-width: 140px;">
-                        <div class="d-flex align-items-center">
-                          <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
-                            onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
-                            alt="Avatar" class="avatar-sm rounded-circle me-1" />
-                          <span class="fw-medium" style="font-size: 0.9rem; white-space: nowrap; overflow: visible;">{{linha.nomeJogador}}</span>
-                        </div>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-success fs-6">{{linha.count_presenca}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-warning fs-6">{{linha.count_falta_justificada}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-danger fs-6">{{linha.count_falta_injustificada}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-info fs-6">{{linha.count_falta_lesao}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-primary fs-6">
-                          {{ (linha.count_presenca / (linha.count_falta_justificada + linha.count_falta_injustificada + linha.count_presenca) * 100) | number:'1.0-2' }}%
-                        </span>
-                      </td>
-                    </tr>
-
-                    <!-- Separator -->
-                    <tr>
-                      <td colspan="6" class="border-0 bg-light" style="height: 10px;"></td>
-                    </tr>
-
-                    <!-- Staff Rows -->
-                    <tr *ngFor="let linha of presencasStaffFiltradas; index as posicao" class="table-secondary">
-                      <td class="border-0" style="width: 140px; min-width: 140px; max-width: 140px;">
-                        <div class="d-flex align-items-center">
-                          <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
-                            onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
-                            alt="Avatar Staff" class="avatar-sm rounded-circle me-1" />
-                          <span class="fw-medium" style="font-size: 0.9rem; white-space: nowrap; overflow: visible;">{{linha.nomeJogador}}</span>
-                        </div>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-success fs-6">{{linha.count_presenca}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-warning fs-6">{{linha.count_falta_justificada}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-danger fs-6">{{linha.count_falta_injustificada}}</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-info fs-6">0</span>
-                      </td>
-                      <td class="text-center border-0" style="width: 45px; min-width: 45px; padding: 0.375rem 0.1875rem;">
-                        <span class="badge bg-primary fs-6">
-                          {{ (linha.count_presenca / (linha.count_falta_justificada + linha.count_falta_injustificada + linha.count_presenca) * 100) | number:'1.0-2' }}%
-                        </span>
-                      </td>
-                    </tr>
-                  </ng-container>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
 </div>

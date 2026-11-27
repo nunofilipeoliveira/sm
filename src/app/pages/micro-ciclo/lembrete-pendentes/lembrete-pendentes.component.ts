@@ -20,12 +20,22 @@ const CHAVE = 'mc_lembrete_fechado';
       <a class="btn btn-sm btn-primary ms-2" [routerLink]="['/microciclo']"
         [queryParams]="{ vista: 'grelha', equipa: 'minhas', estado: 'PENDENTE', semana: semana }">Rever e aprovar</a>
       <button type="button" class="btn-close" aria-label="Fechar o lembrete" (click)="fechar()"></button>
+    </div>
+    <!-- v9 (R259, Z10): só para o ADMIN, os micro ciclos com todos os treinos aprovados -->
+    <div *ngIf="prontos.length > 0" class="alert alert-success lp" role="status">
+      <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>
+      <span>{{ prontos.length === 1 ? '1 micro ciclo pronto a publicar' : prontos.length + ' micro ciclos prontos a publicar' }}.</span>
+      <a *ngFor="let s of prontos" class="btn btn-sm btn-success ms-1" [routerLink]="['/microciclo']" [queryParams]="{ semana: s }"
+        [attr.aria-label]="'Abrir a semana de ' + textoSemana(s) + ' para publicar'">Semana de {{ textoSemana(s) }}</a>
     </div>`,
   styles: [`.lp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .lp .btn { margin: 0; }`]
 })
 export class LembretePendentesComponent implements OnInit {
   total = 0;
   semana: number | null = null;
+  /** v9: segundas-feiras (yyyymmdd) dos micro ciclos prontos a publicar (só ADMIN; ausente no backend v8). */
+  prontos: number[] = [];
+  textoSemana(s: number): string { return `${s % 100}/${Math.floor(s / 100) % 100}`; }
   private ids: number[] = [];
 
   constructor(private funcionalidadeService: FuncionalidadeService, private loginService: LoginServiceService,
@@ -43,6 +53,7 @@ export class LembretePendentesComponent implements OnInit {
           // Mostra-se se houver algum pendente que não estava na lista fechada
           this.total = this.ids.some(id => !fechados.has(id)) ? (r?.total ?? this.ids.length) : 0;
           this.semana = r?.semana ?? null;
+          this.prontos = perfil === 'ADMIN' ? (r?.prontos ?? []) : [];
         },
         error: (err) => console.error('LembretePendentes | erro', err) // o lembrete é só ajuda: sem ele, o dashboard segue
       });

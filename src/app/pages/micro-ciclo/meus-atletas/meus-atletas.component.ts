@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  AtletaSemana, ItemAtletaSemana, PosicaoFisico, SemanaAtletasData, TEXTO_POSICAO, chaveJogo, comparaItens, contrasteDe,
+  AtletaSemana, ItemAtletaSemana, PosicaoFisico, SemanaAtletasData, chaveJogo, comparaItens, contrasteDe,
   corDaEquipa, equipaJogo, posicaoFisico, textoCasaFora, textoCategoria, tomEscuro, ICONE_RESPOSTA, TEXTO_RESPOSTA, RespostaItem
 } from '../microCicloData';
 import { formataTimestamp, intervalo } from '../micro-ciclo-datas';
@@ -166,17 +166,15 @@ export class MeusAtletasComponent implements OnChanges {
     return 'Avisou que não vai' + (detalhe ? ' · ' + detalhe : '');
   }
 
-  posicaoTexto(p: ItemAtletaSemana, f: ItemAtletaSemana): string { return TEXTO_POSICAO[this.posicao(p, f)]; }
-
   /** Texto escondido da célula (o leitor de ecrã anuncia atleta e dia, além dos cabeçalhos; CA151). */
   rotuloCelula(l: Linha, d: DiaAtletas): string { return `${l.atleta.nome}, ${d.nome}`; }
 
   rotuloItem(s: Sessao): string {
     const i = s.item;
     const partes = [
-      ...s.antes.map(f => `físico ${this.horas(f)} antes`),
+      ...s.antes.map(f => `físico ${this.horas(f)}`),
       `${this.tipo(i)} ${this.horas(i)}`, this.equipa(i), i.local ?? '', i.tipo === 'JOGO' ? this.jogoTexto(i) : '',
-      ...s.depois.map(f => `físico ${this.horas(f)} ${this.posicaoTexto(i, f)}`),
+      ...s.depois.map(f => `físico ${this.horas(f)}`),
       i.minha ? '' : 'outro escalão', i.estado === 'PENDENTE' ? 'por aprovar' : '', i.estado === 'RASCUNHO' ? 'rascunho' : '',
       this.ausencia(i) ?? '', i.resposta ? this.textoRespostaItem(i.resposta) : '', i.conflito ? 'com sobreposição' : '', i.idTreino ? 'abrir o detalhe' : ''
     ];

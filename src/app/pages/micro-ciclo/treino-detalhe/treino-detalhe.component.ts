@@ -8,10 +8,11 @@ import { JogadorSeleccaoComponent } from '../../jogador-seleccao/jogador-selecca
 import { Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
+import { AvatarAtletaComponent } from '../avatar-atleta/avatar-atleta.component';
 import {
   AcaoEstadoTreino, ICONE_ESTADO, TEXTO_ESTADO, TEXTO_QUALIDADE, TreinoConvocadoData, TreinoData, TreinoDetalheData,
-  avisoComoAdministrador, ehEvento, textoCategoria, textoTipo, restoFisico, intervaloFisico, v7Fisico, TEXTO_POSICAO, FisicoData,
-  TEXTO_RESPOSTA, ICONE_RESPOSTA, EstadoResposta, estadoRespostaConvocado
+  avisoComoAdministrador, ehEvento, textoCategoria, textoTipo, restoFisico, intervaloFisico, v7Fisico, FisicoData,
+  TEXTO_RESPOSTA, ICONE_RESPOSTA, EstadoResposta, estadoRespostaConvocado, TreinoAusenciaData, ContagemRespostas
 } from '../microCicloData';
 import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia } from '../micro-ciclo-datas';
 import { mensagemErro, mensagemErroGravar } from '../../administracao/convite-link';
@@ -26,7 +27,7 @@ export type ResultadoDetalhe =
 @Component({
   selector: 'app-treino-detalhe',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AvatarAtletaComponent],
   templateUrl: './treino-detalhe.component.html',
   styleUrls: ['./treino-detalhe.component.scss']
 })
@@ -93,6 +94,7 @@ export class TreinoDetalheComponent implements OnInit {
       return;
     }
     this.det = d;
+    this.idsIndisponiveis = new Set(d.ausencias.filter(a => a.idIndisponibilidade != null).map(a => a.idJogador));
     this.linhaDecisao = this.calcularDecisao(d);
     this.retirar.clear();
     this.adicionar.clear();
@@ -134,6 +136,38 @@ export class TreinoDetalheComponent implements OnInit {
   horaFis(f: FisicoData): string { return intervaloFisico(f); }
   restoFis(f: FisicoData): string { return restoFisico(f, this.t.local); }
 
+  // --- Indisponibilidades (D-1) ----------------------------------------------------------------------------
+  // O indisponível continua convocado na BD (mantém a falta justificada), mas não se mostra nem conta na convocatória.
+  idsIndisponiveis = new Set<number>();
+
+  /** A convocatória sem os indisponíveis (com ou sem o backend que já os tira de numConvocados). */
+  get convocatoriaVisivel(): TreinoConvocadoData[] {
+    return (this.det?.convocatoria ?? []).filter(c => !this.idsIndisponiveis.has(c.idJogador));
+  }
+  get numConvocadosVisiveis(): number { return this.convocatoriaVisivel.filter(c => c.convocado).length; }
+  get indisponiveis(): TreinoAusenciaData[] { return (this.det?.ausencias ?? []).filter(a => a.idIndisponibilidade != null); }
+  get ausenciasManuais(): TreinoAusenciaData[] { return (this.det?.ausencias ?? []).filter(a => a.idIndisponibilidade == null); }
+
+  /** "dd/mm a dd/mm" (ou só "dd/mm" num dia). */
+  datasIndisponivel(a: TreinoAusenciaData): string {
+    if (!a.indisponivelDe || !a.indisponivelAte) { return ''; }
+    const dm = (n: number) => `${String(n % 100).padStart(2, '0')}/${String(Math.floor(n / 100) % 100).padStart(2, '0')}`;
+    return a.indisponivelDe === a.indisponivelAte ? dm(a.indisponivelDe) : `${dm(a.indisponivelDe)} a ${dm(a.indisponivelAte)}`;
+  }
+
+  /** As respostas recontadas sem os indisponíveis, com as mesmas regras do servidor (caducada conta como sem resposta). */
+  get respostasVisiveis(): ContagemRespostas | null {
+    if (!this.det?.treino.respostas) { return null; }
+    const r: ContagemRespostas = { vao: 0, naoVao: 0, semResposta: 0, semConta: 0 };
+    for (const c of this.convocatoriaVisivel.filter(x => x.convocado)) {
+      const e = estadoRespostaConvocado(c);
+      if (e === null) { return this.det.treino.respostas; } // backend sem respostas por convocado: fica o do servidor
+      if (e === 'VOU') { r.vao++; } else if (e === 'NAO_VOU') { r.naoVao++; } else { r.semResposta++; }
+      if (e === 'SEM_CONTA') { r.semConta++; }
+    }
+    return r;
+  }
+
   estadoConvocado(c: TreinoConvocadoData): string {
     if (this.repor) { return 'Por omissão (a repor)'; }
     if (c.convocado && this.retirar.has(c.idJogador)) { return 'A retirar'; }
@@ -147,8 +181,16 @@ export class TreinoDetalheComponent implements OnInit {
     const existentes = new Set(this.det?.convocatoria.map(c => c.idJogador));
     return [...this.adicionar].filter(([id]) => !existentes.has(id)).map(([id, nome]) => ({ id, nome }));
   }
+  // A lista é recriada em cada ciclo: sem trackBy, as fotos voltavam a ser criadas
+  trackNovo(_: number, n: { id: number }): number { return n.id; }
 
   get temAjustes(): boolean { return this.repor || this.retirar.size > 0 || this.adicionar.size > 0 || this.mudouFisicos; }
+
+  /** v2 (R62): só equipa e local; os de balneário (o backend v1 também os punha em `avisos`) têm linha própria. */
+  get sobreposicoes(): string[] {
+    const bal = this.t.avisosBalnearios ?? [];
+    return (this.t.avisos ?? []).filter(a => !bal.includes(a));
+  }
 
   // Ações conforme o estado e o que o backend permite (pode*)
   get podeAprovar(): boolean { return !!this.det?.podeAprovar && this.t.estado === 'PENDENTE' && !this.comecou; }
@@ -249,18 +291,18 @@ export class TreinoDetalheComponent implements OnInit {
 
   /** "8 de 14", com os ajustes por gravar. */
   contagemLocal(f: FisicoData): string {
-    const conv = this.convocadosEfetivos;
+    const conv = this.convocadosEfetivos.filter(c => !this.idsIndisponiveis.has(c.id)); // os indisponíveis não contam
     return `${conv.filter(c => this.faz(f, c.id)).length} de ${conv.length}`;
   }
   ninguemLocal(f: FisicoData): boolean {
-    const conv = this.convocadosEfetivos;
+    const conv = this.convocadosEfetivos.filter(c => !this.idsIndisponiveis.has(c.id));
     return conv.length > 0 && conv.every(c => !this.faz(f, c.id));
   }
 
   /** R193: "não faz o físico" junto ao nome de quem não faz nenhum. */
   naoFazFisico(id: number): boolean { return this.fisicosV7.length > 0 && this.fisicosV7.every(f => !this.faz(f, id)); }
 
-  rotuloFisico(f: FisicoData): string { return `Físico ${f.horaInicio}${f.posicao ? ' (' + TEXTO_POSICAO[f.posicao] + ')' : ''}`; }
+  rotuloFisico(f: FisicoData): string { return `Físico ${f.horaInicio}`; }
 
   mudouFisico(f: FisicoData): boolean {
     const antes = new Set(f.excluidos ?? []);

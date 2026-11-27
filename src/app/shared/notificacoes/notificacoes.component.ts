@@ -11,6 +11,15 @@ const INTERVALO_MS = 120000;     // D21: a cada 120 s com o separador visível
 const MINIMO_NAVEGAR_MS = 30000; // no fim de cada navegação, no máximo 1 vez a cada 30 s
 
 // Sino das notificações (R47–R49): contador, painel com a lista, polling por HTTP.
+const ICONES: Record<string, string> = {
+  MICRO_CICLO_PUBLICADO: 'fa-bullhorn', MICRO_CICLO_CANCELADO: 'fa-ban', PRONTO_A_PUBLICAR: 'fa-circle-check',
+  TREINO_MUDOU: 'fa-rotate-right', TREINO_NOVO_ATLETA: 'fa-calendar-plus', TREINO_CANCELADO: 'fa-ban',
+  CONFIRMACAO_CADUCOU: 'fa-rotate-right', FISICO_ENTROU: 'fa-dumbbell', FISICO_SAIU: 'fa-dumbbell',
+  CONVOCATORIA_ENTROU: 'fa-user-plus', CONVOCATORIA_SAIU: 'fa-user-minus', TREINOS_PENDENTES: 'fa-hourglass-half',
+  // Indisponibilidades (Z13): o texto vem do servidor, sem o motivo
+  INDISPONIBILIDADE_INDICADA: 'fa-user-clock', INDISPONIBILIDADE_ALTERADA: 'fa-user-clock', INDISPONIBILIDADE_CANCELADA: 'fa-user-check'
+};
+
 @Component({
   selector: 'app-notificacoes',
   standalone: true,
@@ -106,14 +115,24 @@ export class NotificacoesComponent implements OnInit, OnDestroy {
     this.marcarLida(n);
     this.aberto = false;
     if (this.isAtleta) {
-      // v5 (R153): o atleta vai para "Os meus treinos" nessa semana (a notificação não traz o dia do treino)
-      this.router.navigate(['/microciclo'], { queryParams: { vista: 'meus', dia: n.semanaTreino } });
+      // v9: a publicação abre a vista "Semana"; as outras vão para "Os meus treinos" nessa semana (R153)
+      const vista = n.tipo === 'MICRO_CICLO_PUBLICADO' || n.tipo === 'MICRO_CICLO_CANCELADO' ? 'semana' : 'meus';
+      this.router.navigate(['/microciclo'], { queryParams: { vista, dia: n.semanaTreino } });
+    } else if (n.tipo === 'PRONTO_A_PUBLICAR') {
+      // v9 (R248): o ADMIN abre a semana para a publicar
+      this.router.navigate(['/microciclo'], { queryParams: { semana: n.semanaTreino, treino: null } });
+    } else if (n.tipo.startsWith('INDISPONIBILIDADE_') && !n.idTreino) {
+      // Indisponibilidades (V3): sem treino afetado, abre "Os meus atletas" na semana atual
+      this.router.navigate(['/microciclo'], { queryParams: { vista: 'atletas', semana: null, treino: null } });
     } else if (n.idTreino) {
       this.router.navigate(['/microciclo'], { queryParams: { semana: n.semanaTreino, treino: n.idTreino } });
     }
   }
 
   get temPorLer(): boolean { return this.lista.some(n => !n.lida); }
+
+  /** v9: um ícone por tipo (o texto da notificação diz o resto); os tipos desconhecidos ficam com o sino. */
+  icone(n: NotificacaoData): string { return ICONES[n.tipo] ?? 'fa-bell'; }
 
   @HostListener('document:keydown.escape')
   onEscape(): void { this.aberto = false; }

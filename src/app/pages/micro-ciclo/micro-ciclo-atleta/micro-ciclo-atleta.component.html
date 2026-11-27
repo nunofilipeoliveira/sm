@@ -1,91 +1,169 @@
-<div class="mca">
-    <header class="mca-cab">
-        <h2 class="mca-titulo">Micro Ciclo</h2>
-        <div class="mca-vista" role="group" aria-label="Vista">
-            <button type="button" class="mca-vista__btn" [class.is-active]="vista === 'meus'" [attr.aria-pressed]="vista === 'meus'"
-                (click)="mudarVista('meus')">Os meus treinos</button>
-            <button type="button" class="mca-vista__btn" [class.is-active]="vista === 'clube'" [attr.aria-pressed]="vista === 'clube'"
-                (click)="mudarVista('clube')">Calendário do clube</button>
-        </div>
-    </header>
+<!-- Reformulação v2: de cima para baixo, o que vem a seguir (grande), o que falta responder, o botão "Vou faltar uns dias"
+     (v3) e a agenda (uma linha por treino ou jogo); "Exportar" fica no fim da barra da semana, como no staff. -->
+<div class="mca" [class.is-grelha]="grelha">
+    <div class="mca-topo">
+        <h2 class="mca-titulo">{{ TITULO }}</h2>
+        <span *ngIf="aAtualizar" class="mca-atualizar">A atualizar…</span>
+    </div>
 
-    <!-- v8 (R225): aviso dos treinos por confirmar (semana atual e seguinte); esconde-se com 0 ou com erro -->
-    <div *ngIf="porConfirmar" class="mca-aviso" role="status">
-        <p class="mca-aviso__texto">
-            <i class="fa-solid fa-question" aria-hidden="true"></i>
-            <strong>{{ porConfirmar.total === 1 ? 'Tens 1 treino por confirmar' : 'Tens ' + porConfirmar.total + ' treinos por confirmar' }}</strong>
-            <span>Diz ao teu treinador se vais.</span>
-        </p>
-        <div class="mca-aviso__acoes">
-            <button type="button" class="btn btn-success" [disabled]="aConfirmar" (click)="confirmarTodosAviso()">
-                <i class="fa-solid fa-check me-1" aria-hidden="true"></i>Confirmar todos
-            </button>
-            <button type="button" class="btn btn-outline-secondary" (click)="verPorConfirmar()">Ver</button>
+    <!-- T6: as duas regiões vivas da página (os itens não têm role) -->
+    <div class="visually-hidden" aria-live="polite">{{ anuncio }}</div>
+    <div class="visually-hidden" role="alert">{{ alerta }}</div>
+
+    <!-- R25: primeira carga -->
+    <div *ngIf="primeiraCarga" class="mca-esq" aria-busy="true">
+        <span class="visually-hidden">A carregar a tua semana</span>
+        <div class="mca-agora mca-esq__agora" aria-hidden="true">
+            <span class="mca-esq__barra mca-esq__barra--curta"></span>
+            <span class="mca-esq__barra mca-esq__barra--alta"></span>
+            <span class="mca-esq__barra"></span>
+        </div>
+        <div class="mca-esq__lista" aria-hidden="true">
+            <span class="mca-esq__linha"></span><span class="mca-esq__linha"></span><span class="mca-esq__linha"></span>
         </div>
     </div>
 
-    <!-- Os meus treinos: o bloco que estava na ficha, com "Não vou" -->
-    <app-meus-treinos *ngIf="vista === 'meus'" [idJogador]="idJogador" [dia]="dia" [atualizar]="atualizarMeus"
-        (respondeu)="carregarPorConfirmar()"></app-meus-treinos>
+    <!-- R25: erro total (e sem rede, e sem idJogador) -->
+    <div *ngIf="!primeiraCarga && erro" class="alert alert-danger mca-erro">
+        <p class="mb-2">{{ erro }}</p>
+        <button *ngIf="idJogador > 0" type="button" class="btn btn-secondary mca-btn" (click)="carregar()">Tentar de novo</button>
+    </div>
 
-    <!-- Calendário do clube: só leitura, os seus treinos e jogos em destaque -->
-    <section *ngIf="vista === 'clube'" class="mca-clube" aria-labelledby="mca-clube-titulo">
-        <div class="mca-barra">
-            <h3 id="mca-clube-titulo" class="mca-sub">{{ tituloClube }}</h3>
-            <div class="mca-ctrl">
-                <div class="mca-vista" role="group" aria-label="Semana">
-                    <button type="button" class="mca-vista__btn" [class.is-active]="!seguinte" [attr.aria-pressed]="!seguinte"
-                        (click)="mudarSemana(false)">Esta semana</button>
-                    <button type="button" class="mca-vista__btn" [class.is-active]="seguinte" [attr.aria-pressed]="seguinte"
-                        (click)="mudarSemana(true)">Semana seguinte</button>
+    <ng-container *ngIf="!primeiraCarga && !erro">
+        <!-- Agora (R8): a única coisa em destaque -->
+        <section class="mca-agora" aria-labelledby="mca-agora-titulo">
+            <ng-container *ngIf="agora as a; else agoraVazio">
+                <h3 id="mca-agora-titulo" class="mca-agora__quando" [class.is-decorrer]="a.modo === 'A_DECORRER'">{{ agoraTitulo }}</h3>
+                <app-item-atleta [item]="a.item" [clube]="agoraClube" modo="destaque" [aGravar]="gravarDe(a.item)" [erro]="erroDe(a.item)"
+                    (acao)="acao($event)"></app-item-atleta>
+                <p *ngIf="a.emRevisaoAntes" class="mca-agora__nota">
+                    {{ a.emRevisaoAntes === 1 ? 'Há 1 treino em revisão antes deste.' : 'Há ' + a.emRevisaoAntes + ' treinos em revisão antes deste.' }}
+                </p>
+            </ng-container>
+            <ng-template #agoraVazio>
+                <h3 id="mca-agora-titulo" class="mca-agora__quando">A seguir</h3>
+                <p class="mca-agora__vazio">{{ seguinteNaoPublicada
+                    ? 'Não tens mais treinos esta semana. O plano da próxima semana ainda não foi publicado.'
+                    : 'Não tens treinos marcados nas próximas duas semanas.' }}</p>
+            </ng-template>
+        </section>
+
+        <!-- Por responder (R11): só com alguma coisa por fazer; um só "Confirmar todos" (duas semanas) -->
+        <section *ngIf="porConfirmar.total || reconfirmar.length" class="mca-pend" aria-labelledby="mca-pend-titulo">
+            <h3 id="mca-pend-titulo" class="visually-hidden">Por responder</h3>
+            <div *ngIf="porConfirmar.total" class="mca-pend__linha">
+                <p class="mca-pend__texto"><i class="fa-solid fa-question" aria-hidden="true"></i>
+                    <span>{{ porConfirmar.total === 1 ? '1 treino à espera da tua resposta' : porConfirmar.total + ' treinos à espera da tua resposta' }}</span></p>
+                <div class="mca-pend__acoes">
+                    <button type="button" class="btn btn-success mca-btn" [disabled]="aConfirmar" (click)="confirmarTodosAviso()">
+                        {{ aConfirmar ? 'A gravar…' : (porConfirmar.total === 1 ? 'Vou' : 'Vou a todos') }}</button>
+                    <button type="button" class="btn btn-link mca-btn mca-link" (click)="verPendente(porConfirmar.itens[0].id)">
+                        {{ porConfirmar.total === 1 ? 'Ver o treino' : 'Ver um a um' }}</button>
                 </div>
-                <button type="button" class="btn btn-outline-secondary mca-so" [attr.aria-pressed]="soMeus" (click)="alternarSoMeus()">
-                    <i *ngIf="soMeus" class="fa-solid fa-check" aria-hidden="true"></i>Só os meus
-                </button>
             </div>
-        </div>
+            <div *ngIf="reconfirmar.length" class="mca-pend__linha">
+                <p class="mca-pend__texto"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                    <span>{{ reconfirmar.length === 1 ? '1 treino mudou desde que avisaste que não vais' : reconfirmar.length + ' treinos mudaram desde que avisaste que não vais' }}</span></p>
+                <div class="mca-pend__acoes">
+                    <button type="button" class="btn btn-link mca-btn mca-link" (click)="verPendente(reconfirmar[0].id)">Ver</button>
+                </div>
+            </div>
+        </section>
 
-        <div *ngIf="loading" class="d-flex justify-content-center py-3">
-            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
-        </div>
-        <div *ngIf="erro" class="alert alert-danger" role="alert">
-            {{ erro }}
-            <a href="javascript:void(0)" class="ms-2" (click)="carregarClube()">Tentar de novo</a>
-        </div>
+        <!-- D7/R28 (v3): as indisponibilidades logo antes da semana: um botão de uma linha e, por baixo, as ativas
+             (explicam o "Indisponível" que se vê na agenda); 403/404 = sem nada no DOM -->
+        <app-indisponibilidades [idJogador]="idJogador" (mudou)="atualizar()" (dias)="indisponiveis = $event"></app-indisponibilidades>
 
-        <ng-container *ngIf="clube && !loading">
-            <p *ngIf="semItens" class="mca-vazio">
-                {{ soMeus ? 'Não tens treinos nem jogos nesta semana.' : 'Ainda não há treinos aprovados nem jogos nesta semana.' }}
-            </p>
+        <!-- Agenda -->
+        <section id="mca-semana" class="mca-semana" aria-labelledby="mca-semana-titulo">
+            <h3 id="mca-semana-titulo" class="visually-hidden">Semana de {{ tituloSemana }}</h3>
+            <!-- Barra da semana: o seletor e, no fim, à direita, o mesmo "Exportar" do staff (só depois de publicado, R24) -->
+            <div class="mca-barra">
+                <div class="mca-seg mca-seg--semana" role="group" aria-label="Semana">
+                    <button type="button" class="mca-seg__btn" [class.is-active]="idx === 0" [attr.aria-pressed]="idx === 0" (click)="mudarSemana(0)">
+                        <span>Esta semana</span><span class="mca-seg__data">{{ datasSemana(0) }}</span></button>
+                    <button type="button" class="mca-seg__btn" [class.is-active]="idx === 1" [attr.aria-pressed]="idx === 1" (click)="mudarSemana(1)">
+                        <span>Semana seguinte</span><span class="mca-seg__data">{{ datasSemana(1) }}</span></button>
+                </div>
+                <app-exportar-micro-ciclo *ngIf="publicado" [opcoes]="opcoesExportar" [ambitos]="ambitosExportar"
+                    [incluirBalnearios]="temBalnearios ? true : null" [ambitosSemBalnearios]="['clube']"></app-exportar-micro-ciclo>
+            </div>
 
-            <!-- ≥ 992px: o calendário do staff, em leitura -->
-            <app-calendario-semana *ngIf="largo && !semItens" [dias]="diasCal" [somenteLeitura]="true" [destaqueIds]="destaqueIds"
-                [corDe]="corEquipa" (abrirJogo)="abrirJogo($event)"></app-calendario-semana>
+            <div class="mca-ferr">
+                <p class="mca-resumo" aria-live="polite">{{ resumoTexto }}</p>
+                <div class="mca-ferr__ctrl">
+                    <button type="button" class="mca-alt" [class.is-active]="filtro === 'clube'" [attr.aria-pressed]="filtro === 'clube'"
+                        (click)="mudarFiltro(filtro === 'clube' ? 'meus' : 'clube')">
+                        <span class="mca-alt__caixa" aria-hidden="true"></span>Todo o clube</button>
+                    <div *ngIf="!grelha" class="mca-seg mca-seg--peq" role="group" aria-label="Apresentação">
+                        <button type="button" class="mca-seg__btn" [class.is-active]="apres === 'semana'" [attr.aria-pressed]="apres === 'semana'" (click)="mudarApres('semana')">Lista</button>
+                        <button type="button" class="mca-seg__btn" [class.is-active]="apres === 'dia'" [attr.aria-pressed]="apres === 'dia'" (click)="mudarApres('dia')">Por dia</button>
+                    </div>
+                </div>
+            </div>
 
-            <!-- < 992px: lista por dia, pela mesma ordem -->
-            <ol *ngIf="!largo && !semItens" class="mca-dias">
-                <li *ngFor="let d of diasLista" class="mca-dia" [class.mca-dia--hoje]="d.hoje">
-                    <h4 class="mca-dia__nome">{{ d.hoje ? 'Hoje' : d.nome }}<span class="mca-dia__data">{{ d.diaMes }}</span></h4>
-                    <p *ngIf="d.itens.length === 0" class="mca-sem">Sem treinos</p>
-                    <ul class="mca-itens">
-                        <li *ngFor="let it of d.itens; trackBy: trackItem">
-                            <app-jogo-cartao *ngIf="it.jogo as j" [jogo]="j" [modoAtleta]="true" [cor]="corEquipa(j.idEquipa)"></app-jogo-cartao>
-                            <div *ngIf="it.item as i" class="mca-item" [class.mca-item--meu]="i.meu" [style.--eq]="fundo(i)" [style.--eq-txt]="texto(i)" [style.--eq-bordo]="bordo(i)">
-                                <span *ngFor="let f of fisAntes(i)" class="mca-item__linha mca-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f, i) }}<span *ngIf="f.meu" class="mca-fis__meu">Fazes este físico</span></span>
-                                <span class="mca-item__hora">{{ horas(i) }}</span>
-                                <span *ngFor="let f of fisDepois(i)" class="mca-item__linha mca-fis"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f, i) }}<span *ngIf="f.meu" class="mca-fis__meu">Fazes este físico</span></span>
-                                <span class="mca-item__nome">
-                                    <span *ngIf="i.idGrupo" class="mca-item__tag">Evento</span>{{ nome(i) }}<ng-container *ngIf="i.subGrupo"> ({{ i.subGrupo }})</ng-container>
-                                </span>
-                                <span *ngIf="tipo(i) as tp" class="mca-item__linha">{{ tp }}</span>
-                                <span *ngIf="i.local" class="mca-item__linha"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ i.local }}</span>
-                                <span *ngIf="i.meu && i.observacoes" class="mca-item__linha">{{ i.observacoes }}</span>
-                                <span *ngIf="i.meu" class="mca-item__tag">O teu treino</span>
-                            </div>
-                        </li>
-                    </ul>
-                </li>
-            </ol>
-        </ng-container>
-    </section>
+            <p *ngIf="nota" class="mca-nota">{{ nota }}</p>
+            <div *ngIf="erroParcial" class="alert alert-warning mca-aviso">
+                <span>Não foi possível carregar as tuas respostas.</span>
+                <button type="button" class="btn btn-secondary mca-btn" (click)="recarregarSemana(idx)">Tentar de novo</button>
+            </div>
+            <div *ngIf="erroClube" class="alert alert-warning mca-aviso">
+                <span>Não foi possível carregar a semana do clube.</span>
+                <button type="button" class="btn btn-secondary mca-btn" (click)="garantirClube(idx)">Tentar de novo</button>
+            </div>
+
+            <div *ngIf="filtro === 'meus' && semMeus" class="mca-vazio-meus">
+                <p class="mca-vazio">{{ idx === 0 ? 'Não tens treinos nem jogos esta semana.' : 'Não tens treinos nem jogos na próxima semana.' }}</p>
+                <button type="button" class="btn btn-link mca-btn mca-link" (click)="mudarFiltro('clube')">Ver o clube</button>
+            </div>
+
+            <app-semana-atleta *ngIf="mostrarSemana && !(filtro === 'meus' && semMeus)" [dias]="dias" [clube]="clube" [apres]="apresAgenda"
+                [filtro]="filtro" [dia]="diaIdx" [podeAnterior]="podeAnterior" [podeSeguinte]="podeSeguinte" [aGravar]="aGravar"
+                [erros]="erros" [indisponiveis]="indisponiveis" (mudarDia)="mudarDia($event)" (acao)="acao($event)"
+                (abrirItem)="abrirItem($event)"></app-semana-atleta>
+        </section>
+    </ng-container>
 </div>
+
+<!-- Formulário "Não vou" (R14): um só, num diálogo (a ecrã inteiro abaixo de 576px) -->
+<ng-template #formNaoVou let-modal>
+    <form *ngIf="nv as f" class="mca-nv" (ngSubmit)="confirmarNaoVou()">
+        <div class="modal-header">
+            <h2 class="modal-title h5" id="mca-nv-titulo">{{ nvTitulo }}</h2>
+            <button type="button" class="btn-close" aria-label="Fechar" (click)="modal.dismiss()"></button>
+        </div>
+        <div class="modal-body">
+            <fieldset class="mca-nv__cats">
+                <legend class="mca-nv__legenda">Porque não vais?</legend>
+                <div class="mca-cats">
+                    <label *ngFor="let c of categorias" class="mca-cat" [class.is-active]="f.categoria === c.id">
+                        <input type="radio" class="visually-hidden" name="categoria" [value]="c.id" [(ngModel)]="f.categoria">
+                        {{ c.texto }}
+                    </label>
+                </div>
+            </fieldset>
+            <label for="mca-nv-motivo" class="form-label mt-3">{{ f.categoria === 'OUTRO' ? 'Explica o motivo *' : 'Mais detalhes (opcional)' }}</label>
+            <input id="mca-nv-motivo" name="motivo" class="form-control mca-nv__campo" [maxlength]="max" [(ngModel)]="f.motivo"
+                aria-describedby="mca-nv-conta">
+            <small id="mca-nv-conta" class="mca-nv__conta">{{ f.motivo.length }}/{{ max }}</small>
+            <p *ngIf="f.erro" class="mca-nv__erro">{{ f.erro }}</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary mca-btn" (click)="modal.dismiss()">Cancelar</button>
+            <button type="submit" class="btn btn-danger mca-btn" [disabled]="!nvValido || !!aGravar">{{ aGravar ? 'A gravar…' : 'Avisar que não vou' }}</button>
+        </div>
+    </form>
+</ng-template>
+
+<!-- Detalhe de um item da grelha (≥ 1200px), com as ações completas -->
+<ng-template #detalhe let-modal>
+    <div class="modal-header">
+        <h2 class="modal-title h5" id="mca-det-titulo">{{ itemDetalhe ? diaDe(itemDetalhe) : '' }}</h2>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body mca-det">
+        <app-item-atleta *ngIf="itemDetalhe as i" [item]="i" [clube]="clube" modo="completo" [comEtiqueta]="true" [aGravar]="gravarDe(i)" [erro]="erroDe(i)"
+            (acao)="acao($event)"></app-item-atleta>
+        <p *ngIf="!itemDetalhe" class="mca-vazio">Este item já não está nesta semana.</p>
+    </div>
+</ng-template>

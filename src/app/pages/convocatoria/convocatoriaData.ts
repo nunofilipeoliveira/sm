@@ -19,4 +19,8 @@ export interface JogadorConvocado {
   estado: string; // Ex: "Convocado", "Lesionado", "Suspenso"
   obs: string; // Observações adicionais sobre o jogador na convocatória
   licenca: string;
+  // Indisponibilidades (Z10): só nas respostas de getConvocatoriaByJogoId; null sem indisponibilidade
+  indisponivelDe?: number | null;  // yyyymmdd
+  indisponivelAte?: number | null;
+  automatica?: boolean | null;
 }

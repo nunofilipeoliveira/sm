@@ -1,0 +1,99 @@
+<details class="bs">
+    <summary class="bs-titulo">Balneários da semana</summary>
+    <p class="bs-texto">Os balneários dos treinos e dos jogos em casa. Mudar os balneários não altera o estado dos treinos nem avisa ninguém.
+        Os conflitos e as regras de uso só avisam: a gravação é feita.</p>
+
+    <div class="bs-barra">
+        <button *ngIf="podeEditar && temAtivos" type="button" class="btn btn-outline-primary bs-btn" [disabled]="aCalcular || aGravar"
+            (click)="calcular()">
+            <span *ngIf="aCalcular" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            {{ aCalcular ? 'A calcular…' : 'Calcular balneários' }}</button>
+        <span *ngIf="podeEditar && !temAtivos" class="bs-nota">Para calcular, configure pelo menos um balneário ativo na Administração.</span>
+    </div>
+
+    <div role="status" aria-live="polite">
+        <p *ngIf="erro" class="bs-erro">{{ erro }}</p>
+        <p *ngIf="mensagem && !erro" class="bs-ok">{{ mensagem }}</p>
+    </div>
+
+    <!-- Pré-visualização do cálculo: nada é gravado até "Gravar" -->
+    <section *ngIf="calculo as c" class="bs-calc" aria-labelledby="bs-calc-titulo">
+        <h3 id="bs-calc-titulo" class="bs-calc__titulo">Proposta do cálculo</h3>
+        <p class="bs-texto">Só os treinos de equipa e os jogos em casa que ainda não começaram. Os balneários escolhidos à mão ficam como estão.</p>
+        <p *ngIf="c.itens.length === 0" class="bs-nota">Não há nada a calcular nesta semana.</p>
+        <div *ngFor="let d of diasCalculo" class="bs-dia">
+            <h4 class="bs-dia__titulo">{{ d.titulo }}</h4>
+            <ul class="bs-lista">
+                <li *ngFor="let i of d.itens" class="bs-prop" [class.is-igual]="i.mudanca === 'IGUAL'"
+                    [class.is-sem]="i.mudanca === 'SEM_LIVRE' || i.mudanca === 'RETIRADO'">
+                    <span class="bs-prop__evento">{{ i.descricao }}{{ rotuloLado(i) }}
+                        <span class="bs-prop__janela">ocupa <span class="sm-hora">{{ i.inicio }}–{{ i.fim }}</span></span></span>
+                    <span class="bs-prop__troca">
+                        <span class="bs-prop__de">{{ i.atuais.length ? i.atuais.join(', ') : 'Sem balneário' }}</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span class="visually-hidden">passa a</span>
+                        <strong>{{ i.nomeProposto ?? 'Sem balneário' }}</strong>
+                        <span *ngIf="i.origem" class="bs-prop__origem">({{ i.origem === 'PREFERENCIA' ? 'preferência' : 'ordem do clube' }})</span>
+                    </span>
+                    <span class="bs-marca bs-marca--{{ i.mudanca | lowercase }}">{{ marca(i) }}</span>
+                </li>
+            </ul>
+        </div>
+        <ul *ngIf="c.semBalneario.length" class="bs-avisos">
+            <li *ngFor="let s of c.semBalneario"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ s }}</li>
+        </ul>
+        <div class="bs-acoes">
+            <button *ngIf="c.alteracoes > 0" type="button" class="btn btn-primary bs-btn" [disabled]="aGravar" (click)="gravarCalculo()">
+                {{ aGravar ? 'A gravar…' : (c.alteracoes === 1 ? 'Gravar 1 alteração' : 'Gravar ' + c.alteracoes + ' alterações') }}</button>
+            <span *ngIf="c.alteracoes === 0" class="bs-nota">Nada muda: a proposta é igual ao que está atribuído.</span>
+            <button type="button" class="btn btn-outline-secondary bs-btn" [disabled]="aGravar" (click)="fecharCalculo()">Cancelar</button>
+        </div>
+    </section>
+
+    <!-- O que está atribuído, por dia -->
+    <p *ngIf="dias.length === 0" class="bs-nota">Não há treinos nem jogos em casa nesta semana.</p>
+    <div *ngFor="let d of dias" class="bs-dia">
+        <h3 class="bs-dia__titulo">{{ d.titulo }}</h3>
+        <ul class="bs-lista">
+            <li *ngFor="let e of d.eventos; trackBy: trackChave" class="bs-ev" [class.is-jogo]="!!e.jogo">
+                <div class="bs-ev__cab">
+                    <span class="bs-ev__titulo"><i *ngIf="e.jogo" class="fa-solid fa-person-skating me-1" aria-hidden="true"></i>{{ e.titulo }}</span>
+                    <button *ngIf="e.editavel && aEditar !== e.chave" type="button" class="btn btn-link bs-btn bs-alterar"
+                        [disabled]="aGravar" (click)="alterar(e)" [attr.aria-label]="'Alterar os balneários de ' + e.titulo">Alterar</button>
+                </div>
+
+                <ng-container *ngIf="aEditar !== e.chave">
+                    <p *ngFor="let l of e.lados" class="bs-ev__bal">
+                        <span *ngIf="l.rotulo" class="bs-ev__lado">{{ l.rotulo }}:</span>
+                        <span *ngIf="l.atuais.length"><i class="fa-solid fa-door-closed me-1" aria-hidden="true"></i>{{ nomes(l.atuais) }}</span>
+                        <span *ngIf="!l.atuais.length" class="bs-sem">Sem balneário</span>
+                    </p>
+                </ng-container>
+
+                <!-- Alteração manual: grava a lista como "escolhida à mão" (o cálculo não lhe toca) -->
+                <div *ngIf="aEditar === e.chave" class="bs-editar">
+                    <fieldset *ngFor="let l of e.lados" class="bs-editar__lado">
+                        <legend class="bs-ev__lado">{{ l.rotulo ?? 'Balneários' }}</legend>
+                        <div class="bs-opcoes">
+                            <label *ngFor="let b of opcoes(e, l)" class="bs-opcao">
+                                <input type="checkbox" class="form-check-input" [checked]="marcado(e, l.lado, b.id)"
+                                    [disabled]="aGravar || (!b.ativo && !marcado(e, l.lado, b.id))"
+                                    (change)="marcar(e, l.lado, b.id, $any($event.target).checked)">
+                                <span>{{ b.nome }}<span *ngIf="!b.ativo"> (inativo)</span><span *ngIf="notaUso(l, b) as n"
+                                    class="bs-opcao__nota"> ({{ n }})</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <div class="bs-acoes">
+                        <button type="button" class="btn btn-primary bs-btn" [disabled]="aGravar" (click)="gravar(e)">
+                            {{ aGravar ? 'A gravar…' : 'Gravar' }}</button>
+                        <button type="button" class="btn btn-outline-secondary bs-btn" [disabled]="aGravar" (click)="cancelarAlteracao()">Cancelar</button>
+                    </div>
+                </div>
+
+                <ul *ngIf="e.avisos.length" class="bs-avisos">
+                    <li *ngFor="let a of e.avisos"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ a }}</li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</details>

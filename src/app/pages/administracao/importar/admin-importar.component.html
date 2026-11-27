@@ -1,0 +1,338 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Importar jogadores ou staff</h5>
+            <div class="seccao-acoes" *ngIf="passo > 1 && !aGravar">
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="novaImportacao()">Nova importação</button>
+            </div>
+        </div>
+
+        <!-- Passos: é mesmo uma sequência, por isso numerados -->
+        <ol class="ai-passos" aria-label="Passos da importação">
+            <li *ngFor="let p of PASSOS" class="ai-passo" [class.ai-atual]="passo === p.n" [class.ai-feito]="p.n < passo">
+                <button type="button" class="ai-passo-btn" [disabled]="!podeAbrir(p.n)" (click)="abrir(p.n)"
+                    [attr.aria-current]="passo === p.n ? 'step' : null">
+                    <span class="ai-passo-n" aria-hidden="true">{{ p.n }}</span>
+                    <span class="ai-passo-texto">{{ p.texto }}</span>
+                </button>
+            </li>
+        </ol>
+
+        <!-- ===== 1. Ficheiro ===== -->
+        <section *ngIf="passo === 1" class="ai-bloco" aria-labelledby="ai-t1">
+            <h6 id="ai-t1" class="ai-titulo">Escolha o ficheiro</h6>
+            <p class="ai-ajuda">Um CSV com uma linha de cabeçalho e uma pessoa por linha, até 1 MB e 1000 linhas.
+                No Excel, use "Guardar como" e escolha CSV. O ficheiro é lido neste browser e não é guardado.</p>
+
+            <label class="btn btn-primary ai-ficheiro" [class.disabled]="aLer">
+                <input type="file" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden" (change)="escolherFicheiro($event)"
+                    [disabled]="aLer">
+                Escolher ficheiro
+            </label>
+            <span *ngIf="nomeFicheiro" class="ai-nome-ficheiro">{{ nomeFicheiro }}</span>
+            <span *ngIf="aLer" class="spinner-border spinner-border-sm ms-2" role="status" aria-label="A ler o ficheiro"></span>
+
+            <div role="status" aria-live="polite">
+                <div *ngIf="erroFicheiro" class="alert alert-danger mt-3 mb-0">{{ erroFicheiro }}</div>
+            </div>
+
+            <ng-container *ngIf="temFicheiro">
+                <div class="ai-leitura">
+                    <div class="ai-campo">
+                        <label class="form-label" for="ai-encoding">Codificação</label>
+                        <select id="ai-encoding" class="form-select" [(ngModel)]="encoding" (ngModelChange)="lerDeNovo()">
+                            <option value="utf-8">{{ textoEncoding('utf-8') }}</option>
+                            <option value="windows-1252">{{ textoEncoding('windows-1252') }}</option>
+                        </select>
+                        <span class="ai-nota">Detetada: {{ textoEncoding(encodingDetetado) }}</span>
+                    </div>
+                    <div class="ai-campo">
+                        <label class="form-label" for="ai-separador">Separador</label>
+                        <select id="ai-separador" class="form-select" [(ngModel)]="separador" (ngModelChange)="lerDeNovo()">
+                            <option *ngFor="let s of SEPARADORES" [ngValue]="s">{{ textoSeparador(s) }}</option>
+                        </select>
+                        <span class="ai-nota">Detetado: {{ textoSeparador(separadorDetetado) }}</span>
+                    </div>
+                </div>
+                <p *ngIf="leitura" class="ai-resumo">
+                    {{ leitura.linhas.length }} linha(s) de dados e {{ leitura.cabecalhos.length }} coluna(s).
+                    Se os acentos ou as colunas aparecerem trocados no passo Colunas, mude aqui a codificação ou o separador.
+                </p>
+            </ng-container>
+
+            <div class="ai-rodape">
+                <button type="button" class="btn btn-primary" [disabled]="!leitura" (click)="irParaTipo()">Continuar</button>
+            </div>
+        </section>
+
+        <!-- ===== 2. Tipo e equipa ===== -->
+        <section *ngIf="passo === 2" class="ai-bloco" aria-labelledby="ai-t2">
+            <h6 id="ai-t2" class="ai-titulo">O que tem o ficheiro</h6>
+
+            <fieldset class="ai-grupo">
+                <legend class="form-label">Tipo de pessoas</legend>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="ai-tipo" id="ai-tipo-j" value="JOGADOR" [(ngModel)]="tipo">
+                    <label class="form-check-label" for="ai-tipo-j">Jogadores</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="ai-tipo" id="ai-tipo-s" value="STAFF" [(ngModel)]="tipo">
+                    <label class="form-check-label" for="ai-tipo-s">Staff</label>
+                </div>
+            </fieldset>
+
+            <div class="ai-leitura">
+                <div class="ai-campo">
+                    <label class="form-label" for="ai-equipa">Associar a uma equipa (opcional)</label>
+                    <select id="ai-equipa" class="form-select" [(ngModel)]="idEquipa">
+                        <option [ngValue]="0">Sem equipa</option>
+                        <option *ngFor="let e of equipas" [ngValue]="e.id">{{ e.escalao }}</option>
+                    </select>
+                    <span class="ai-nota">Equipas da época atual. Criados e existentes ficam na equipa.</span>
+                </div>
+                <div class="ai-campo" *ngIf="tipo === 'STAFF' && idEquipa > 0">
+                    <label class="form-label" for="ai-funcao">Função na equipa</label>
+                    <select id="ai-funcao" class="form-select" [(ngModel)]="funcaoFixa">
+                        <option value="">Da coluna Função do ficheiro</option>
+                        <option *ngFor="let f of FUNCOES" [value]="f">{{ f }} (todos)</option>
+                    </select>
+                </div>
+            </div>
+            <p *ngIf="erroEquipas" class="ai-aviso" role="status">{{ erroEquipas }}</p>
+
+            <p class="ai-ajuda mt-3">Não tem um ficheiro preparado? Descarregue um modelo com as colunas que a importação
+                reconhece e preencha-o no Excel.</p>
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="descarregarModelo()">
+                <i class="fa fa-download" aria-hidden="true"></i> Descarregar modelo
+            </button>
+
+            <div class="ai-rodape">
+                <button type="button" class="btn btn-outline-secondary" (click)="abrir(1)">Voltar</button>
+                <button type="button" class="btn btn-primary" (click)="irParaColunas()">Continuar</button>
+            </div>
+        </section>
+
+        <!-- ===== 3. Colunas ===== -->
+        <section *ngIf="passo === 3 && leitura" class="ai-bloco" aria-labelledby="ai-t3">
+            <h6 id="ai-t3" class="ai-titulo">Para onde vai cada coluna</h6>
+            <p class="ai-ajuda">Sugerimos um campo pelo nome da coluna. Confirme ou mude; as colunas em "Ignorar" não são
+                enviadas. Cada campo só pode vir de uma coluna.</p>
+
+            <ul class="ai-colunas">
+                <li *ngFor="let cab of leitura.cabecalhos; let i = index" class="ai-coluna" [class.ai-ignorada]="!mapa[i]">
+                    <div class="ai-coluna-nome">
+                        <span class="nome-linha">{{ cab }}</span>
+                        <span class="sub-linha" *ngFor="let ex of exemplos(i)">{{ ex || '(vazio)' }}</span>
+                    </div>
+                    <div class="ai-coluna-campo">
+                        <label class="visually-hidden" [for]="'ai-map-' + i">Campo para a coluna {{ cab }}</label>
+                        <select class="form-select" [id]="'ai-map-' + i" [(ngModel)]="mapa[i]">
+                            <option [ngValue]="null">Ignorar</option>
+                            <option *ngFor="let c of campos" [ngValue]="c.codigo" [disabled]="usadoNoutra(c.codigo, i)">{{ c.rotulo }}</option>
+                        </select>
+                        <div class="form-check mt-1" *ngIf="mapa[i] === 'nome' && podeTambemNomeCompleto">
+                            <input class="form-check-input" type="checkbox" [id]="'ai-tnc-' + i" [(ngModel)]="tambemNomeCompleto">
+                            <label class="form-check-label small" [for]="'ai-tnc-' + i">Usar também como Nome completo</label>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+
+            <div role="status" aria-live="polite">
+                <p *ngIf="!temNome" class="ai-erro">Escolha a coluna do Nome para continuar.</p>
+                <p *ngIf="faltaFuncao" class="ai-erro">Escolha a função no passo anterior ou a coluna Função.</p>
+                <p *ngIf="temNome && semIdentificacao" class="ai-aviso">Sem Licença, NIF nem Data de nascimento, os jogadores que
+                    já existem só são reconhecidos pelo nome e aparecem como possíveis duplicados.</p>
+            </div>
+
+            <div class="ai-rodape">
+                <button type="button" class="btn btn-outline-secondary" (click)="abrir(2)">Voltar</button>
+                <button type="button" class="btn btn-primary" [disabled]="!podeValidar" (click)="validar()">Validar</button>
+            </div>
+        </section>
+
+        <!-- ===== 4. Pré-visualização ===== -->
+        <section *ngIf="passo === 4" class="ai-bloco" aria-labelledby="ai-t4">
+            <h6 id="ai-t4" class="ai-titulo">Confirme o que vai ser gravado</h6>
+
+            <div *ngIf="aValidar" class="carregar">
+                <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A validar</span></div>
+            </div>
+            <div role="status" aria-live="polite">
+                <div *ngIf="erroValidar" class="alert alert-danger">
+                    {{ erroValidar }}
+                    <a href="javascript:void(0)" class="ms-2" (click)="abrir(3)">Voltar às colunas</a>
+                </div>
+            </div>
+
+            <ng-container *ngIf="!aValidar && vistas.length > 0">
+                <p class="ai-ajuda">Nada foi gravado ainda. Nos possíveis duplicados, diga se é a mesma pessoa. Nas linhas a
+                    atualizar, marque os campos a substituir: os que já têm valor na ficha vêm desmarcados.</p>
+
+                <div class="contadores" role="group" aria-label="Filtrar por estado">
+                    <button type="button" class="btn btn-sm" [ngClass]="filtro === '' ? 'btn-primary' : 'btn-outline-secondary'"
+                        [attr.aria-pressed]="filtro === ''" (click)="filtrar('')">Todas ({{ vistas.length }})</button>
+                    <button type="button" *ngFor="let c of contadores" class="btn btn-sm"
+                        [ngClass]="filtro === c.estado ? 'btn-primary' : 'btn-outline-secondary'" [attr.aria-pressed]="filtro === c.estado"
+                        (click)="filtrar(c.estado)">{{ c.texto }} ({{ c.n }})</button>
+                </div>
+
+                <div class="ai-massa" *ngIf="camposEmMassa.length > 0">
+                    <label class="form-label small mb-0" for="ai-massa">Em todas as linhas deste filtro</label>
+                    <select id="ai-massa" class="form-select form-select-sm" [(ngModel)]="massaCampo">
+                        <option value="">Todos os campos</option>
+                        <option *ngFor="let c of camposEmMassa" [value]="c.campo">{{ c.rotulo }}</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="marcarEmMassa(massaCampo, true)">Marcar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="marcarEmMassa(massaCampo, false)">Desmarcar</button>
+                </div>
+
+                <ul class="ai-linhas">
+                    <li *ngFor="let v of paginaVistas; trackBy: trackVista" class="ai-linha">
+                        <div class="ai-linha-topo">
+                            <span class="ai-linha-n">Linha {{ v.r.linha }}</span>
+                            <span class="nome-linha">{{ v.nome || '(sem nome)' }}</span>
+                            <span class="badge-estado" [ngClass]="classeEstado(v.r.estado)">{{ textoEstado(v.r.estado) }}</span>
+                            <span *ngIf="v.r.jaNaEquipa" class="badge-estado badge-soft-secondary">Já na equipa</span>
+                        </div>
+
+                        <p *ngIf="v.r.mensagem" class="ai-msg">{{ v.r.mensagem }}</p>
+                        <ul *ngIf="v.r.erros.length > 0 || v.r.avisos.length > 0 || v.avisoLeitura" class="ai-msgs">
+                            <li *ngFor="let e of v.r.erros" class="ai-erro"><b *ngIf="e.campo">{{ rotuloCampo(e.campo) }}:</b> {{ e.mensagem }}</li>
+                            <li *ngFor="let a of v.r.avisos" class="ai-aviso"><b *ngIf="a.campo">{{ rotuloCampo(a.campo) }}:</b> {{ a.mensagem }}</li>
+                            <li *ngIf="v.avisoLeitura" class="ai-aviso">{{ v.avisoLeitura }}</li>
+                        </ul>
+
+                        <!-- Registo existente encontrado -->
+                        <div *ngFor="let c of v.r.candidatos" class="ai-candidato">
+                            <span class="ai-candidato-rotulo">Na ficha:</span>
+                            {{ c.nome }}<ng-container *ngIf="c.nomeCompleto && c.nomeCompleto !== c.nome"> ({{ c.nomeCompleto }})</ng-container>
+                            <ng-container *ngIf="c.dataNascimento">, {{ dataTexto(c.dataNascimento) }}</ng-container>
+                            <span *ngIf="c.inativo" class="badge-estado badge-soft-secondary ms-1">inativo</span>
+                        </div>
+
+                        <fieldset *ngIf="v.r.estado === 'POSSIVEL_DUPLICADO'" class="ai-escolha">
+                            <legend class="visually-hidden">Linha {{ v.r.linha }}: é a mesma pessoa?</legend>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" [name]="'ai-esc-' + v.r.linha" [id]="'ai-esc-m-' + v.r.linha"
+                                    value="MESMA" [(ngModel)]="v.escolha">
+                                <label class="form-check-label" [for]="'ai-esc-m-' + v.r.linha">É a mesma pessoa</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" [name]="'ai-esc-' + v.r.linha" [id]="'ai-esc-o-' + v.r.linha"
+                                    value="OUTRA" [(ngModel)]="v.escolha">
+                                <label class="form-check-label" [for]="'ai-esc-o-' + v.r.linha">É outra pessoa (criar)</label>
+                            </div>
+                            <button *ngIf="v.escolha" type="button" class="btn btn-link btn-sm p-0" (click)="v.escolha = ''">Não importar</button>
+                        </fieldset>
+
+                        <ul *ngIf="mostraDiferencas(v) && v.r.diferencas.length > 0" class="ai-difs">
+                            <li *ngFor="let d of v.r.diferencas" class="ai-dif" [class.ai-dif-fixa]="!d.editavel">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" [id]="'ai-d-' + v.r.linha + '-' + d.campo"
+                                        [(ngModel)]="v.marcados[d.campo]" [disabled]="!d.editavel">
+                                    <label class="form-check-label" [for]="'ai-d-' + v.r.linha + '-' + d.campo">
+                                        Atualizar {{ d.rotulo || rotuloCampo(d.campo) }}
+                                    </label>
+                                </div>
+                                <div class="ai-dif-valores">
+                                    <span><span class="ai-dif-rotulo">Na ficha</span>
+                                        <ng-container *ngIf="!vazio(d.atual); else semValor">{{ valorTexto(d.campo, d.atual) }}</ng-container></span>
+                                    <span><span class="ai-dif-rotulo">No ficheiro</span> {{ valorTexto(d.campo, d.novo) }}</span>
+                                </div>
+                            </li>
+                        </ul>
+                        <p *ngIf="mostraDiferencas(v) && temNaoEditaveis(v)" class="ai-nota">Dados geridos na ficha do atleta: aqui só
+                            se atualiza a licença de staff.</p>
+                    </li>
+                </ul>
+
+                <div class="paginacao">
+                    <span class="small text-muted">A mostrar {{ primeiraLinha }}–{{ ultimaLinha }} de {{ filtradas.length }}</span>
+                    <div *ngIf="totalPaginas > 1" class="seccao-acoes">
+                        <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina - 1)" [disabled]="pagina <= 1">Anterior</button>
+                        <span class="small">Página {{ pagina }} de {{ totalPaginas }}</span>
+                        <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">Seguinte</button>
+                    </div>
+                </div>
+
+                <div role="status" aria-live="polite">
+                    <p *ngIf="avisoGravar" class="ai-aviso mt-3">{{ avisoGravar }}</p>
+                </div>
+            </ng-container>
+
+            <div class="ai-rodape">
+                <button type="button" class="btn btn-outline-secondary" [disabled]="aValidar" (click)="abrir(3)">Voltar</button>
+                <button type="button" class="btn btn-outline-secondary" [disabled]="aValidar" (click)="validar()">Voltar a validar</button>
+                <button type="button" class="btn btn-primary" [disabled]="aValidar || vistas.length === 0 || aGravar"
+                    (click)="gravar()">Gravar importação</button>
+            </div>
+        </section>
+
+        <!-- ===== 5. Resultado ===== -->
+        <section *ngIf="passo === 5" class="ai-bloco" aria-labelledby="ai-t5">
+            <h6 id="ai-t5" class="ai-titulo">{{ aGravar ? 'A gravar' : 'Importação terminada' }}</h6>
+
+            <div *ngIf="aGravar" role="status" aria-live="polite" class="ai-progresso">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                A gravar {{ gravados }} de {{ aEnviar }}. Não feche esta página.
+            </div>
+            <div role="alert">
+                <div *ngIf="erroGravar" class="alert alert-danger">{{ erroGravar }}</div>
+            </div>
+
+            <ng-container *ngIf="!aGravar">
+                <dl class="ai-totais">
+                    <div *ngFor="let t of totais" class="ai-total">
+                        <dt>{{ t.texto }}</dt>
+                        <dd>{{ t.n }}</dd>
+                    </div>
+                </dl>
+
+                <p *ngIf="temMudou" class="ai-aviso">Algumas linhas não foram gravadas porque os dados mudaram ou houve um erro
+                    de comunicação. Volte a validar para as rever; as linhas já gravadas não são criadas outra vez.</p>
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Linha</th>
+                                <th scope="col">Resultado</th>
+                                <th scope="col">Motivo</th>
+                                <th scope="col" class="d-none d-sm-table-cell">Equipa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let f of paginaFinais; trackBy: trackFinal">
+                                <td>{{ f.linha }}<span class="sub-linha">{{ f.nome }}</span></td>
+                                <td><span class="badge-estado" [ngClass]="classeCategoria(f.categoria)">{{ f.resultado }}</span></td>
+                                <td class="ai-motivo">{{ f.motivo }}<span class="sub-linha d-sm-none" *ngIf="f.equipa">{{ f.equipa }}</span></td>
+                                <td class="d-none d-sm-table-cell">{{ f.equipa }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="paginacao">
+                    <span class="small text-muted">{{ finais.length }} linha(s)</span>
+                    <div *ngIf="totalPaginasFinais > 1" class="seccao-acoes">
+                        <button class="btn btn-outline-secondary btn-sm" (click)="irPaginaFinal(paginaFinal - 1)" [disabled]="paginaFinal <= 1">Anterior</button>
+                        <span class="small">Página {{ paginaFinal }} de {{ totalPaginasFinais }}</span>
+                        <button class="btn btn-outline-secondary btn-sm" (click)="irPaginaFinal(paginaFinal + 1)"
+                            [disabled]="paginaFinal >= totalPaginasFinais">Seguinte</button>
+                    </div>
+                </div>
+
+                <div class="ai-rodape">
+                    <button type="button" class="btn btn-outline-secondary" (click)="descarregarRelatorio()">
+                        <i class="fa fa-download" aria-hidden="true"></i> Descarregar relatório
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="validar()">Voltar a validar</button>
+                    <button type="button" class="btn btn-primary" (click)="novaImportacao()">Nova importação</button>
+                </div>
+            </ng-container>
+        </section>
+    </div>
+</div>
+
+<ng-template #semValor><span class="text-muted">(vazio)</span></ng-template>

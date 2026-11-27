@@ -38,6 +38,8 @@
 .jc__adv img { width: 24px; height: 24px; object-fit: contain; flex: 0 0 auto; }
 .jc__linha { color: var(--sm-ink-2); font-size: .75rem; }
 .jc__res { font-weight: 700; font-variant-numeric: tabular-nums; }
+// v2 (R59, R60): balneário um degrau abaixo, peso normal, última linha de texto
+.jc__bal { font-size: .6875rem; font-weight: 400; color: var(--sm-ink-2); }
 
 .jc--leitura { cursor: default; &:hover { box-shadow: none; } }
 .jc__etq { align-self: flex-start; padding: 0 6px; border-radius: 999px; background: var(--eq); color: var(--eq-txt, var(--sm-ink)); font-size: .7rem; font-weight: 700; }

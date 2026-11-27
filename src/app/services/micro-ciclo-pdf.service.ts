@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import jsPDF from 'jspdf';
+import { Desenhador, DesenhadorCanvas, partilharOuDescarregar } from './desenhador';
 import { ClubConfigService } from './club-config.service';
 import { SIMBOLO_CLUBE_OMISSAO, contrasteDe, tomEscuro } from '../pages/micro-ciclo/microCicloData';
 
@@ -38,7 +39,7 @@ export interface JogoPdf {
   ini: number | null;
 }
 
-export interface DiaPdf { titulo: string; itens: (TreinoPdf | JogoPdf)[]; }
+export interface DiaPdf { titulo: string; itens: (TreinoPdf | JogoPdf)[]; /** v9: "seg"… (nome do PNG por dia) */ abrev?: string; }
 
 /**
  * v6.1: o layout acompanha a vista do ecrã. "grelha": 7 colunas; "calendario": 7 colunas com eixo de horas;
@@ -56,9 +57,22 @@ export interface OpcoesPdf {
   dias: DiaPdf[];
   legenda: { nome: string; cor: string }[];
   ficheiroData: string;   // aaaa-mm-dd
+  // v9 (Z6–Z9, R269–R274)
+  formato?: 'pdf' | 'png';
+  /** "Por publicar" (staff, antes da publicação, R274). */
+  marca?: string;
+  /** Por baixo do título (o nome do atleta em "A minha semana"). */
+  subtitulo?: string;
+  /** "Gerado em …" no rodapé, sem autor (só o atleta, R270). */
+  geradoEm?: boolean;
+  /** PNG muito alto: uma imagem por dia (Z8; não em "A minha semana"). */
+  dividirPorDia?: boolean;
+  /** Nome do ficheiro sem extensão (por omissão microciclo_{clube}_{data}). */
+  nomeFicheiro?: string;
 }
 
-interface Imagem { dados: string; larg: number; alt: number; }
+interface Imagem { dados: string; larg: number; alt: number; /** v9: já descodificada, para o canvas */ el?: CanvasImageSource; }
+interface ImagensPdf { logo: Imagem | null; icone: Imagem | null; simbolos: Map<string, Imagem | null>; nomeClube: string; }
 
 /** Uma peça do conteúdo de um treino: linha de texto ou faixa do físico. Medida e desenho usam a mesma lista. */
 type Peca =
@@ -95,7 +109,16 @@ export class MicroCicloPdfService {
 
   constructor(private clubConfigService: ClubConfigService) { }
 
-  async exportar(o: OpcoesPdf): Promise<void> {
+  /** v9 (Z8): acima de 5 × a largura, a "Semana do clube" e o PNG do staff saem uma imagem por dia. */
+  private static readonly RACIO_MAX = 5;
+  /** v9: em PNG não há páginas: uma tira contínua (as quebras de página não se aplicam). */
+  private semPaginas = false;
+
+  /**
+   * Exporta em PDF (por omissão) ou PNG (v9, Z6): o mesmo modelo e as mesmas funções de desenho, sobre um Desenhador.
+   * Devolve quantos ficheiros saíram (o PNG grande sai um por dia, Z8).
+   */
+  async exportar(o: OpcoesPdf): Promise<{ ficheiros: number; porDia: boolean }> {
     const clube = this.clubConfigService.getCurrentClubConfig();
     const cache = new Map<string, Promise<Imagem | null>>();
     const imagem = (url: string) => {
@@ -112,24 +135,39 @@ export class MicroCicloPdfService {
         if (it.tipo === 'jogo' && !simbolos.has(it.simbolo)) { simbolos.set(it.simbolo, await imagem(it.simbolo)); }
       }
     }
+    const nome = (v: string) => (v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const base = o.nomeFicheiro ?? `microciclo_${nome(clube.name)}_${o.ficheiroData}`;
+    const imagens = { logo, icone, simbolos, nomeClube: clube.name };
 
+    if (o.formato === 'png') { return this.exportarPng(o, imagens, base); }
+
+    this.semPaginas = false;
     const retrato = o.modo === 'lista';
     this.L = retrato ? 210 : 297;
     this.A = retrato ? 297 : 210;
     const pdf = new jsPDF(retrato ? 'portrait' : 'landscape', 'mm', 'a4');
     pdf.setFont('helvetica', 'normal');
-    const novaPagina = () => pdf.addPage('a4', retrato ? 'portrait' : 'landscape');
-    const cab = (continuacao: boolean) => this.cabecalho(pdf, o, clube.name, logo, continuacao);
+    this.desenhar(pdf as unknown as Desenhador, o, imagens, () => pdf.addPage('a4', retrato ? 'portrait' : 'landscape'), true);
+    // Partilhar no telemóvel, descarregar no computador: decide só partilharOuDescarregar (staff e atleta)
+    await partilharOuDescarregar([{ nome: base + '.pdf', blob: pdf.output('blob') }], o.titulo);
+    return { ficheiros: 1, porDia: false };
+  }
 
+  /** O desenho todo (corpo e, se pedido, o rodapé), igual para o PDF e para o PNG. */
+  private desenhar(pdf: Desenhador, o: OpcoesPdf, img: ImagensPdf, novaPagina: () => void, comRodape: boolean): void {
+    pdf.setFont('helvetica', 'normal');
+    const cab = (continuacao: boolean) => this.cabecalho(pdf, o, img.nomeClube, img.logo, continuacao);
     if (o.modo === 'lista') {
-      this.desenhaLista(pdf, o, simbolos, cab, novaPagina);
+      this.desenhaLista(pdf, o, img.simbolos, cab, novaPagina);
     } else if (o.modo === 'calendario') {
-      this.desenhaCalendario(pdf, o, simbolos, cab, novaPagina);
+      this.desenhaCalendario(pdf, o, img.simbolos, cab, novaPagina);
     } else {
-      this.desenhaGrelha(pdf, o, simbolos, cab, novaPagina);
+      this.desenhaGrelha(pdf, o, img.simbolos, cab, novaPagina);
     }
+    if (!comRodape) { return; }
 
-    // Rodapé: ícone e "SM - Sports Manager" à esquerda, "Página X de Y" à direita (sem autor nem data, v6.1)
+    // Rodapé: ícone e "SM - Sports Manager" à esquerda, "Página X de Y" à direita (sem autor, v6.1)
     const total = pdf.getNumberOfPages();
     for (let p = 1; p <= total; p++) {
       pdf.setPage(p);
@@ -142,21 +180,73 @@ export class MicroCicloPdfService {
       pdf.setTextColor(...TINTA_2);
       // v5 (R133, W9): o ícone recortado como no login (faixa central 2:1) e "SM - Sports Manager"
       let xR = MARGEM;
-      if (icone) { pdf.addImage(icone.dados, 'PNG', MARGEM, yR - 3.6, 9, 4.5); xR += 10.5; }
+      if (img.icone) { pdf.addImage(img.icone.dados, 'PNG', MARGEM, yR - 3.6, 9, 4.5); xR += 10.5; }
       pdf.text('SM - Sports Manager', xR, yR);
-      pdf.text(`Página ${p} de ${total}`, this.L - MARGEM, yR, { align: 'right' });
+      // v9 (R270): só na exportação do atleta, a data (nunca quem)
+      if (o.geradoEm) {
+        const a = new Date();
+        const dd = (n: number) => String(n).padStart(2, '0');
+        pdf.text(`Gerado em ${dd(a.getDate())}/${dd(a.getMonth() + 1)}/${a.getFullYear()} ${dd(a.getHours())}:${dd(a.getMinutes())}`,
+          this.L / 2, yR, { align: 'center' });
+      }
+      if (total > 1 || !this.semPaginas) { pdf.text(`Página ${p} de ${total}`, this.L - MARGEM, yR, { align: 'right' }); }
     }
+  }
 
-    const nome = (v: string) => (v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    pdf.save(`microciclo_${nome(clube.name)}_${o.ficheiroData}.pdf`);
+  /**
+   * PNG (Z6, Z8): mede a altura com um Desenhador que não desenha, cria o canvas com essa altura e desenha de novo.
+   * Largura: 1080 px na lista; 1754 px (A4 paisagem a 150 dpi) na grelha e no calendário.
+   */
+  private async exportarPng(o: OpcoesPdf, img: ImagensPdf, base: string): Promise<{ ficheiros: number; porDia: boolean }> {
+    for (const i of [img.logo, img.icone, ...img.simbolos.values()]) { if (i?.el) { DesenhadorCanvas.registarImagem(i.dados, i.el); } }
+    const umaImagem = (opcoes: OpcoesPdf): HTMLCanvasElement => {
+      const retrato = opcoes.modo === 'lista';
+      this.semPaginas = true;
+      this.L = retrato ? 210 : 297;
+      const larguraPx = retrato ? 1080 : 1754;
+      const escala = larguraPx / this.L;
+      // 1.ª passagem: só medir (altura "infinita", sem quebras)
+      this.A = 100000;
+      const medidor = new DesenhadorCanvas(document.createElement('canvas').getContext('2d')!, escala, true);
+      this.desenhar(medidor, opcoes, img, () => { }, false);
+      this.A = Math.ceil(medidor.maxY + RODAPE + 4);
+      const canvas = document.createElement('canvas');
+      canvas.width = larguraPx;
+      canvas.height = Math.ceil(this.A * escala);
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      this.desenhar(new DesenhadorCanvas(ctx, escala), opcoes, img, () => { }, true);
+      return canvas;
+    };
+    const blob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, falha) =>
+      c.toBlob(b => b ? ok(b) : falha(new Error('toBlob falhou')), 'image/png'));
+
+    try {
+      const inteira = umaImagem(o);
+      const grande = inteira.height > MicroCicloPdfService.RACIO_MAX * inteira.width;
+      if (!grande || !o.dividirPorDia) {
+        await partilharOuDescarregar([{ nome: base + '.png', blob: await blob(inteira) }], o.titulo);
+        return { ficheiros: 1, porDia: false };
+      }
+      // Z8: uma imagem por dia (em lista), só os dias com itens
+      const ficheiros: { nome: string; blob: Blob }[] = [];
+      for (const d of o.dias.filter(x => x.itens.length > 0)) {
+        const c = umaImagem({ ...o, modo: 'lista', dias: [d] });
+        ficheiros.push({ nome: `${base}-${(d.abrev ?? d.titulo.slice(0, 3)).toLowerCase()}.png`, blob: await blob(c) });
+      }
+      await partilharOuDescarregar(ficheiros, o.titulo);
+      return { ficheiros: ficheiros.length, porDia: true };
+    } finally {
+      this.semPaginas = false;
+    }
   }
 
   // --- Grelha (7 colunas, blocos empilhados por dia) --------------------------------------------------
-  private desenhaGrelha(pdf: jsPDF, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
+  private desenhaGrelha(pdf: Desenhador, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
     novaPagina: () => void): void {
     const colL = this.larguraColuna();
-    const corpoA = this.A - TOPO_CORPO - RODAPE - CAB_DIA - 2;
+    const corpoA = this.semPaginas ? Infinity : this.A - TOPO_CORPO - RODAPE - CAB_DIA - 2;
     const medir = (fs: number) => o.dias.map(d => d.itens.map(it => this.altura(pdf, it, colL, fs)));
 
     // Tipo de letra: de 8 a 6 pt até caber; se nem a 6 couber, continua noutra página (sem partir blocos)
@@ -199,7 +289,7 @@ export class MicroCicloPdfService {
   // v6.3: a escala já não é uma só. O eixo tem fatias de 15 min com altura própria: as fatias com treinos crescem até o
   // conteúdo de cada bloco caber inteiro; as vazias encolhem. Cada faixa tem pelo menos a largura de "18:00–19:30";
   // com mais sobreposições do que faixas, o grupo empilha-se (por ordem de início) no seu intervalo.
-  private desenhaCalendario(pdf: jsPDF, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
+  private desenhaCalendario(pdf: Desenhador, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
     novaPagina: () => void): void {
     const fs = 7;
     const colL = this.larguraColuna();
@@ -298,7 +388,7 @@ export class MicroCicloPdfService {
     H.forEach(h => Y.push(Y[Y.length - 1] + h));
 
     // Páginas: cortes só em limites de fatia que nenhuma unidade atravessa
-    const disponivelTotal = this.A - TOPO_CORPO - RODAPE - CAB_DIA - 4;
+    const disponivelTotal = this.semPaginas ? Infinity : this.A - TOPO_CORPO - RODAPE - CAB_DIA - 4;
     const atravessa = (k: number) => unidades.some(u => k0De(u) < k && k1De(u) > k);
     const cortes: [number, number][] = [];
     let inicio = 0;
@@ -357,11 +447,11 @@ export class MicroCicloPdfService {
   }
 
   // --- Lista (retrato; um dia por baixo do outro, uma linha por treino) --------------------------------
-  private desenhaLista(pdf: jsPDF, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
+  private desenhaLista(pdf: Desenhador, o: OpcoesPdf, simbolos: Map<string, Imagem | null>, cab: (c: boolean) => void,
     novaPagina: () => void): void {
     const fs = 9;
     const largura = this.L - 2 * MARGEM;
-    const fundo = this.A - RODAPE - 2;
+    const fundo = this.semPaginas ? Infinity : this.A - RODAPE - 2;
     const lh = this.linhaMm(fs);
     let y = TOPO_CORPO;
     cab(false);
@@ -392,7 +482,7 @@ export class MicroCicloPdfService {
 
   private readonly LISTA_HORA = 30; // largura da coluna das horas, na cor da equipa
 
-  private alturaLinhaLista(pdf: jsPDF, it: TreinoPdf | JogoPdf, w: number, fs: number): number {
+  private alturaLinhaLista(pdf: Desenhador, it: TreinoPdf | JogoPdf, w: number, fs: number): number {
     const lh = this.linhaMm(fs);
     pdf.setFontSize(fs);
     if (it.tipo === 'jogo') {
@@ -409,7 +499,7 @@ export class MicroCicloPdfService {
     return { ...t, horas: '', tipoTexto: [t.tipoTexto, t.local].filter(v => !!v).join(', ') || null, local: null };
   }
 
-  private linhaLista(pdf: jsPDF, it: TreinoPdf | JogoPdf, x: number, y: number, w: number, h: number, fs: number,
+  private linhaLista(pdf: Desenhador, it: TreinoPdf | JogoPdf, x: number, y: number, w: number, h: number, fs: number,
     simbolos: Map<string, Imagem | null>): void {
     const lh = this.linhaMm(fs);
     const escuro = this.rgb(tomEscuro(it.cor));
@@ -456,7 +546,7 @@ export class MicroCicloPdfService {
    * As peças de um treino, pela ordem em que se desenham: os físicos "antes", o horário (a negrito), a equipa, o tipo
    * (com o marcador no físico avulso), o local e os outros físicos. Cada físico é uma faixa própria, com o marcador.
    */
-  private pecasTreino(pdf: jsPDF, t: TreinoPdf, larg: number, fs: number): Peca[] {
+  private pecasTreino(pdf: Desenhador, t: TreinoPdf, larg: number, fs: number): Peca[] {
     const lh = this.linhaMm(fs);
     pdf.setFontSize(fs);
     // v6.3: as horas nunca se partem: ficam numa linha própria e, se nem assim couberem, a letra dessa linha encolhe
@@ -507,18 +597,18 @@ export class MicroCicloPdfService {
     return pecas;
   }
 
-  private alturaJogo(pdf: jsPDF, j: JogoPdf, w: number, fs: number): number {
+  private alturaJogo(pdf: Desenhador, j: JogoPdf, w: number, fs: number): number {
     const lh = this.linhaMm(fs);
     const l = this.linhasJogo(pdf, j, w - 2 * PAD - 1, fs);
     return (l.cab.length + l.equipa.length) * lh + Math.max(6, l.adv.length * lh) + 3 * PAD + 1;
   }
 
-  private altura(pdf: jsPDF, it: TreinoPdf | JogoPdf, w: number, fs: number): number {
+  private altura(pdf: Desenhador, it: TreinoPdf | JogoPdf, w: number, fs: number): number {
     if (it.tipo === 'jogo') { return this.alturaJogo(pdf, it, w, fs); }
     return this.pecasTreino(pdf, it, w - FAIXA - 2 * PAD, fs).reduce((s, p) => s + p.h, 0) + 2 * PAD;
   }
 
-  private linhasJogo(pdf: jsPDF, j: JogoPdf, larg: number, fs: number): { cab: string[]; adv: string[]; equipa: string[] } {
+  private linhasJogo(pdf: Desenhador, j: JogoPdf, larg: number, fs: number): { cab: string[]; adv: string[]; equipa: string[] } {
     pdf.setFontSize(fs);
     return {
       cab: pdf.splitTextToSize(`Jogo ${j.hora || 'hora a definir'}, ${j.casaFora}`, larg) as string[],
@@ -527,7 +617,7 @@ export class MicroCicloPdfService {
     };
   }
 
-  private bloco(pdf: jsPDF, it: TreinoPdf | JogoPdf, x: number, y: number, w: number, h: number, fs: number,
+  private bloco(pdf: Desenhador, it: TreinoPdf | JogoPdf, x: number, y: number, w: number, h: number, fs: number,
     simbolos: Map<string, Imagem | null>): void {
     if (it.tipo === 'treino') { this.blocoTreino(pdf, it, x, y, w, h, fs); } else { this.blocoJogo(pdf, it, x, y, w, h, fs, simbolos.get(it.simbolo) ?? null); }
   }
@@ -538,7 +628,7 @@ export class MicroCicloPdfService {
     return [1, 3, 5].map(i => parseInt(h.substring(i, i + 2), 16)) as [number, number, number];
   }
 
-  private blocoTreino(pdf: jsPDF, t: TreinoPdf, x: number, y: number, w: number, h: number, fs: number): void {
+  private blocoTreino(pdf: Desenhador, t: TreinoPdf, x: number, y: number, w: number, h: number, fs: number): void {
     // v5 (R132): só aprovados e realizados; fundo na cor escolhida, faixa e bordo escuros, texto no contraste (v5.1)
     const escuro = this.rgb(tomEscuro(t.cor));
     pdf.setFillColor(...this.rgb(t.cor));
@@ -558,7 +648,7 @@ export class MicroCicloPdfService {
    * (de bordo a bordo, encostada à faixa escura da equipa, como um "agrafo"), em branco, com traços tracejados no tom
    * escuro da equipa por cima e por baixo, marcador de haltere no tom escuro e texto escuro.
    */
-  private desenhaPecas(pdf: jsPDF, pecas: Peca[], x: number, y: number, larg: number, fs: number,
+  private desenhaPecas(pdf: Desenhador, pecas: Peca[], x: number, y: number, larg: number, fs: number,
     texto: [number, number, number], escuro: [number, number, number], x0: number, x1: number): void {
     const lh = this.linhaMm(fs);
     pdf.setFontSize(fs);
@@ -597,7 +687,7 @@ export class MicroCicloPdfService {
   private larguraMarcador(fs: number): number { return fs * 0.32; }
 
   /** Marcador do físico: um haltere desenhado (barra e dois discos), já que o PDF não tem os ícones da aplicação. */
-  private marcador(pdf: jsPDF, x: number, yCentro: number, fs: number, cor: [number, number, number]): void {
+  private marcador(pdf: Desenhador, x: number, yCentro: number, fs: number, cor: [number, number, number]): void {
     const w = this.larguraMarcador(fs);
     const disco = w * 0.22;
     const alt = fs * 0.2;
@@ -608,7 +698,7 @@ export class MicroCicloPdfService {
   }
 
   /** Físico avulso: contorno tracejado por dentro do bloco, além do marcador no tipo (não depende só da cor). */
-  private contornoAvulso(pdf: jsPDF, x: number, y: number, w: number, h: number, escuro: [number, number, number]): void {
+  private contornoAvulso(pdf: Desenhador, x: number, y: number, w: number, h: number, escuro: [number, number, number]): void {
     pdf.setDrawColor(...escuro);
     pdf.setLineWidth(0.35);
     pdf.setLineDashPattern([1.2, 0.8], 0);
@@ -616,7 +706,7 @@ export class MicroCicloPdfService {
     pdf.setLineDashPattern([], 0);
   }
 
-  private blocoJogo(pdf: jsPDF, j: JogoPdf, x: number, y: number, w: number, h: number, fs: number, simbolo: Imagem | null): void {
+  private blocoJogo(pdf: Desenhador, j: JogoPdf, x: number, y: number, w: number, h: number, fs: number, simbolo: Imagem | null): void {
     const cor = this.rgb(tomEscuro(j.cor));
     const fundoCab = this.rgb(j.cor);
     const txtCab = this.rgb(contrasteDe(j.cor));
@@ -648,12 +738,12 @@ export class MicroCicloPdfService {
     l.equipa.forEach((t, i) => pdf.text(t, x + PAD + 0.5, yy + lh * (i + 1) - lh * 0.4));
   }
 
-  private simbolo(pdf: jsPDF, s: Imagem, x: number, y: number, lado: number): void {
+  private simbolo(pdf: Desenhador, s: Imagem, x: number, y: number, lado: number): void {
     const r = s.larg / s.alt;
     pdf.addImage(s.dados, 'PNG', x, y, r >= 1 ? lado : lado * r, r >= 1 ? lado / r : lado);
   }
 
-  private cabecalhoDia(pdf: jsPDF, titulo: string, x: number, y: number, w: number): void {
+  private cabecalhoDia(pdf: Desenhador, titulo: string, x: number, y: number, w: number): void {
     pdf.setFillColor(...SUPERFICIE_2);
     pdf.rect(x, y, w, CAB_DIA, 'F');
     pdf.setFont('helvetica', 'bold');
@@ -662,14 +752,14 @@ export class MicroCicloPdfService {
     pdf.text(titulo, x + PAD, y + 4.8, { maxWidth: w - 2 * PAD });
   }
 
-  private semTreinos(pdf: jsPDF, o: OpcoesPdf, x: number, y: number, w: number, fs: number): void {
+  private semTreinos(pdf: Desenhador, o: OpcoesPdf, x: number, y: number, w: number, fs: number): void {
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(fs);
     pdf.setTextColor(...TINTA_3);
     pdf.text(o.semAprovados ? 'Sem treinos aprovados' : 'Sem treinos', x + PAD, y, { maxWidth: w - 2 * PAD });
   }
 
-  private cabecalho(pdf: jsPDF, o: OpcoesPdf, nomeClube: string, logo: Imagem | null, continuacao: boolean): void {
+  private cabecalho(pdf: Desenhador, o: OpcoesPdf, nomeClube: string, logo: Imagem | null, continuacao: boolean): void {
     let xTexto = MARGEM;
     if (logo) {
       // 14 mm de altura, no máximo 30 mm de largura, sem deformar
@@ -678,7 +768,7 @@ export class MicroCicloPdfService {
       pdf.addImage(logo.dados, 'PNG', MARGEM, MARGEM, larg, larg / r);
       xTexto = MARGEM + larg + 4;
     }
-    const retrato = this.L < this.A;
+    const retrato = this.L === 210; // v9: pela largura (no PNG a altura é a da imagem)
     // Em retrato, a legenda vai por baixo do título; em paisagem, à direita
     const larguraTitulo = retrato ? this.L - MARGEM - xTexto : this.L / 2 + 16 - xTexto;
     pdf.setTextColor(...TINTA);
@@ -690,12 +780,33 @@ export class MicroCicloPdfService {
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.setTextColor(...TINTA_2);
-    if (o.semAprovados && !retrato) { pdf.text('Sem treinos aprovados para mostrar.', xTexto, MARGEM + 16); }
+    // v9: o subtítulo (o nome do atleta em "A minha semana") e a marca "Por publicar" (R274), na linha seguinte ao título
+    let xLinha = xTexto;
+    if (o.subtitulo) {
+      pdf.setFontSize(9);
+      pdf.text(o.subtitulo, xLinha, MARGEM + 16, { maxWidth: larguraTitulo });
+      xLinha += pdf.getTextWidth(o.subtitulo) + 4;
+    }
+    if (o.marca) {
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      const w = pdf.getTextWidth(o.marca) + 4;
+      pdf.setFillColor(254, 243, 199);
+      pdf.setDrawColor(180, 83, 9);
+      pdf.setLineWidth(0.3);
+      pdf.roundedRect(xLinha, MARGEM + 12.8, w, 4.4, 1.2, 1.2, 'FD');
+      pdf.setTextColor(146, 64, 14);
+      pdf.text(o.marca, xLinha + 2, MARGEM + 16);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(...TINTA_2);
+    }
+    pdf.setFontSize(8.5);
+    if (o.semAprovados && !retrato && !o.subtitulo && !o.marca) { pdf.text('Sem treinos aprovados para mostrar.', xTexto, MARGEM + 16); }
 
     // Legenda das equipas presentes (amostra de cor + nome)
     const lx0 = retrato ? xTexto : this.L / 2 + 20;
     let lx = lx0;
-    let ly = retrato ? MARGEM + 17 : MARGEM + 4;
+    let ly = retrato ? MARGEM + (o.subtitulo || o.marca ? 21.5 : 17) : MARGEM + 4;
     pdf.setFontSize(8);
     for (const e of o.legenda) {
       const w = 4 + pdf.getTextWidth(e.nome) + 4;
@@ -750,7 +861,7 @@ export class MicroCicloPdfService {
           canvas.width = 120;
           canvas.height = 60;
           canvas.getContext('2d')!.drawImage(img, 0, lado * 0.25, lado, lado * 0.5, 0, 0, 120, 60);
-          resolve({ dados: canvas.toDataURL('image/png'), larg: 120, alt: 60 });
+          resolve({ dados: canvas.toDataURL('image/png'), larg: 120, alt: 60, el: canvas });
         } catch {
           resolve(null);
         }
@@ -770,7 +881,7 @@ export class MicroCicloPdfService {
           canvas.width = img.naturalWidth || 64;
           canvas.height = img.naturalHeight || 64;
           canvas.getContext('2d')!.drawImage(img, 0, 0);
-          resolve({ dados: canvas.toDataURL('image/png'), larg: canvas.width, alt: canvas.height });
+          resolve({ dados: canvas.toDataURL('image/png'), larg: canvas.width, alt: canvas.height, el: canvas });
         } catch {
           resolve(null); // canvas "tainted" (outra origem sem CORS): fica só o texto (caso limite 31)
         }

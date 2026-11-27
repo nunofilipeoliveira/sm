@@ -3,6 +3,11 @@
     <p></p>
   </div>
   <div *ngIf="!loading">
+    <!-- Indisponibilidades (R26): o treinador decide na convocatória -->
+    <div *ngIf="convocadosIndisponiveis.length" class="alert alert-warning" role="status">
+      <p *ngFor="let t of convocadosIndisponiveis" class="mb-1">{{ t }}</p>
+      <button type="button" class="btn btn-link alert-link p-0" style="min-height: 44px" (click)="verConvocatoria(idJogo)">Rever a convocatória</button>
+    </div>
     <!-- Scoreboard -->
     <div *ngIf="jogo.tipo_local=='C'" class="score-section">
       <div class="team-section">

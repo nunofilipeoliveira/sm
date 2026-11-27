@@ -20,7 +20,7 @@
         <ul *ngIf="lista.length > 0" class="nt-lista">
             <li *ngFor="let n of lista" class="nt-item" [class.nt-item--nova]="!n.lida">
                 <button type="button" class="nt-abrir" (click)="abrir(n)">
-                    <span class="nt-texto">{{ n.texto }}</span>
+                    <span class="nt-texto"><i class="fa-solid {{ icone(n) }} nt-ico" aria-hidden="true"></i>{{ n.texto }}</span>
                     <span *ngIf="n.motivo" class="nt-motivo">Motivo: {{ n.motivo }}</span>
                     <span class="nt-meta">{{ formataTimestamp(n.dataCriacao, true) }}, {{ n.lida ? 'lida' : 'por ler' }}</span>
                 </button>

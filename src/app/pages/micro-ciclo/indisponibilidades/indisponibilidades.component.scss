@@ -1,0 +1,190 @@
+// Indisponibilidades (v3 da página do atleta): por omissão, um só botão de uma linha, logo acima da semana, que diz o que
+// faz. As ativas e agendadas ficam por baixo, uma linha cada; as que já acabaram, recolhidas. Só tokens.
+:host { display: block; }
+
+.ind { max-width: 760px; margin-bottom: 16px; } // na grelha (≥ 1200px) a página usa a largura toda: o botão não
+
+.ind .ind-btn, .ind-form .ind-btn { margin: 0; min-height: 44px; font-size: .9375rem; } // dois níveis: vence `html:root .btn`
+
+// O botão: superfície com contorno, marca de calendário no tom de aviso (o mesmo da marca "Indisponível" da semana)
+.ind-abrir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  &:hover { border-color: var(--sm-ink-2); }
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+// Calendário desenhado em CSS (sem depender dos ícones do CDN): folha com a barra de cima mais grossa
+.ind-abrir__icone {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  &::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 9px;
+    width: 16px;
+    height: 14px;
+    border: 2px solid var(--sm-warning-ink);
+    border-top-width: 4px;
+    border-radius: 2px;
+  }
+  &::after { // o traço de "fora": este dia não
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 17px;
+    width: 8px;
+    height: 2px;
+    background: var(--sm-warning-ink);
+  }
+}
+.ind-abrir__texto { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+.ind-abrir__titulo { font-size: 1rem; font-weight: 700; }
+.ind-abrir__nota { font-size: .8125rem; color: var(--sm-ink-2); }
+// "+" desenhado: abre o formulário
+.ind-abrir__mais {
+  position: relative;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  &::before, &::after { content: ''; position: absolute; background: var(--sm-ink-2); }
+  &::before { left: 7px; top: 0; width: 2px; height: 16px; }
+  &::after { left: 0; top: 7px; width: 16px; height: 2px; }
+}
+
+.ind-status:empty { display: none; }
+.ind-aviso {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-success-soft);
+  color: var(--sm-success-ink);
+  font-weight: 600;
+}
+.ind-aviso--erro { background: var(--sm-danger-soft); color: var(--sm-danger-ink); }
+.ind-aviso--atencao { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }
+
+.ind-erro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.ind-erro__texto { margin: 0; color: var(--sm-danger-ink); }
+
+// --- Lista ---------------------------------------------------------------------------------------------------------
+.ind-lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--sm-line);
+  border-radius: var(--sm-r-card);
+  background: var(--sm-surface);
+  overflow: hidden;
+}
+.ind-item {
+  padding: 4px 4px 4px 12px;
+  border-left: 3px solid var(--sm-warning);
+  & + & { border-top: 1px solid var(--sm-line); }
+  &.is-passada { border-left-color: var(--sm-line); }
+  &.is-passada .ind-datas { color: var(--sm-ink-2); }
+}
+// Uma linha: o texto encolhe (com reticências), as ações não; abaixo de ~300px as ações descem
+.ind-item__linha1 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 4px; }
+.ind-item__texto { flex: 1 1 140px; min-width: 0; padding: 4px 0; }
+.ind-item__cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; }
+.ind-datas { font-size: 1rem; font-weight: 700; line-height: 1.25; color: var(--sm-ink); font-variant-numeric: tabular-nums; }
+.ind-item__resto {
+  margin: 0;
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ind .ind-acao { padding: 0 10px; color: var(--sm-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ind .ind-acao--perigo { color: var(--sm-danger-ink); }
+.ind-anteriores { margin-top: 4px; }
+.ind-anteriores__titulo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sm-ink);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+.ind-item__alerta {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
+  font-weight: 600;
+}
+.ind-acoes { display: flex; flex: 0 0 auto; gap: 0; }
+.ind-item__alerta:last-child { margin-bottom: 8px; margin-right: 8px; }
+
+.ind-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 600;
+  background: var(--sm-surface-2);
+  color: var(--sm-ink);
+}
+.ind-tag--em_curso { background: var(--sm-warning-soft); color: var(--sm-warning-ink); }
+.ind-tag--agendada { background: var(--sm-info-soft); color: var(--sm-info-ink); }
+.ind-tag--terminada, .ind-tag--cancelada { color: var(--sm-ink-2); }
+
+// --- Formulário (no diálogo) -------------------------------------------------------------------------------------
+.ind-datas-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.ind-campo .form-label { font-weight: 600; }
+.ind-input { min-height: 44px; font-size: 1rem; } // ≥ 16px evita o zoom do iOS
+.ind-nota { margin: 6px 0 0; font-size: .875rem; color: var(--sm-ink-2); }
+.ind-conta { display: block; text-align: right; font-size: .8125rem; color: var(--sm-ink-2); }
+
+.ind-cats { border: 0; margin: 16px 0 0; padding: 0; }
+.ind-legenda { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+.ind-cats__lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.ind-cat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 2px solid var(--sm-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  &.is-active { background: var(--sm-primary-soft); border-color: var(--sm-primary); }
+  &:focus-within { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
+}
+
+.ind-form__erro {
+  margin: 12px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+  font-weight: 600;
+}
+
+.ind-resumo { display: flex; flex-direction: column; gap: 2px; margin: 0 0 10px; }
+.ind-resumo__motivo { color: var(--sm-ink-2); overflow-wrap: anywhere; }
+.ind-texto { margin: 0; max-width: 62ch; color: var(--sm-ink); }

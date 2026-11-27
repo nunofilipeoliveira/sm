@@ -63,9 +63,12 @@
 }
 
 .td-fora { color: var(--sm-ink-2); }
+.td-indisp-ic { color: var(--sm-ink-2); }
 
 .td-sub { display: block; font-size: .8125rem; color: var(--sm-ink-2); }
 .td-sub--aviso { color: var(--sm-warning-ink); font-weight: 600; }
+// v2 (W3): o aviso de balneário fica em td-sub (peso normal); só o ícone tem a cor de aviso
+.td-bal-aviso { color: var(--sm-warning-ink); }
 
 .td-btn-linha { flex: 0 0 auto; min-height: 40px; }
 
@@ -136,6 +139,8 @@
 
 @media (max-width: 767.98px) {
   .td-lista li { flex-wrap: wrap; }
+  // A foto fica sempre na linha do nome; o botão é que desce quando não cabe
+  .td-lista li > div { flex: 1 1 0; min-width: 9rem; }
   .td-fis-caixas { flex-basis: 100%; order: 3; }
 }
 // ≥ 768px: largura fixa, para as caixas de cada físico ficarem em coluna de linha para linha

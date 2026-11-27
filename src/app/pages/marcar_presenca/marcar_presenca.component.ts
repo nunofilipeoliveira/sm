@@ -113,6 +113,9 @@ export class Marcar_presencaComponent implements OnInit {
   public avisoPlaneado: { tipo: 'mesma' | 'intervalo'; treino: TreinoData } | null = null;
   public avisoPendente = '';
   public erroPlano = '';
+  /** Indisponibilidades (Z15, Z16): jogadores pré-preenchidos a partir de uma indisponibilidade ("Marcar todos" não lhes toca). */
+  public idsIndisponiveis = new Set<number>();
+  private indisponiveisManual: { idJogador: number; motivo: string }[] = [];
 
   constructor(private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private presencaService: PresencaService, private loginws: LoginServiceService, private route: ActivatedRoute, private performanceService: PerformanceService,
     private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService) {
@@ -196,6 +199,7 @@ export class Marcar_presencaComponent implements OnInit {
             this.idEquipaTreino = p.id_escalao;
             this.idPresencaManual = r.idPresencaManual ?? null;
             this.fisicosTreino = r.fisicos ?? []; // v7 (R199): só informação, não muda o que se grava
+            this.idsIndisponiveis = new Set(r.indisponiveis ?? []);
             this.dataTreino = { year: Math.floor(p.data / 10000), month: Math.floor(p.data / 100) % 100, day: p.data % 100 };
             const [h, m] = (p.hora ?? '00:00').split(':');
             this.time = { hour: Number(h), minute: Number(m) };
@@ -242,6 +246,8 @@ export class Marcar_presencaComponent implements OnInit {
     this.idEquipaTreino = 0;
     this.idPresencaManual = null;
     this.fisicosTreino = [];
+    this.idsIndisponiveis = new Set();
+    this.indisponiveisManual = [];
     this.treinoResumo = '';
     this.presencaJogadores = [];
     this.presencaStaff = [];
@@ -279,6 +285,7 @@ export class Marcar_presencaComponent implements OnInit {
     this.avisoPendente = '';
     this.microCicloService.getTreinosEquipaDia(this.equipaData.id, data).subscribe({
       next: (r) => {
+        this.indisponiveisManual = r?.indisponiveis ?? []; // R21: usado em initializePresencaData
         const dia = r?.dia ?? [];
         const contem = (t: TreinoData) => {
           const ini = minutos(t.horaInicio);
@@ -301,6 +308,7 @@ export class Marcar_presencaComponent implements OnInit {
       },
       error: (err) => {
         console.error('Marcar_presencaComponent | getTreinosEquipaDia | erro', err);
+        this.indisponiveisManual = [];
         this.validateDateAndShowTeam(); // não bloqueia a marcação manual
       }
     });
@@ -409,6 +417,14 @@ export class Marcar_presencaComponent implements OnInit {
         tmpPresencaJogador.estilo_estado = "";
         tmpPresencaJogador.apagar = false;
         tmpPresencaJogador.classificacao = null;
+        // R21: indisponível nesse dia → "Ausente (Avisou)" com o motivo do servidor (já mascarado)
+        const indisp = this.indisponiveisManual.find(x => x.idJogador === Number(tmpPresencaJogador.id_jogador));
+        if (indisp) {
+          tmpPresencaJogador.estado = 'Ausente (Avisou)';
+          tmpPresencaJogador.motivo = indisp.motivo ?? '';
+          tmpPresencaJogador.estilo_estado = 'background-color: palegoldenrod';
+          this.idsIndisponiveis.add(indisp.idJogador);
+        }
         this.presencaJogadores.push(tmpPresencaJogador);
       }
     }
@@ -613,6 +629,8 @@ export class Marcar_presencaComponent implements OnInit {
 
   allPresente() {
     for (let i = 0; i < this.presencaJogadores.length; i++) {
+      // Indisponibilidades (R20, Q7): quem vem "Ausente (Avisou)" de uma indisponibilidade fica como está
+      if (this.idsIndisponiveis.has(Number(this.presencaJogadores[i].id_jogador)) && this.presencaJogadores[i].estado === 'Ausente (Avisou)') { continue; }
       this.presencaJogadores[i].estado = "Presente";
       this.presencaJogadores[i].motivo = "";
       this.presencaJogadores[i].estilo_estado = "background-color: lightgreen;";
