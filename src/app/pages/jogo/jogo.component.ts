@@ -12,6 +12,7 @@ import { EquipaData } from "../equipa/equipaData";
 import { JogadorConvocado } from "../convocatoria/convocatoriaData";
 import { EquipaService } from "../../services/equipa.service";
 import { LoginServiceService } from "../../services/login-service.service";
+import { EDITAR_FICHAS, EDITAR_JOGOS, PermissaoService } from "../../services/permissao.service";
 
 
 
@@ -83,6 +84,15 @@ export class JogoComponent implements OnInit {
   nomeClube: string = "";
   mostrarRegisto: boolean = false;
   isAtleta: boolean = false; // atleta: só leitura (o backend recusa as escritas)
+  /** Edição, registo ao vivo e convocatória: "Editar jogos" (o ATLETA nunca). */
+  get podeEditarJogo(): boolean {
+    return !this.isAtleta && this.permissaoService.tem(EDITAR_JOGOS);
+  }
+
+  /** Edição de licenças: escreve nas fichas, por isso exige também "Editar fichas". */
+  get podeEditarLicencas(): boolean {
+    return this.podeEditarJogo && this.permissaoService.tem(EDITAR_FICHAS);
+  }
   mostrarLicencasView: boolean = false;
   modoEdicaoLicencas: boolean = false;
   guardandoLicencas: boolean = false;
@@ -180,7 +190,7 @@ export class JogoComponent implements OnInit {
     'FIM_PARTE', 'FIM_JOGO', 'CORRECAO_TEMPO'
   ];
 
-  constructor(private route: ActivatedRoute, private jogoService: JogoService, private clubeService: ClubeService, private pdfService: PdfService, private router: Router, private equipaService: EquipaService, private loginservice: LoginServiceService) { }
+  constructor(private route: ActivatedRoute, private jogoService: JogoService, private clubeService: ClubeService, private pdfService: PdfService, private router: Router, private equipaService: EquipaService, private loginservice: LoginServiceService, private permissaoService: PermissaoService) { }
 
   ngOnInit() {
     this.loading = true;

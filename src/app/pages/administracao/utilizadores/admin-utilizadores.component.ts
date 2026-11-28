@@ -38,6 +38,7 @@ const PERFIS: { valor: string; texto: string }[] = [
   { valor: 'ADMIN', texto: 'Administrador' },
   { valor: 'TREINADOR', texto: 'Treinador' },
   { valor: 'UTILIZADOR', texto: 'Utilizador' },
+  { valor: 'STAFF', texto: 'Staff' },
   { valor: 'ATLETA', texto: 'Atleta' }
 ];
 

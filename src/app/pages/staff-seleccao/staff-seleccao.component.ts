@@ -2,6 +2,7 @@ import { PresencaService } from './../../services/presenca.service';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EquipaService } from '../../services/equipa.service';
+import { EDITAR_FICHAS, PermissaoService } from '../../services/permissao.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FiltroStaffPipe } from './filtroStaff.pipe';
@@ -25,7 +26,14 @@ export class StaffSeleccaoComponent implements OnInit {
   public origem_gestao_equipa: boolean = false;
   public erro: string = '';
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router) { }
+
+  /** Criar fichas novas só com a permissão "Editar fichas". */
+  get podeCriarFichas(): boolean {
+    return this.permissaoService.tem(EDITAR_FICHAS);
+  }
+
+  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router,
+    private permissaoService: PermissaoService) { }
 
   ngOnInit() {
     this.spinner = true;

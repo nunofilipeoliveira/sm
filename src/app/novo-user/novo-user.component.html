@@ -1,44 +1,149 @@
-<div class="activation-container">
-  <div class="activation-card">
-    <div *ngIf="!success">
-      <div class="activation-form" *ngIf="!linkErrado">
-        <h1 class="card-title">Sports Manager</h1>
-        <h2 class="card-title2">Ativação de Conta</h2>
-        
-        <p class="user-info">Olá, <span class="user-name">{{novouser.nome}}</span>!</p>
-        <p class="user-info">Seu nome de usuário é: <span class="user-username">{{novouser.user}}</span></p>
+<main class="ativ">
+  <section class="ativ-card" aria-labelledby="ativ-titulo" [attr.aria-busy]="estado == 'a-validar'">
 
-        <div class="form-group">
-          <label for="passwordInput">Nova Senha</label>
-          <input type="password" id="passwordInput" class="form-control" [(ngModel)]="password1" name="password1" placeholder="Digite sua nova senha" required />
-        </div>
+    <!-- Cabeçalho igual ao do email: emblema do clube e nome -->
+    <header class="ativ-card__topo">
+      <img class="ativ-card__emblema" [src]="clubConfigService.getCurrentClubLogo()" alt="">
+      <p class="ativ-card__clube">{{ clubConfigService.getCurrentClubName() }}</p>
+    </header>
 
-        <div class="form-group">
-          <label for="confirmPasswordInput">Confirmar Senha</label>
-          <input type="password" id="confirmPasswordInput" class="form-control" [(ngModel)]="password2" name="password2" placeholder="Confirme sua nova senha" required />
-        </div>
+    <div class="ativ-card__corpo">
 
-        <button type="button" class="btn btn-primary btn-block" (click)="valida()">Ativar Conta</button>
+      <!-- A validar o link -->
+      <div *ngIf="estado == 'a-validar'" class="ativ-estado" role="status">
+        <span class="spinner-border ativ-estado__spinner" aria-hidden="true"></span>
+        <p class="ativ-texto">A validar o link de ativação…</p>
+      </div>
 
-        <div class="spinner-container" *ngIf="spinner">
-          <div class="spinner-border text-primary" role="status">
-           
+      <!-- Formulário -->
+      <ng-container *ngIf="estado == 'formulario'">
+        <h1 class="ativ-titulo" id="ativ-titulo" tabindex="-1">Ative a sua conta</h1>
+        <p class="ativ-texto">
+          <ng-container *ngIf="novouser.nome">Olá, {{ novouser.nome }}. </ng-container>Defina a password que vai usar para entrar.
+        </p>
+
+        <div class="ativ-credencial" *ngIf="novouser.user">
+          <i class="fa-solid fa-user ativ-credencial__icone" aria-hidden="true"></i>
+          <div>
+            <p class="ativ-credencial__rotulo">O seu utilizador</p>
+            <p class="ativ-credencial__valor">{{ novouser.user }}</p>
           </div>
         </div>
 
-        <div *ngIf="erroPWD_erradas" class="alert alert-danger mt-3">{{mensagem}}</div>
+        <form class="ativ-form" (ngSubmit)="valida()" novalidate>
+          <!-- Campo oculto para o gestor de passwords associar a password ao utilizador -->
+          <input type="text" class="ativ-oculto" name="username" [value]="novouser.user" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+
+          <div class="ativ-campo">
+            <label for="ativ-password">Password</label>
+            <div class="ativ-input-wrap" [class.ativ-input-wrap--erro]="erroPassword1">
+              <input id="ativ-password" class="ativ-input" name="password1" [type]="mostrarPassword1 ? 'text' : 'password'"
+                [(ngModel)]="password1" autocomplete="new-password" autocapitalize="none" spellcheck="false" required
+                [attr.aria-invalid]="erroPassword1 ? true : null"
+                aria-describedby="ativ-forca ativ-password-erro" [disabled]="spinner">
+              <button type="button" class="ativ-olho" (click)="mostrarPassword1 = !mostrarPassword1"
+                [attr.aria-pressed]="mostrarPassword1" [attr.aria-label]="mostrarPassword1 ? 'Ocultar password' : 'Mostrar password'">
+                <i class="fa-solid" [class.fa-eye]="!mostrarPassword1" [class.fa-eye-slash]="mostrarPassword1" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="ativ-forca" id="ativ-forca" *ngIf="password1" [attr.data-nivel]="forca">
+              <div class="ativ-forca__barras" aria-hidden="true">
+                <span *ngFor="let n of [1, 2, 3, 4]" [class.ativ-forca__barra--on]="forca >= n" class="ativ-forca__barra"></span>
+              </div>
+              <span class="ativ-forca__nome">Força: {{ nomesForca[forca] }}</span>
+            </div>
+            <p class="ativ-erro" id="ativ-password-erro" aria-live="polite">
+              <ng-container *ngIf="erroPassword1">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ erroPassword1 }}
+              </ng-container>
+            </p>
+          </div>
+
+          <div class="ativ-campo">
+            <label for="ativ-password2">Confirmar password</label>
+            <div class="ativ-input-wrap" [class.ativ-input-wrap--erro]="erroPassword2">
+              <input id="ativ-password2" class="ativ-input" name="password2" [type]="mostrarPassword2 ? 'text' : 'password'"
+                [(ngModel)]="password2" autocomplete="new-password" autocapitalize="none" spellcheck="false" required
+                [attr.aria-invalid]="erroPassword2 ? true : null"
+                aria-describedby="ativ-password2-erro" [disabled]="spinner">
+              <button type="button" class="ativ-olho" (click)="mostrarPassword2 = !mostrarPassword2"
+                [attr.aria-pressed]="mostrarPassword2" [attr.aria-label]="mostrarPassword2 ? 'Ocultar confirmação' : 'Mostrar confirmação'">
+                <i class="fa-solid" [class.fa-eye]="!mostrarPassword2" [class.fa-eye-slash]="mostrarPassword2" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="ativ-erro" id="ativ-password2-erro" aria-live="polite">
+              <ng-container *ngIf="erroPassword2">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ erroPassword2 }}
+              </ng-container>
+            </p>
+          </div>
+
+          <!-- Regras reais exigidas; a força é só uma recomendação -->
+          <ul class="ativ-regras" aria-label="Requisitos da password">
+            <li [class.ativ-regras__ok]="password1.length > 0">
+              <i class="fa-solid" [class.fa-circle-check]="password1.length > 0" [class.fa-circle]="password1.length == 0" aria-hidden="true"></i>
+              Password preenchida
+            </li>
+            <li [class.ativ-regras__ok]="password2.length > 0 && password1 == password2">
+              <i class="fa-solid" [class.fa-circle-check]="password2.length > 0 && password1 == password2"
+                [class.fa-circle]="!(password2.length > 0 && password1 == password2)" aria-hidden="true"></i>
+              As duas passwords coincidem
+            </li>
+          </ul>
+          <p class="ativ-dica">Recomendado: 8 ou mais caracteres, com maiúsculas, minúsculas, números e símbolos.</p>
+
+          <div class="ativ-alerta" role="alert" aria-live="assertive">
+            <p *ngIf="erroAtivar" class="ativ-alerta__msg">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              Não foi possível ativar a conta. Verifique a ligação à internet e tente novamente.
+            </p>
+          </div>
+
+          <button type="submit" class="ativ-botao" [disabled]="spinner">
+            <span *ngIf="spinner" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            {{ spinner ? 'A ativar…' : 'Ativar conta' }}
+          </button>
+        </form>
+      </ng-container>
+
+      <!-- Link inválido, já usado ou cancelado: o backend não distingue os casos -->
+      <div *ngIf="estado == 'link-invalido'" class="ativ-resultado">
+        <span class="ativ-resultado__icone ativ-resultado__icone--erro" aria-hidden="true"><i class="fa-solid fa-link-slash"></i></span>
+        <h1 class="ativ-titulo" id="ativ-titulo" tabindex="-1">Este link já não é válido</h1>
+        <p class="ativ-texto">Pode já ter sido usado para ativar a conta, ter sido substituído por um convite mais recente ou estar incompleto.</p>
+        <ul class="ativ-passos">
+          <li>Se já ativou a conta, entre com o seu utilizador e password.</li>
+          <li>Se não, peça ao clube que lhe envie um novo convite e use o link do email mais recente.</li>
+        </ul>
+        <a [href]="baseUrl" class="ativ-botao ativ-botao--secundario">Ir para o login</a>
       </div>
 
-      <div class="activation-form" *ngIf="linkErrado">
-        <h5 class="card-title text-danger">Link Inválido</h5>
-        <p class="text-center">O link de ativação que você utilizou é inválido ou expirou.</p>
+      <!-- Erro de ligação ao validar -->
+      <div *ngIf="estado == 'erro-servico'" class="ativ-resultado" role="alert">
+        <span class="ativ-resultado__icone ativ-resultado__icone--erro" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <h1 class="ativ-titulo" id="ativ-titulo" tabindex="-1">Não foi possível validar o link</h1>
+        <p class="ativ-texto">O serviço não respondeu. Verifique a ligação à internet e tente novamente.</p>
+        <button type="button" class="ativ-botao" (click)="validarCodigo()">Tentar novamente</button>
+      </div>
+
+      <!-- Sucesso -->
+      <div *ngIf="estado == 'sucesso'" class="ativ-resultado" role="status">
+        <span class="ativ-resultado__icone ativ-resultado__icone--ok" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <h1 class="ativ-titulo" id="ativ-titulo" tabindex="-1">Conta ativada</h1>
+        <p class="ativ-texto">
+          Já pode entrar<ng-container *ngIf="novouser.user"> com o utilizador <strong>{{ novouser.user }}</strong></ng-container> e a password que definiu.
+        </p>
+        <a [href]="baseUrl" class="ativ-botao">Entrar</a>
       </div>
     </div>
+  </section>
 
-    <div *ngIf="success" class="activation-success">
-      <h5 class="card-title text-success">{{mensagem}}</h5>
-      <p class="text-center">Sua conta foi ativada com sucesso!</p>
-      <a href={{baseUrl}} class="btn btn-outline-primary mt-3">Ir para o Login</a>
-    </div>
-  </div>
-</div>
+  <!-- Marca SM, igual ao rodapé do site e do email -->
+  <footer class="ativ-rodape">
+    <span class="sm-marca">
+      <span class="sm-marca__icone"><img src="assets/favicon.ico" alt=""></span>
+      <span>Sports Manager</span>
+    </span>
+  </footer>
+</main>

@@ -294,7 +294,7 @@
 
             <!-- Botões -->
             <div class="mt-4">
-              <button *ngIf="!isEditing" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
+              <button *ngIf="!isEditing && podeEditar" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
                 Editar
               </button>
 

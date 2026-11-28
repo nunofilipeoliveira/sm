@@ -39,7 +39,7 @@
             <button type="button" class="btn btn-outline-secondary btn-sm me-2" (click)="cancelarSelecao()">
               Cancelar
             </button>
-            <button type="button" class="btn btn-outline-primary btn-sm" (click)="novoJogador()" *ngIf="origem_gestao_equipa && (idjogo==0 || !idjogo)">
+            <button type="button" class="btn btn-outline-primary btn-sm" (click)="novoJogador()" *ngIf="origem_gestao_equipa && (idjogo==0 || !idjogo) && podeCriarFichas">
               Novo Jogador
             </button>
           </div>

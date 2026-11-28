@@ -9,6 +9,7 @@ import { JogadorSeleccaoComponent } from '../jogador-seleccao/jogador-seleccao.c
 import { EquipaData } from '../equipa/equipaData';
 import { PerformanceConfigData, PerformanceService } from '../../services/performance.service';
 import { PerformanceConfigService } from '../../services/performance-config.service';
+import { PermissaoService, VER_FICHAS, VER_PERFORMANCE } from '../../services/permissao.service';
 import { Subscription } from 'rxjs';
 
 @Component({
@@ -46,8 +47,13 @@ export class GestaoEquipaComponent implements OnInit {
     private route: ActivatedRoute,
     private modalService: NgbModal,
     private performanceService: PerformanceService,
-    private perfConfigService: PerformanceConfigService
+    private perfConfigService: PerformanceConfigService,
+    private permissaoService: PermissaoService
   ) { }
+
+  /** Abrir fichas só com "Ver fichas"; configurar a performance da equipa só com "Ver performance" (Q7). */
+  get podeVerFichas(): boolean { return this.permissaoService.tem(VER_FICHAS); }
+  get podeConfigurarPerformance(): boolean { return this.permissaoService.tem(VER_PERFORMANCE); }
 
   /** A funcionalidade de performance considera-se ativa quando registo E visualização estão permitidos. */
   get performanceAtiva(): boolean {

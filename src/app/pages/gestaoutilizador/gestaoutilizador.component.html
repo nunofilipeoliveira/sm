@@ -44,6 +44,7 @@
                                         <option value="ADMIN">Administrador</option>
                                         <option value="TREINADOR">Treinador</option>
                                         <option value="UTILIZADOR">Utilizador</option>
+                                        <option *ngIf="utilizador.perfil === 'STAFF'" value="STAFF">Staff</option>
 
                                     </select>
                                 </div>
@@ -54,6 +55,10 @@
                                         [value]="textoEstado(utilizador.estado)" name="estado"
                                         readonly>
                                 </div>
+
+                                <small *ngIf="isContaStaff" class="text-muted d-block mb-2">
+                                    Conta de um elemento do staff: o perfil e as equipas vêm da função no plantel.
+                                </small>
 
                                 <div *ngIf="escaloesApresentacao && escaloesApresentacao.length > 0 && !isContaAtleta">
                                     <div class="table-responsive">
@@ -133,11 +138,19 @@
                                 <select class="form-control" id="modalPerfil" [ngModel]="novoUtilizador.perfil"
                                     (ngModelChange)="novoUtilizador.perfil = $event; onPerfilChange()"
                                     name="modalPerfil" required [disabled]="isContaAtleta || isPropriaConta">
-                                    <option *ngIf="isContaAtleta" [value]="novoUtilizador.perfil">Atleta</option>
-                                    <option value="ADMIN">Administrador</option>
-                                    <option value="TREINADOR">Treinador</option>
-                                    <option value="UTILIZADOR">Utilizador</option>
-                                    <option *ngIf="modoNovoUtilizador" value="ATLETA">Atleta</option>
+                                    <!-- Conta de staff: só o perfil atual ou ADMIN; de ADMIN volta ao perfil da função (o servidor calcula-o) -->
+                                    <ng-container *ngIf="isContaStaff && !modoNovoUtilizador">
+                                        <option value="ADMIN">Administrador</option>
+                                        <option *ngIf="utilizador.perfil !== 'ADMIN'" [value]="utilizador.perfil">{{ textoPerfil(utilizador.perfil) }}</option>
+                                        <option *ngIf="utilizador.perfil === 'ADMIN'" value="TREINADOR">Perfil da função (Treinador ou Staff)</option>
+                                    </ng-container>
+                                    <ng-container *ngIf="!isContaStaff || modoNovoUtilizador">
+                                        <option *ngIf="isContaAtleta" [value]="novoUtilizador.perfil">Atleta</option>
+                                        <option value="ADMIN">Administrador</option>
+                                        <option value="TREINADOR">Treinador</option>
+                                        <option value="UTILIZADOR">Utilizador</option>
+                                        <option *ngIf="modoNovoUtilizador" value="ATLETA">Atleta</option>
+                                    </ng-container>
 
                                 </select>
                             </div>
@@ -246,11 +259,12 @@
                                         <td>{{ escalao.escalaoDescritivo }}</td>
                                         <td>
                                             <input type="checkbox" [(ngModel)]="escalao.check"
-                                                name="escalaoCheck{{escalao.id}}">
+                                                name="escalaoCheck{{escalao.id}}" [disabled]="equipasSoLeitura">
                                         </td>
                                     </tr>
 
                                 </div>
+                                <small *ngIf="equipasSoLeitura" class="text-muted">As equipas vêm do plantel do elemento do staff.</small>
                             </div>
                         </form>
                         <small class="text-danger" *ngIf="erroCriar">{{ erroCriar }}</small>

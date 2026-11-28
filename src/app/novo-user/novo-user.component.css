@@ -1,181 +1,357 @@
-/* Fundo azul claro para toda a página */
-.activation-container {
+/* Página de ativação de conta, fora do layout de admin. Segue o email de convite:
+   fundo neutro, cartão branco com faixa azul SM, emblema do clube e marca SM no rodapé. */
+.ativ {
+  --ativ-azul-sm: #1d5fa8; /* azul SM do email de convite */
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 16px 24px;
+  background-color: var(--sm-canvas, #eef1f5);
+  font-family: var(--sm-font);
+  color: var(--sm-ink, #182031);
+}
+
+.ativ-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--sm-surface, #ffffff);
+  border-top: 4px solid var(--ativ-azul-sm);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(24, 32, 49, .06), 0 12px 32px -12px rgba(24, 32, 49, .18);
+}
+
+.ativ-card__topo {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+  text-align: center;
+}
+
+.ativ-card__emblema {
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 10px;
+  object-fit: contain;
+}
+
+.ativ-card__clube {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+.ativ-card__corpo {
+  padding: 24px 28px 28px;
+}
+
+.ativ-titulo {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--sm-ink, #182031);
+  outline: none;
+}
+
+.ativ-texto {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+/* O utilizador é o que a pessoa vai escrever no login: fica em destaque */
+.ativ-credencial {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--sm-primary, #273890);
+  border-radius: 0 var(--sm-r-ctrl, 6px) var(--sm-r-ctrl, 6px) 0;
+  background: var(--sm-primary-soft, rgba(39, 56, 144, .08));
+}
+
+.ativ-credencial__icone {
+  font-size: 18px;
+  color: var(--sm-primary, #273890);
+}
+
+.ativ-credencial__rotulo {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+.ativ-credencial__valor {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sm-ink, #182031);
+  word-break: break-all;
+}
+
+.ativ-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ativ-campo {
+  margin-bottom: 6px;
+}
+
+.ativ-campo label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sm-ink, #182031);
+}
+
+.ativ-input-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #c3cad6;
+  border-radius: var(--sm-r-ctrl, 6px);
+  background: var(--sm-surface, #ffffff);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.ativ-input-wrap:focus-within {
+  border-color: var(--sm-primary, #273890);
+  box-shadow: 0 0 0 3px var(--sm-primary-soft-2, rgba(39, 56, 144, .16));
+}
+
+.ativ-input-wrap--erro,
+.ativ-input-wrap--erro:focus-within {
+  border-color: var(--sm-danger, #c4313b);
+}
+
+.ativ-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sm-r-ctrl, 6px) 0 0 var(--sm-r-ctrl, 6px);
+  background: transparent;
+  font-size: 16px; /* 16px evita o zoom automático no iOS */
+  color: var(--sm-ink, #182031);
+  outline: none;
+}
+
+.ativ-olho {
+  flex: 0 0 46px;
+  border: 0;
+  border-radius: 0 var(--sm-r-ctrl, 6px) var(--sm-r-ctrl, 6px) 0;
+  background: transparent;
+  color: var(--sm-ink-2, #5a6475);
+  cursor: pointer;
+}
+
+.ativ-olho:hover { color: var(--sm-ink, #182031); }
+
+.ativ-olho:focus-visible {
+  outline: 2px solid var(--sm-primary, #273890);
+  outline-offset: -4px;
+}
+
+/* Indicador de força (recomendação) */
+.ativ-forca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  --ativ-forca-cor: var(--sm-danger, #c4313b);
+}
+
+.ativ-forca[data-nivel="2"] { --ativ-forca-cor: var(--sm-warning-ink, #7a5200); }
+.ativ-forca[data-nivel="3"],
+.ativ-forca[data-nivel="4"] { --ativ-forca-cor: var(--sm-success, #1e7e45); }
+
+.ativ-forca__barras {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.ativ-forca__barra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sm-line, #e1e5ec);
+  transition: background-color .2s ease;
+}
+
+.ativ-forca__barra--on { background: var(--ativ-forca-cor); }
+
+.ativ-forca__nome {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ativ-forca-cor);
+}
+
+.ativ-erro {
+  min-height: 20px;
+  margin: 6px 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sm-danger-ink, #8a1c24);
+}
+
+.ativ-regras {
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+.ativ-regras li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.ativ-regras .fa-circle { font-size: 8px; width: 14px; text-align: center; color: var(--sm-ink-3, #8a93a3); }
+.ativ-regras .fa-circle-check { width: 14px; color: var(--sm-success, #1e7e45); }
+.ativ-regras__ok { color: var(--sm-success-ink, #14532d); }
+
+.ativ-dica {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sm-ink-3, #8a93a3);
+}
+
+.ativ-alerta__msg {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-danger-line, #f2c4c8);
+  border-radius: var(--sm-r-ctrl, 6px);
+  background: var(--sm-danger-soft, #fdeeef);
+  font-size: 14px;
+  color: var(--sm-danger-ink, #8a1c24);
+}
+
+.ativ-botao {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #e0f7fa; /* Azul claro */
-  
-  padding: 20px;
-}
-
-/* Card principal de ativação */
-.activation-card {
-  background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  padding: 40px;
+  gap: 8px;
   width: 100%;
-  max-width: 450px; /* Largura máxima para o card */
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Título do card */
-.card-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: #263238; /* Cor escura para o título */
-  margin-bottom: 25px;
-}
-
-.card-title2 {
-  font-size: 24px;
-  font-weight: 700;
-  color: #263238; /* Cor escura para o título */
-  margin-bottom: 25px;
-}
-
-
-/* Informações do usuário */
-.user-info {
-  font-size: 16px;
-  color: #546e7a;
-  margin-bottom: 10px;
-}
-
-.user-name {
-  font-weight: 600;
-  color: #007bff; /* Azul para o nome */
-}
-
-.user-username {
-  font-weight: 600;
-  color: #dc3545; /* Vermelho para o username */
-  font-size: 20px;
-  background-color: #f8d7da;
-  padding: 5px 10px;
-  border-radius: 5px;
-  display: inline-block;
-  margin-top: 5px;
-}
-
-/* Grupos de formulário */
-.form-group {
-  margin-bottom: 20px;
-  text-align: left;
-}
-
-.form-group label {
-  display: block;
-  font-size: 14px;
-  color: #455a64;
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-.form-control {
-  width: 100%;
-  padding: 12px 15px;
-  border: 1px solid #cfd8dc;
-  border-radius: 8px;
-  font-size: 16px;
-  color: #37474f;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.form-control:focus {
-  outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
-}
-
-/* Botão principal */
-.btn-primary {
-  background-color: #007bff;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 14px 25px;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
-  width: 100%;
-  margin-top: 15px;
-}
-
-.btn-primary:hover {
-  background-color: #0056b3;
-  transform: translateY(-2px);
-}
-
-.btn-block {
-  display: block;
-}
-
-/* Spinner de carregamento */
-.spinner-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 25px;
-}
-
-.spinner-border {
-  width: 3rem;
-  height: 3rem;
-  border-width: 0.3em;
-  color: #007bff;
-}
-
-/* Mensagens de alerta */
-.alert {
+  min-height: 50px;
   padding: 12px 20px;
+  border: 1px solid var(--sm-primary, #273890);
   border-radius: 8px;
-  margin-top: 20px;
-  font-size: 15px;
-  text-align: left;
+  background: var(--sm-primary, #273890);
+  color: var(--sm-primary-contrast, #ffffff);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter .15s ease;
 }
 
-.alert-danger {
-  background-color: #f8d7da;
-  color: #721c24;
-  border-color: #f5c6cb;
+.ativ-botao:hover { filter: brightness(1.1); color: var(--sm-primary-contrast, #ffffff); text-decoration: none; }
+.ativ-botao:disabled { opacity: .7; cursor: progress; }
+
+.ativ-botao:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sm-surface, #ffffff), 0 0 0 4px var(--sm-primary, #273890);
 }
 
-.alert-success {
-  background-color: #d4edda;
-  color: #155724;
-  border-color: #c3e6cb;
+.ativ-botao--secundario,
+.ativ-botao--secundario:hover {
+  background: transparent;
+  color: var(--sm-primary, #273890);
 }
 
-/* Seção de sucesso */
-.activation-success {
-  margin-top: 20px;
+.ativ-botao--secundario:hover { background: var(--sm-primary-soft, rgba(39, 56, 144, .08)); filter: none; }
+
+/* Estados: a validar, resultado (sucesso / erro) */
+.ativ-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  text-align: center;
 }
 
-.activation-success .card-title {
-  color: #28a745; /* Verde para sucesso */
+.ativ-estado .ativ-texto { margin: 0; }
+
+.ativ-estado__spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--ativ-azul-sm);
 }
 
-.btn-outline-primary {
-  background-color: transparent;
-  color: #007bff;
-  border: 1px solid #007bff;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 16px;
-  font-weight: 500;
-  transition: background-color 0.3s ease, color 0.3s ease;
+.ativ-resultado__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  font-size: 20px;
 }
 
-.btn-outline-primary:hover {
-  background-color: #007bff;
-  color: #ffffff;
+.ativ-resultado__icone--ok { background: var(--sm-success-soft, #e9f5ee); color: var(--sm-success, #1e7e45); }
+.ativ-resultado__icone--erro { background: var(--sm-danger-soft, #fdeeef); color: var(--sm-danger, #c4313b); }
+
+/* Uma única animação: o círculo de sucesso confirma a ação */
+.ativ-resultado__icone--ok { animation: ativ-confirma .35s ease-out; }
+
+@keyframes ativ-confirma {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
-/* Estilos para o link inválido */
-.activation-form .text-danger {
-  color: #dc3545;
+.ativ-passos {
+  margin: -8px 0 22px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+.ativ-passos li + li { margin-top: 4px; }
+
+/* Marca SM (mesmo recorte do .sm-marca do rodapé do site, aqui fora de .footer) */
+.ativ-rodape {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sm-ink-2, #5a6475);
+}
+
+.sm-marca { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sm-marca__icone { display: block; width: 40px; height: 20px; overflow: hidden; }
+.sm-marca__icone img { display: block; width: 40px; height: 40px; margin-top: -10px; mix-blend-mode: multiply; }
+
+@media (max-width: 400px) {
+  .ativ { padding: 16px 10px; justify-content: flex-start; }
+  .ativ-card__topo { padding: 22px 18px 16px; }
+  .ativ-card__corpo { padding: 20px 18px 22px; }
+  .ativ-card__emblema { width: 64px; height: 64px; }
+  .ativ-titulo { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ativ-resultado__icone--ok { animation: none; }
+  .ativ-forca__barra,
+  .ativ-input-wrap,
+  .ativ-botao { transition: none; }
 }

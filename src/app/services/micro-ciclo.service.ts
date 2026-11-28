@@ -7,6 +7,7 @@ import {
   PedidoPublicar, PorConfirmarAtletaData, ResultadoConfirmarTodosData, ResultadoCopiaData, SemanaAtletasData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
   TreinoData, TreinoDetalheData, TreinosEquipaDiaData
 } from '../pages/micro-ciclo/microCicloData';
+import { ProximoTreino } from '../pages/dashboard/dashboardData';
 
 /**
  * Micro Ciclo: um método por endpoint de MicroCicloWS (§4.2 do desenho). Todos PUT, com o tenant na rota.
@@ -176,5 +177,10 @@ export class MicroCicloService {
 
   cancelarIndisponibilidade(idJogador: number, id: number, simular: boolean): Observable<IndisponibilidadeData> {
     return this.put(`cancelarIndisponibilidade/${this.t}/${idJogador}/${id}`, { simular });
+  }
+
+  /** Dashboard (E2): treinos aprovados e por aprovar da equipa, de hoje a hoje + 7 dias. */
+  getProximosTreinos(idEquipa: number): Observable<ProximoTreino[]> {
+    return this.put(`getProximosTreinos/${this.t}/${idEquipa}`);
   }
 }

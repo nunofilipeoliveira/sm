@@ -12,6 +12,7 @@ import { PoppupMotivoComponent } from '../poppup-motivo/poppup-motivo.component'
 import { JogadorSeleccaoComponent } from '../jogador-seleccao/jogador-seleccao.component';
 import { EquipaService } from '../../services/equipa.service';
 import { LoginServiceService } from '../../services/login-service.service';
+import { PermissaoService, VER_PERFORMANCE } from '../../services/permissao.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EquipaData } from '../equipa/equipaData';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
@@ -118,7 +119,7 @@ export class Marcar_presencaComponent implements OnInit {
   private indisponiveisManual: { idJogador: number; motivo: string }[] = [];
 
   constructor(private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private presencaService: PresencaService, private loginws: LoginServiceService, private route: ActivatedRoute, private performanceService: PerformanceService,
-    private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService) {
+    private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService, private permissaoService: PermissaoService) {
 
     this.equipaData = {
       id: 0,
@@ -137,8 +138,7 @@ export class Marcar_presencaComponent implements OnInit {
     this.sbmvalidacao = false;
     this.abrirMarcacao = true;
 
-    const perfilAtual = this.loginws.getLoginData().perfil;
-    this.canRatePerformance = (perfilAtual === 'ADMIN' || perfilAtual === 'TREINADOR');
+    this.canRatePerformance = this.permissaoService.tem(VER_PERFORMANCE); // carregadas pelo PermissaoGuard da rota
 
     const routeParams = this.route.snapshot.paramMap;
     this.idFicha = Number(routeParams.get('id'));
@@ -333,8 +333,7 @@ export class Marcar_presencaComponent implements OnInit {
     if (parmIdEquipa <= 0) { return; }
     this.performanceService.getPerformanceConfig(parmIdEquipa).subscribe({
       next: (config) => {
-        const perfil = this.loginws.getLoginData().perfil;
-        const perfilPermite = (perfil === 'ADMIN' || perfil === 'TREINADOR');
+        const perfilPermite = this.permissaoService.tem(VER_PERFORMANCE);
         this.canRatePerformance = perfilPermite && !!config?.permitir_registo && !!config?.permitir_visualizacao;
       },
       error: (error) => {

@@ -7,6 +7,7 @@ import { IdadePipe } from './idadePipe';
 import { EpocaData } from '../administracao/EpocaData';
 import { EquipaData } from './equipaData';
 import { environment } from '../../../environments/environment';
+import { PermissaoService, VER_FICHAS } from '../../services/permissao.service';
 
 
 
@@ -32,7 +33,16 @@ export class EquipaComponent implements OnInit {
   modoApresentarIdadeEscalao  = false;
 
   spinner: boolean = false;
-  constructor(private router: Router, private equipaService: EquipaService) {
+  // Sem "Ver fichas" vê a equipa mas não abre fichas: os dados pessoais não lhe são enviados.
+  // Getter: as permissões podem chegar depois de a página abrir.
+  get podeAbrirFichas(): boolean {
+    return this.permissaoService.tem(VER_FICHAS);
+  }
+  get erroPermissoes(): boolean {
+    return this.permissaoService.erro;
+  }
+  constructor(private router: Router, private equipaService: EquipaService, private permissaoService: PermissaoService) {
+    this.permissaoService.garantir().subscribe();
     this.idEquipa = localStorage.getItem("idequipa_escalao");
     var today = new Date();
     this.hoje = parseInt((moment(today)).format('YYYYMMDD'));
@@ -41,10 +51,12 @@ export class EquipaComponent implements OnInit {
   }
 
   doFichaAtleta(parmId: number) {
+    if (!this.podeAbrirFichas) { return; }
     this.router.navigate(['fichaJogador/', parmId]);
   }
 
   doFichaStaff(parmId: number, parmId_Jogador: number) {
+    if (!this.podeAbrirFichas) { return; }
     if (parmId_Jogador == 0) {
       this.router.navigate(['fichaStaff/', parmId]);
     } else {

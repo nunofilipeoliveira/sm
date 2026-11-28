@@ -1,8 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { LoginServiceService } from './login-service.service';
+import { PermissaoService, VER_PERFORMANCE } from './permissao.service';
 
 /**
  * Ponto de evolução da classificação de um atleta num treino
@@ -119,7 +121,7 @@ export class PerformanceService {
   URLPerformanceEquipa = environment.apiUrl + "/sm/performance/equipa";
   URLPerformanceConfig = environment.apiUrl + "/sm/performance/config";
 
-  constructor(private http: HttpClient, private loginService: LoginServiceService) { }
+  constructor(private http: HttpClient, private loginService: LoginServiceService, private permissaoService: PermissaoService) { }
 
   /**
    * Resumo de performance de um atleta.
@@ -161,13 +163,19 @@ export class PerformanceService {
    * Endpoint: GET /sm/performance/config/{idEquipa}/{idUtilizador}/{tenantId}
    */
   getPerformanceConfig(parmIdEquipa: number): Observable<PerformanceConfigData> {
-    const headers = { 'Content-Type': 'application/json' };
-    const idUtilizador = this.loginService.getLoginData().id;
-    const tenantId = environment.tenant_id;
-    const url = `${this.URLPerformanceConfig}/${parmIdEquipa}/${idUtilizador}/${tenantId}`;
+    // Sem "Ver performance" a configuração conta como desligada, sem pedido (o backend devolve-a também a false)
+    return this.permissaoService.garantir().pipe(switchMap(() => {
+      if (!this.permissaoService.tem(VER_PERFORMANCE)) {
+        return of({ id_equipa: parmIdEquipa, permitir_registo: false, permitir_visualizacao: false });
+      }
+      const headers = { 'Content-Type': 'application/json' };
+      const idUtilizador = this.loginService.getLoginData().id;
+      const tenantId = environment.tenant_id;
+      const url = `${this.URLPerformanceConfig}/${parmIdEquipa}/${idUtilizador}/${tenantId}`;
 
-    console.log("PerformanceService | getPerformanceConfig | url:", url);
-    return this.http.get<PerformanceConfigData>(url, { headers });
+      console.log("PerformanceService | getPerformanceConfig | url:", url);
+      return this.http.get<PerformanceConfigData>(url, { headers });
+    }));
   }
 
   /**

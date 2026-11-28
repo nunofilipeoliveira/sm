@@ -6,12 +6,16 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { LoginServiceService } from '../../services/login-service.service';
 import { FicheirosService } from '../../services/ficheiros.service';
+import { EDITAR_FICHAS, PermissaoService } from '../../services/permissao.service';
+import { RouterLink } from '@angular/router';
+import { ReenviarConviteComponent } from '../administracao/reenviar-convite/reenviar-convite.component';
+import { copiarTexto, linkAtivacao, mensagemErro } from '../administracao/convite-link';
 
 
 @Component({
   selector: 'ficha-staff',
   standalone: true,
-  imports: [FormsModule, CommonModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule],
+  imports: [FormsModule, CommonModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule, RouterLink, ReenviarConviteComponent],
   templateUrl: './ficha-staff.component.html',
   styleUrl: './ficha-staff.component.css'
 })
@@ -33,6 +37,19 @@ export class FichaStaffComponent implements OnInit {
   private staffBackup: any = {};
   fotoUrl: string = '';
   avatarUrl: string = '';
+
+  // Cartão "Acesso de staff" (só ADMIN). O perfil (Treinador ou Staff) e as equipas vêm do plantel, no servidor.
+  public isAdmin: boolean = false;
+  public acessoStaff: any = null;
+  public conviteUser: string = '';
+  public conviteEmailOpcao: string = '';
+  public conviteEmailOutro: string = '';
+  public conviteErro: string = '';
+  public conviteSucesso: string = '';
+  public conviteSpinner: boolean = false;
+  public linkAtivacaoStaff: string = '';
+  public linkCopiado: boolean = false;
+  public conviteReenvio: { user: string; email: string; nome: string } | null = null;
 
   // ===== CROPPER DE IMAGEM (Foto Perfil 3:4 / Avatar 1:1) =====
   @ViewChild('fileInputPerfil') fileInputPerfil!: ElementRef<HTMLInputElement>;
@@ -70,7 +87,12 @@ export class FichaStaffComponent implements OnInit {
   public dataNascimento: NgbDateStruct | null = null;
   public showDatepicker: boolean = false;
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService) {
+  /** "Editar" e as fotos só com a permissão "Editar fichas". */
+  get podeEditar(): boolean {
+    return this.permissaoService.tem(EDITAR_FICHAS);
+  }
+
+  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService, private permissaoService: PermissaoService) {
 
     this.staff = {
       id: 0,
@@ -95,6 +117,10 @@ export class FichaStaffComponent implements OnInit {
     const idStaff = Number(routeParams.get('id'));
     console.log('FichaStaffComponent | idStaff:', idStaff);
     this.loadStaffImages(idStaff);
+    this.isAdmin = (this.loginservice.getLoginData()?.perfil ?? '').toUpperCase() === 'ADMIN';
+    if (this.isAdmin) {
+      this.carregarAcessoStaff(idStaff);
+    }
 
 
     this.equipaService.loadStaffbyId(idStaff).subscribe(
@@ -103,6 +129,7 @@ export class FichaStaffComponent implements OnInit {
           console.log("FichaStaffComponent | loadStaffbyId", data);
           if (data != null) {
             this.staff = data;
+            this.conviteEmailOpcao = this.staff.email?.trim() ? this.staff.email.trim() : 'outro';
 
             // CONVERSÃO DO NÚMERO AAAAMMDD PARA STRING AAAA-MM-DD PARA EXIBIÇÃO NO INPUT
             if (this.staff.data_nascimento && this.staff.data_nascimento.toString().length === 8) {
@@ -127,6 +154,103 @@ export class FichaStaffComponent implements OnInit {
         }
       });
 
+  }
+
+  // ===== ACESSO DE STAFF (só ADMIN) =====
+  carregarAcessoStaff(idStaff: number) {
+    this.loginservice.getAcessoStaff(idStaff).subscribe({
+      next: (data) => {
+        this.acessoStaff = data;
+        this.linkAtivacaoStaff = (data?.estado === 'PENDENTE' && data?.code) ? linkAtivacao(data.code) : '';
+      },
+      error: (error) => {
+        console.error('FichaStaffComponent | getAcessoStaff | erro', error);
+        this.acessoStaff = null;
+      }
+    });
+  }
+
+  textoPerfil(perfil: string | null | undefined): string {
+    switch ((perfil ?? '').toUpperCase()) {
+      case 'TREINADOR': return 'Treinador';
+      case 'STAFF': return 'Staff';
+      case 'ADMIN': return 'Administrador';
+      default: return perfil ?? '';
+    }
+  }
+
+  convidarStaff() {
+    const email = (this.conviteEmailOpcao === 'outro' ? this.conviteEmailOutro : this.conviteEmailOpcao)?.trim();
+    const user = this.conviteUser.trim();
+    this.conviteErro = '';
+    this.conviteSucesso = '';
+    if (!user || !email) {
+      this.conviteErro = 'Preencha o utilizador e o email.';
+      return;
+    }
+    if (/\s/.test(user) || user.length > 20) {
+      this.conviteErro = 'O utilizador não pode ter espaços nem mais de 20 caracteres.';
+      return;
+    }
+    this.conviteSpinner = true;
+    this.loginservice.convidarStaff(this.staff.id, user, email).subscribe({
+      next: (codigo) => {
+        this.conviteSpinner = false;
+        if (!codigo) {
+          this.conviteErro = 'Não foi possível enviar o convite.';
+        } else {
+          this.conviteSucesso = `Convite enviado para ${email}.`;
+        }
+        this.carregarAcessoStaff(this.staff.id);
+      },
+      error: (error) => {
+        this.conviteSpinner = false;
+        this.conviteErro = mensagemErro(error, 'Não foi possível enviar o convite.');
+      }
+    });
+  }
+
+  copiarLinkStaff() {
+    if (!this.linkAtivacaoStaff) { return; }
+    const link = this.linkAtivacaoStaff;
+    copiarTexto(link).then(ok => {
+      if (ok) {
+        this.linkCopiado = true;
+        setTimeout(() => this.linkCopiado = false, 3000);
+      } else {
+        window.prompt('Não foi possível copiar automaticamente. Copie o link de ativação:', link);
+      }
+    });
+  }
+
+  abrirReenvioStaff() {
+    if (!this.acessoStaff?.user) { return; }
+    this.conviteReenvio = { user: this.acessoStaff.user, email: this.acessoStaff.email ?? '', nome: this.staff.nome };
+  }
+
+  reenvioStaffConcluido(mensagem: string) {
+    this.conviteReenvio = null;
+    this.conviteErro = '';
+    this.conviteSucesso = mensagem;
+    this.carregarAcessoStaff(this.staff.id);
+  }
+
+  cancelarConviteStaff() {
+    const user = this.acessoStaff?.user;
+    if (!user) { return; }
+    if (!confirm(`Cancelar o convite de ${user} (${this.staff.nome})?\n\nO link de ativação deixa de funcionar.`)) { return; }
+    this.conviteErro = '';
+    this.conviteSucesso = '';
+    this.loginservice.cancelarConvite(user).subscribe({
+      next: () => {
+        this.conviteSucesso = `Convite de ${user} cancelado.`;
+        this.carregarAcessoStaff(this.staff.id);
+      },
+      error: (error) => {
+        this.conviteErro = mensagemErro(error, `Não foi possível cancelar o convite de ${user}.`);
+        this.carregarAcessoStaff(this.staff.id);
+      }
+    });
   }
 
   loadStaffImages(idStaff: number) {

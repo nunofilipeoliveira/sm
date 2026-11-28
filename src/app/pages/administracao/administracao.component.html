@@ -11,8 +11,10 @@
     <div class="admin-conteudo" role="tabpanel">
         <app-admin-utilizadores *ngIf="seccao === 'utilizadores'"></app-admin-utilizadores>
         <app-admin-atletas *ngIf="seccao === 'atletas'"></app-admin-atletas>
+        <app-admin-staff *ngIf="seccao === 'staff'"></app-admin-staff>
         <app-admin-epoca *ngIf="seccao === 'epoca'"></app-admin-epoca>
         <app-admin-funcionalidades *ngIf="seccao === 'funcionalidades'"></app-admin-funcionalidades>
+        <app-admin-perfis *ngIf="seccao === 'perfis'"></app-admin-perfis>
         <app-admin-balnearios *ngIf="seccao === 'balnearios'"></app-admin-balnearios>
         <app-admin-importar *ngIf="seccao === 'importar'"></app-admin-importar>
     </div>

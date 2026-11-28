@@ -4,6 +4,7 @@ import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Observable } from 'rxjs';
 import { EquipaData } from '../pages/equipa/equipaData';
+import { DashboardTreinosData, PeriodoDashboard } from '../pages/dashboard/dashboardData';
 
 @Injectable({
   providedIn: 'root'
@@ -18,11 +19,7 @@ export class PresencaService {
   URLGetHistoricobyID = environment.apiUrl + "/sm/getHistoricoById/";
   URLisPresencabyEquipaDataHora = environment.apiUrl + "/sm/isPresencabyEquipaDataHora/";
   URLDeletePresenca = environment.apiUrl + "/sm/eliminarPresenca/";
-  URL_TOTAL_TRAININGS = environment.apiUrl + "/sm/dashboard/getTotalTrainings";
-  URL_AVG_ATHLETES = environment.apiUrl + "/sm/dashboard/getAverageAthletes";
-  URL_ABSENCE_PERCENTAGE = environment.apiUrl + "/sm/dashboard/getAbsencePercentage";
-  URL_TRAININGS_PER_MONTH = environment.apiUrl + "/sm/dashboard/trainingsPerMonth";
-  URL_ATTENDANCE_DISTRIBUTION = environment.apiUrl + "/sm/dashboard/attendanceDistribution";
+  URLResumoDashboard = environment.apiUrl + "/sm/dashboard/resumoTreinos/";
 
 
   parmJson: string = ""
@@ -224,27 +221,10 @@ export class PresencaService {
   }
 
 
-  getTotalTrainings(parmEquipaID:number): Observable<number> {
-    // Adapte o endpoint e o tipo de requisição conforme seu backend
-    return this.http.get<number>(this.URL_TOTAL_TRAININGS + '/' + parmEquipaID);
+  /** Resumo dos treinos do dashboard (E1): assiduidade, regularidade, tendência, últimas sessões e alertas. */
+  getResumoDashboard(idEquipa: number, periodo: PeriodoDashboard): Observable<DashboardTreinosData> {
+    const headers = { 'Content-Type': 'application/json' };
+    return this.http.put<DashboardTreinosData>(this.URLResumoDashboard + environment.tenant_id + '/' + idEquipa + '/' + periodo, {}, { headers });
   }
-  getAverageAthletesPerTraining(parmEquipaID:number): Observable<number> {
-    // Adapte o endpoint e o tipo de requisição conforme seu backend
-    return this.http.get<number>(this.URL_AVG_ATHLETES + '/' + parmEquipaID);
-  }
-  getAbsencePercentage(parmEquipaID:number): Observable<number> {
-    // Adapte o endpoint e o tipo de requisição conforme seu backend
-    return this.http.get<number>(this.URL_ABSENCE_PERCENTAGE + '/' + parmEquipaID);
-  }
-  getTrainingsPerMonth(): Observable<{ month: string, count: number }[]> {
-    // Adapte o endpoint e o tipo de requisição conforme seu backend
-    return this.http.get<{ month: string, count: number }[]>(this.URL_TRAININGS_PER_MONTH);
-  }
-  getAttendanceDistribution(): Observable<{ present: number, excusedAbsence: number, unexcusedAbsence: number, notCalled: number }> {
-    // Adapte o endpoint e o tipo de requisição conforme seu backend
-    return this.http.get<{ present: number, excusedAbsence: number, unexcusedAbsence: number, notCalled: number }>(this.URL_ATTENDANCE_DISTRIBUTION);
-  }
-
-
 
 }

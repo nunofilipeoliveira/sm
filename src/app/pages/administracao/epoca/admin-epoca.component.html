@@ -22,7 +22,7 @@
             <a href="javascript:void(0)" class="ms-2" (click)="carregarEpocas()">Tentar de novo</a>
         </div>
 
-        <div *ngIf="!loadingTodasEpocas && todasEpocas.length > 0">
+        <div *ngIf="superUtilizador && !loadingTodasEpocas && todasEpocas.length > 0">
             <label for="selEpoca" class="form-label">Mudar para outra época</label>
             <div class="filtros mb-1">
                 <select id="selEpoca" class="form-select" [(ngModel)]="epocaSelecionadaId">
@@ -37,6 +37,7 @@
             </div>
             <small class="text-muted">Muda a época atual para todos os utilizadores do clube.</small>
         </div>
+        <small *ngIf="!superUtilizador" class="text-muted">A mudança de época e a criação de equipas são feitas pela administração da plataforma.</small>
     </div>
 </div>
 
@@ -45,14 +46,14 @@
     <div class="card-body">
         <div class="seccao-topo">
             <h5>Equipas da época</h5>
-            <div class="seccao-acoes">
+            <div *ngIf="superUtilizador" class="seccao-acoes">
                 <button class="btn btn-primary btn-sm" (click)="novaEquipa()" [disabled]="modoInsercaoEquipa">
                     Nova equipa
                 </button>
             </div>
         </div>
 
-        <form *ngIf="modoInsercaoEquipa" class="border rounded p-3 mb-3" (ngSubmit)="adicionar()">
+        <form *ngIf="superUtilizador && modoInsercaoEquipa" class="border rounded p-3 mb-3" (ngSubmit)="adicionar()">
             <div class="row g-2">
                 <div class="col-12 col-md-5">
                     <label for="novoEscalao" class="form-label">Escalão *</label>
@@ -86,7 +87,7 @@
             <a href="javascript:void(0)" class="ms-2" (click)="carregarListaEquipas()">Tentar de novo</a>
         </div>
         <p *ngIf="!loadingEquipas && !erroEquipas && listaEquipas.length === 0" class="text-muted">
-            A época atual ainda não tem equipas. Use "Nova equipa" para criar a primeira.
+            A época atual ainda não tem equipas.<ng-container *ngIf="superUtilizador"> Use "Nova equipa" para criar a primeira.</ng-container>
         </p>
 
         <table *ngIf="!loadingEquipas && listaEquipas.length > 0" class="table align-middle">
@@ -105,7 +106,7 @@
                                 [attr.aria-label]="'Gerir equipa ' + equipa.escalao">
                                 <span class="d-none d-md-inline"> Gerir equipa</span>
                             </button>
-                            <button (click)="apagarEquipa(equipa)" class="btn btn-danger btn-sm" title="Apagar equipa"
+                            <button *ngIf="superUtilizador" (click)="apagarEquipa(equipa)" class="btn btn-danger btn-sm" title="Apagar equipa"
                                 [attr.aria-label]="'Apagar equipa ' + equipa.escalao">
                                 <span class="d-none d-md-inline"> Apagar</span>
                             </button>

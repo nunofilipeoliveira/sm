@@ -1,4 +1,4 @@
-<div class="card">
+<div class="card" *ngIf="superUtilizador; else semAcesso">
     <div class="card-body">
         <div class="seccao-topo">
             <h5>Importar jogadores ou staff</h5>
@@ -336,3 +336,11 @@
 </div>
 
 <ng-template #semValor><span class="text-muted">(vazio)</span></ng-template>
+
+<ng-template #semAcesso>
+    <div class="card">
+        <div class="card-body">
+            <p class="mb-0">Sem permissão para importar. A importação de ficheiros é só para super-utilizadores.</p>
+        </div>
+    </div>
+</ng-template>

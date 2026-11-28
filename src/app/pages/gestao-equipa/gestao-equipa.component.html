@@ -38,7 +38,7 @@
                     <button (click)="apagarJogador(jogador.id)" class="btn btn-danger btn-sm me-2">
                       <span class="d-none d-md-inline"> Apagar Jogador</span>
                     </button>
-                    <button (click)="verFichaJogador(jogador.id)" class="btn btn-info btn-sm me-2">
+                    <button *ngIf="podeVerFichas" (click)="verFichaJogador(jogador.id)" class="btn btn-info btn-sm me-2">
                       <span class="d-none d-md-inline">  Ver Ficha</span>
                     </button>
                   </td>
@@ -68,7 +68,7 @@
                     <button (click)="apagarStaff(member.id)" class="btn btn-danger btn-sm me-2">
                       <span class="d-none d-md-inline"> Apagar Staff</span>
                     </button>
-                    <button (click)="verFichaStaff(member.id)" class="btn btn-info btn-sm me-2">
+                    <button *ngIf="podeVerFichas" (click)="verFichaStaff(member.id)" class="btn btn-info btn-sm me-2">
                       <span class="d-none d-md-inline"> Ver Ficha</span>
                     </button>
                   </td>
@@ -85,7 +85,7 @@
   </div>
 
   <!-- Configuração de Performance da equipa -->
-  <div class="row" *ngIf="!loading && performanceConfig.id_equipa > 0">
+  <div class="row" *ngIf="!loading && performanceConfig.id_equipa > 0 && podeConfigurarPerformance">
     <div class="col-12">
       <div class="card perf-config-card">
         <div class="card-header perf-config-header">

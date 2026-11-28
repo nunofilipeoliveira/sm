@@ -49,7 +49,7 @@
       </table>
       
       <button type="button" class="btn btn-secondary" (click)="cancelarSelecao()">Cancelar</button>
-      <button type="button" class="btn btn-info" (click)="novoStaff()">Addicionar Novo Staff</button>
+      <button type="button" class="btn btn-info" *ngIf="podeCriarFichas" (click)="novoStaff()">Addicionar Novo Staff</button>
     </div>
   </div>
 </div>

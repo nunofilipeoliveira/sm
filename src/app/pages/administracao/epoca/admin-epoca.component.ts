@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { EquipaService } from '../../../services/equipa.service';
 import { EpocaData } from '../EpocaData';
 import { mensagemErro } from '../convite-link';
+import { LoginServiceService } from '../../../services/login-service.service';
 
 interface EscalaoData {
   id: number;
@@ -45,7 +46,10 @@ export class AdminEpocaComponent implements OnInit {
   escalaoSelecionadaId = 0;
   textoDescritivoEscalaoSelecionado = '';
 
-  constructor(private equipaService: EquipaService, private router: Router) { }
+  constructor(private equipaService: EquipaService, private router: Router, private loginService: LoginServiceService) { }
+
+  // Só esconde controlos; o backend recusa (403) quem não é super-utilizador
+  readonly superUtilizador = this.loginService.isSuperUtilizador();
 
   ngOnInit(): void {
     this.carregarEpocas();
@@ -102,6 +106,7 @@ export class AdminEpocaComponent implements OnInit {
   }
 
   aplicarEpoca(): void {
+    if (!this.superUtilizador) { return; }
     const epoca = this.todasEpocas.find(e => e.id === this.epocaSelecionadaId);
     if (!epoca || !this.podeAplicarEpoca) { return; }
     if (!confirm(`Aplicar a época ${epoca.epocaDescritivo}?\n\nIsto muda a época atual para todos os utilizadores do clube.`)) { return; }
@@ -123,6 +128,7 @@ export class AdminEpocaComponent implements OnInit {
   }
 
   novaEquipa(): void {
+    if (!this.superUtilizador) { return; }
     this.modoInsercaoEquipa = true;
     this.erroFormulario = '';
     this.escalaoSelecionadaId = 0;
@@ -147,6 +153,7 @@ export class AdminEpocaComponent implements OnInit {
   }
 
   adicionar(): void {
+    if (!this.superUtilizador) { return; }
     if (!this.podeAdicionar) { return; }
     const descritivo = this.textoDescritivoEscalaoSelecionado.trim();
     const tmpEscalao: escalao_epoca = { id_escalao_epoca: this.escalaoSelecionadaId, descritivo_escalao: descritivo };
@@ -173,6 +180,7 @@ export class AdminEpocaComponent implements OnInit {
   }
 
   apagarEquipa(equipa: EquipaLista): void {
+    if (!this.superUtilizador) { return; }
     if (!confirm(`Apagar a equipa ${equipa.escalao}?`)) { return; }
     this.limparMensagens();
     const falha = `Não foi possível apagar a equipa ${equipa.escalao} (pode ter jogadores, staff, treinos ou jogos associados).`;
@@ -188,7 +196,7 @@ export class AdminEpocaComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao apagar equipa:', err);
-        this.erro = falha;
+        this.erro = err?.status === 403 ? mensagemErro(err, falha) : falha;
       }
     });
   }

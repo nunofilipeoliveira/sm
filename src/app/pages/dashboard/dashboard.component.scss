@@ -1,141 +1,447 @@
-// Dashboard: pensado primeiro para o telemóvel (320–430px).
-// Só usa as variáveis --sm-* do tema (cores do clube e neutros), nunca cores fixas.
-// O marcador de resultados é o único bloco na cor do clube; o resto fica neutro.
+// Dashboard: complementa ../administracao/admin-seccao.css. Só variáveis --sm-* do tema, nunca cores fixas.
+// Pensado primeiro para o telemóvel (320px). O marcador de resultados é o único bloco na cor do clube.
 
 :host { display: block; }
 
-.dash {
+.dash-pagina {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sm-gap);
+  padding-left: 0;
+  padding-right: 0;
   min-width: 0;
 }
 
 dl, dd { margin: 0; }
-dt { font-weight: 500; }
 
-// --- Cabeçalho da página ------------------------------------------------------
-.dash-head__title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--sm-ink);
-}
+.dash-topo .seccao-topo { margin-bottom: 0; }
 
-.dash-head__team {
-  margin: 4px 0 0;
-  font-size: .9375rem;
-  color: var(--sm-ink-2);
-}
+.dash-periodo .btn { white-space: nowrap; }
 
-// --- Filtro de equipa (controlo segmentado) -------------------------------
-.dash-filter {
+.dash-acoes {
   display: flex;
-  max-width: 420px;
-  padding: 3px;
-  border: 1px solid var(--sm-line);
-  border-radius: var(--sm-r-ctrl);
-  background: var(--sm-surface);
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sm-line);
 }
 
-.dash-filter__btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: calc(var(--sm-r-ctrl) - 2px);
-  background: transparent;
+.dash-vazio {
+  margin: 0;
   color: var(--sm-ink-2);
-  font-size: .875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover { color: var(--sm-ink); }
-
-  &.is-active {
-    background: var(--sm-primary);
-    color: var(--sm-primary-contrast);
-  }
+  font-size: .9375rem;
 }
 
-// --- Grelha -------------------------------------------------------------------
-.dash-grid {
+.bloco-erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-danger-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+  font-size: .9375rem;
+}
+
+// --- Grelha: uma coluna (ordem do telemóvel) e duas colunas a partir de 992px ------------------------------
+.dash-grelha {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sm-gap);
 }
 
-@media (min-width: 768px) {
-  .dash-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+// No telemóvel as colunas "desaparecem" e os blocos ordenam-se entre si
+.dash-coluna { display: contents; }
+
+.b-alertas { order: 1; }
+.b-eventos { order: 2; }
+.b-assid   { order: 3; }
+.b-regul   { order: 4; }
+.b-result  { order: 5; }
+.b-comp    { order: 6; }
+
+@media (min-width: 992px) {
+  .dash-grelha {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
     align-items: start;
-    gap: 24px;
   }
-  .dash-comp { grid-column: 1 / -1; }
+  .dash-coluna {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sm-gap);
+    min-width: 0;
+  }
 }
 
-// --- Marcador de resultados -----------------------------------------------------
-.dash-score {
-  padding: 20px 16px;
-  border-radius: var(--sm-r-card);
-  background: var(--sm-primary);
-  color: var(--sm-primary-contrast);
+// --- Blocos ----------------------------------------------------------------------------------------------
+.dash-bloco {
+  min-width: 0;
+  margin: 0;
 
-  @media (min-width: 576px) { padding: 24px; }
+  .card-body { padding: 16px; }
+  @media (min-width: 576px) { .card-body { padding: 20px; } }
 }
 
-.dash-score__head {
+.bloco-topo {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
-.dash-score__title {
+.bloco-titulo {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 700;
-  color: inherit;
+  color: var(--sm-ink);
 }
 
-.dash-score__games {
+.bloco-sub {
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+}
+
+.sub-titulo {
+  margin: 20px 0 8px;
   font-size: .875rem;
-  opacity: .85;
+  font-weight: 700;
+  color: var(--sm-ink);
 }
 
-.dash-score__loading {
-  display: flex;
-  justify-content: center;
-  padding: 32px 0;
+.nota {
+  margin: 8px 0 0;
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
 }
 
-.dash-score__empty {
-  margin: 12px 0 0;
-  font-size: .875rem;
-  opacity: .85;
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-// Vitórias / empates / derrotas, como no placard
-.dash-wdl {
+.table { font-size: .875rem; }
+
+// --- KPIs: números lado a lado, separados por linhas finas; uma coluna em ecrãs muito estreitos -------------
+.kpis {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px 0;
 }
 
-.dash-wdl__item {
+.kpi {
   display: flex;
-  flex-direction: column-reverse; // número em cima, etiqueta por baixo
+  flex-direction: column-reverse;
   justify-content: flex-end;
+  gap: 2px;
+  padding: 0 12px;
+  border-left: 1px solid var(--sm-line);
+
+  &:first-child { padding-left: 0; border-left: 0; }
 
   dt {
     font-size: .8125rem;
-    opacity: .85;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--sm-ink-2);
   }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+}
+
+.kpi-valor {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: var(--sm-ink);
+  font-variant-numeric: tabular-nums;
+
+  small { font-size: .6em; font-weight: 600; margin-left: 1px; }
+
+  &.aviso { color: var(--sm-warning-ink); }
+}
+
+.kpi--destaque .kpi-valor { font-size: 2.25rem; }
+
+.kpi-extra,
+.kpi-var {
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-var {
+  font-weight: 600;
+  &.sobe { color: var(--sm-success); }
+  &.desce { color: var(--sm-danger); }
+}
+
+// --- Repartição por estado ---------------------------------------------------------------------------------
+.rep { margin-top: 16px; }
+
+.rep-barra {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--sm-surface-2);
+}
+
+.rep-seg { flex: 0 1 0; min-width: 0; }
+
+.rep--p   { background: var(--sm-success); }
+.rep--fa  { background: var(--sm-warning); }
+.rep--fna { background: var(--sm-danger); }
+.rep--l   { background: var(--sm-info); }
+
+.rep-legenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .875rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+}
+
+.rep-cor {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.rep-nome { color: var(--sm-ink-2); }
+
+.rep-num {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--sm-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rep-pct { font-weight: 400; color: var(--sm-ink-2); }
+
+// --- Gráfico e tabela alternativa -----------------------------------------------------------------------------
+.grafico {
+  position: relative;
+  height: 200px;
+
+  @media (min-width: 768px) { height: 240px; }
+}
+
+.valores {
+  margin-top: 8px;
+
+  summary {
+    display: inline-block;
+    padding: 4px 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--sm-primary);
+    cursor: pointer;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--sm-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .table-responsive { margin-top: 6px; }
+}
+
+.sessoes a { font-weight: 600; }
+
+// --- Atletas em alerta ----------------------------------------------------------------------------------------
+.alertas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--sm-line);
+
+    &:first-child { padding-top: 0; }
+    &:last-child { border-bottom: 0; padding-bottom: 0; }
+  }
+}
+
+.alerta-nome {
+  font-weight: 600;
+  color: var(--sm-ink);
+  overflow-wrap: anywhere;
+}
+
+a.alerta-nome { color: var(--sm-primary); }
+
+.razoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--sm-danger-soft);
+    color: var(--sm-danger-ink);
+    font-size: .8125rem;
+    line-height: 1.5;
+  }
+}
+
+.ver-todos {
+  margin: 8px 0 0;
+  padding: 0;
+  text-transform: none;
+}
+
+// --- Próximos 7 dias --------------------------------------------------------------------------------------------
+.dia + .dia { margin-top: 12px; }
+
+.dia-rotulo {
+  margin: 0 0 4px;
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--sm-ink-2);
+
+  &::first-letter { text-transform: uppercase; }
+}
+
+.eventos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--sm-line);
+    border-radius: 0 var(--sm-r-ctrl) var(--sm-r-ctrl) 0;
+    color: var(--sm-ink);
+    text-decoration: none;
+
+    &:hover { background: var(--sm-surface-2); }
+    &:focus-visible { outline: 2px solid var(--sm-primary); outline-offset: 1px; }
+
+    // jogos na cor de destaque do clube; treinos neutros
+    &.evento-jogo { border-left-color: var(--sm-accent); }
+  }
+
+  li + li { margin-top: 4px; }
+}
+
+.evento-hora {
+  flex: 0 0 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.evento-corpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.evento-titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.evento-detalhe {
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+  overflow-wrap: anywhere;
+}
+
+// --- Resultados: o marcador da época, na cor do clube --------------------------------------------------------------
+.dash-marcador {
+  border-color: var(--sm-primary) !important;
+  background: var(--sm-primary) !important;
+  color: var(--sm-primary-contrast) !important;
+
+  .bloco-titulo { color: inherit; }
+  .bloco-sub { color: inherit; opacity: .85; }
+}
+
+.marcador-vazio {
+  margin: 0;
+  font-size: .9375rem;
+  opacity: .85;
+}
+
+// Filtro A/B: controlo segmentado que se lê sobre a cor do clube
+.filtro-ab {
+  display: flex;
+  max-width: 360px;
+  margin-bottom: 16px;
+  padding: 3px;
+  border-radius: var(--sm-r-ctrl);
+  background: rgba(255, 255, 255, .12);
+
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: calc(var(--sm-r-ctrl) - 2px);
+    background: transparent;
+    color: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &.ativo {
+      background: var(--sm-surface);
+      color: var(--sm-primary);
+    }
+
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  }
+}
+
+.ved {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  dt { font-size: .8125rem; font-weight: 500; opacity: .85; }
 
   dd {
     font-size: 2.75rem;
@@ -146,14 +452,13 @@ dt { font-weight: 500; }
   }
 }
 
-// Barra proporcional: os três tons saem da cor de contraste do clube
-.dash-form {
+.ved-barra {
   position: relative;
   display: flex;
   gap: 3px;
-  height: 12px;
-  margin-top: 16px;
-  border-radius: 6px;
+  height: 10px;
+  margin-top: 14px;
+  border-radius: 5px;
   overflow: hidden;
 
   &::before {
@@ -165,7 +470,7 @@ dt { font-weight: 500; }
   }
 }
 
-.dash-form__seg {
+.ved-seg {
   position: relative;
   flex: 0 1 0;
   min-width: 0;
@@ -176,39 +481,23 @@ dt { font-weight: 500; }
   &--d { opacity: .3; }
 }
 
-// Golos: separados do placard por uma linha fina
-.dash-goals {
+.golos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  position: relative;
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .3);
 
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: currentColor;
-    opacity: .3;
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 2px;
   }
-}
 
-.dash-goals__item {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end; // números alinhados em cima, mesmo com etiquetas de 1 ou 2 linhas
-  align-items: flex-start;
-  gap: 2px;
-
-  dt {
-    font-size: .8125rem;
-    line-height: 1.25;
-    opacity: .85;
-  }
+  dt { font-size: .8125rem; font-weight: 500; line-height: 1.25; opacity: .85; }
 
   dd {
     font-size: 1.5rem;
@@ -217,8 +506,7 @@ dt { font-weight: 500; }
     font-variant-numeric: tabular-nums;
   }
 
-  // A diferença de golos é o único ponto na cor de destaque do clube
-  &--diff dd {
+  .golos-dif dd {
     padding: 0 10px;
     border-radius: 999px;
     background: var(--sm-accent);
@@ -226,123 +514,69 @@ dt { font-weight: 500; }
   }
 }
 
-// --- Painéis neutros (treinos, competições) -----------------------------------------
-.dash-panel {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--sm-line);
-  border-radius: var(--sm-r-card);
-  background: var(--sm-surface);
-  color: var(--sm-ink);
-
-  @media (min-width: 576px) { padding: 20px 24px; }
-
-  .spinner-border { color: var(--sm-primary); }
-}
-
-.dash-panel__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  font-size: 1.125rem;
+// Forma recente: uma linha por jogo, a letra V/E/D com texto e cor
+.forma-titulo {
+  margin: 18px 0 6px;
+  font-size: .875rem;
   font-weight: 700;
-  color: var(--sm-ink);
+  color: inherit;
 }
 
-.dash-panel__count {
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--sm-primary-soft);
-  color: var(--sm-primary);
+.forma {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: var(--sm-r-ctrl);
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { background: rgba(255, 255, 255, .1); }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  }
+}
+
+.forma-letra {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   font-size: .8125rem;
-  line-height: 24px;
-  text-align: center;
+  font-weight: 800;
+
+  &--V { background: var(--sm-success); color: var(--sm-success-contrast); }
+  &--E { background: var(--sm-surface); color: var(--sm-ink); }
+  &--D { background: var(--sm-danger); color: var(--sm-danger-contrast); }
+}
+
+.forma-marcador {
+  flex: 0 0 auto;
+  min-width: 2.75rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.dash-panel__empty {
-  margin: 0;
-  color: var(--sm-ink-2);
-  font-size: .9375rem;
+.forma-adv {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// Treinos: três números lado a lado, separados por linhas finas
-.dash-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.dash-stats__item {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 4px;
-  padding: 4px 8px;
-  border-left: 1px solid var(--sm-line);
-
-  &:first-child { padding-left: 0; border-left: 0; }
-  &:last-child { padding-right: 0; }
-
-  dt {
-    font-size: .8125rem;
-    line-height: 1.3;
-    color: var(--sm-ink-2);
-  }
-
-  dd {
-    min-height: 2.25rem;
-    font-size: 1.75rem;
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -.02em;
-    color: var(--sm-ink);
-    font-variant-numeric: tabular-nums;
-
-    small { font-size: .6em; font-weight: 600; margin-left: 1px; }
-  }
-}
-
-// Competições: tabela compacta, números alinhados à direita
-.dash-comp__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: .9375rem;
-
-  th, td {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--sm-line);
-    vertical-align: baseline;
-  }
-
-  tbody tr:last-child > * { border-bottom: 0; }
-
-  thead th {
-    padding-top: 0;
-    padding-bottom: 8px;
-    font-size: .8125rem;
-    font-weight: 600;
-    color: var(--sm-ink-2);
-    text-align: left;
-  }
-
-  tbody th {
-    padding-right: 8px;
-    font-weight: 600;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
-
-  .num {
-    width: 3rem;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  abbr { text-decoration: none; cursor: help; }
-}
-
-@media (min-width: 576px) {
-  .dash-comp__table .num { width: 5rem; }
+.forma-data {
+  flex: 0 0 auto;
+  font-size: .8125rem;
+  opacity: .85;
+  font-variant-numeric: tabular-nums;
 }

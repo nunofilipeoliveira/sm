@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { empty, Observable } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
+import { PermissaoService, VER_FICHAS } from './permissao.service';
 import { EquipaData } from '../pages/equipa/equipaData';
 
 
@@ -44,7 +46,7 @@ export class EquipaService {
   equipa!: EquipaData;
   body_json: string = "";
 
-  constructor(private http: HttpClient) {
+  constructor(private http: HttpClient, private permissaoService: PermissaoService) {
   }
 
 
@@ -163,7 +165,9 @@ export class EquipaService {
        // Load equipa from localStorage or API
        const equipaId = localStorage.getItem("idequipa_escalao");
        if (equipaId) {
-         return this.getEquipabyID(equipaId);
+         // Sem "Ver fichas" o perfil não recebe as fichas completas (getEquipa é-lhe negado): usa a versão light.
+         return this.permissaoService.garantir().pipe(
+           switchMap(() => this.permissaoService.tem(VER_FICHAS) ? this.getEquipabyID(equipaId) : this.getEquipabyIDLight(equipaId)));
        } else {
          // Return an observable that emits null if no equipa ID is found
          return new Observable(subscriber => {

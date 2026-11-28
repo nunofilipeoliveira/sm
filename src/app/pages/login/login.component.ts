@@ -9,6 +9,7 @@ import { EquipaService } from '../../services/equipa.service';
 import { ActivatedRoute } from '@angular/router';
 import { ClubConfigService } from '../../services/club-config.service';
 import { FuncionalidadeService, MICRO_CICLO } from '../../services/funcionalidade.service';
+import { PermissaoService } from '../../services/permissao.service';
 
 
 @Component({
@@ -35,7 +36,7 @@ export class LoginComponent implements OnInit{
   // Imagem de fundo do login
   loginBackgroundImage: string = '';
 
-  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService, private funcionalidadeService: FuncionalidadeService) { }
+  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService, private funcionalidadeService: FuncionalidadeService, private permissaoService: PermissaoService) { }
 
   ngOnInit(){
 
@@ -96,6 +97,7 @@ this.route.queryParams.subscribe(params => {
             // Armazena os dados de login (incluindo o token, se a interface loginData foi atualizada)
             this.loginws.setLogin(this.loginwsdata);
             this.funcionalidadeService.limpar(); // a sessão nova lê a configuração atual do clube
+            this.permissaoService.limpar(); // e as permissões atuais do perfil
 
             localStorage.removeItem('token');
             localStorage.setItem('token', JSON.stringify(this.loginwsdata));
@@ -157,7 +159,7 @@ redirect(longids: loginData) {
         const idequipa = localStorage.getItem('idequipa_escalao');
         if (idequipa) {
           this.router.navigate(['/', { skipLocationChange: true }]).then(() => {
-            this.router.navigate(['/dashboard']);
+            this.router.navigate([this.loginws.paginaEntrada()]);
           });
         }
         // Caso contrário, o modal permanece aberto (não faz nada)
@@ -165,7 +167,7 @@ redirect(longids: loginData) {
     } else if (longids.escalaoEpoca && longids.escalaoEpoca.length === 1) {
       localStorage.setItem('descritivo_escalao', longids.escalaoEpoca[0].descritivo_escalao);
       localStorage.setItem('idequipa_escalao', longids.escalaoEpoca[0].id_escalao_epoca.toString());
-      this.router.navigate(['dashboard']);
+      this.router.navigate([this.loginws.paginaEntrada()]);
     } else {
       console.warn("Nenhum escalão encontrado para redirecionamento.");
       this.erroLogin = true; // Ou outra mensagem de erro

@@ -13,6 +13,7 @@ import { EquipaData } from '../equipa/equipaData';
 import { environment } from '../../../environments/environment';
 import { PerformanceService, PerformanceResumoJogadorData, PerformanceEvolucaoTreinoData } from '../../services/performance.service';
 import { PerformanceConfigService } from '../../services/performance-config.service';
+import { EDITAR_FICHAS, PermissaoService, VER_PERFORMANCE } from '../../services/permissao.service';
 
 
 @Component({
@@ -39,6 +40,11 @@ export class FichaJogadorComponent implements OnInit {
   public linkAtivacaoAtleta: string = '';
 
   public canViewPerformance: boolean = false;
+
+  /** Editar a ficha e as fotos: o ATLETA (a própria, com os campos bloqueados) ou quem tem "Editar fichas". */
+  get podeEditar(): boolean {
+    return this.isAtleta || this.permissaoService.tem(EDITAR_FICHAS);
+  }
   public performanceData: PerformanceResumoJogadorData | null = null;
   public showPerformance: boolean = false;
 
@@ -122,7 +128,7 @@ export class FichaJogadorComponent implements OnInit {
   private pinchStartDistance: number = 0;
   private pinchStartUserScale: number = 1;
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService, private jogoService: JogoService, private performanceService: PerformanceService, private perfConfigService: PerformanceConfigService) {
+  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService, private jogoService: JogoService, private performanceService: PerformanceService, private perfConfigService: PerformanceConfigService, private permissaoService: PermissaoService) {
     this.jogadorData = {
       id: 0,
       nome: "",
@@ -164,7 +170,7 @@ export class FichaJogadorComponent implements OnInit {
     if (this.isAdmin) {
       this.carregarAcessoAtleta(idJogador);
     }
-    this.canViewPerformance = (perfilAtual === 'ADMIN' || perfilAtual === 'TREINADOR');
+    this.canViewPerformance = this.permissaoService.tem(VER_PERFORMANCE); // carregadas pelo PermissaoGuard da rota
     if (this.canViewPerformance) {
       this.aplicarConfigPerformanceParaFicha(idJogador);
     }
@@ -1117,8 +1123,7 @@ export class FichaJogadorComponent implements OnInit {
     }
     this.performanceService.getPerformanceConfig(idEquipaAtual).subscribe({
       next: (config) => {
-        const perfil = this.loginservice.getLoginData()?.perfil;
-        const perfilPermite = (perfil === 'ADMIN' || perfil === 'TREINADOR');
+        const perfilPermite = this.permissaoService.tem(VER_PERFORMANCE);
         this.canViewPerformance = perfilPermite && !!config?.permitir_registo && !!config?.permitir_visualizacao;
         if (this.canViewPerformance) {
           this.carregarPerformance(idJogador);

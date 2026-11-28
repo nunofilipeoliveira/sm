@@ -6,6 +6,10 @@
   </div>
 
   <div class="container-fluid" *ngIf="!spinner">
+    <div class="alert alert-warning" role="status" *ngIf="erroPermissoes">
+      Não foi possível carregar as permissões do seu perfil: as fichas e as outras áreas ficam indisponíveis.
+      Recarregue a página para tentar de novo.
+    </div>
     <!-- Jogadores Section -->
     <div class="modern-card shadow mb-4">
       <div class="card-header-modern">
@@ -21,7 +25,7 @@
 
       <div class="card-body-modern">
         <div class="jogadores-grid">
-          <div *ngFor="let jogador of equipaData?.jogadores" class="jogador-card" (click)="doFichaAtleta(jogador.id)">
+          <div *ngFor="let jogador of equipaData?.jogadores" class="jogador-card" [class.sem-ficha]="!podeAbrirFichas" (click)="doFichaAtleta(jogador.id)">
             <div class="jogador-content">
               <div class="jogador-avatar">
                 <img src="assets/img/jogadores/{{jogador.id}}_avatar.jpg"
@@ -37,7 +41,7 @@
                   </span>
                 </div>
               </div>
-              <div class="jogador-action">
+              <div class="jogador-action" *ngIf="podeAbrirFichas">
                 <button aria-label="Ver ficha do atleta" type="button" class="btn-modern" (click)="doFichaAtleta(jogador.id); $event.stopPropagation()">
                   <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                 </button>
@@ -63,7 +67,7 @@
 
       <div class="card-body-modern">
         <div class="staff-grid">
-          <div *ngFor="let stafItem of equipaData.staff" class="staff-card" (click)="doFichaStaff(stafItem.id, stafItem.id_jogador)">
+          <div *ngFor="let stafItem of equipaData.staff" class="staff-card" [class.sem-ficha]="!podeAbrirFichas" (click)="doFichaStaff(stafItem.id, stafItem.id_jogador)">
             <div class="staff-content">
               <div class="staff-avatar">
                 <img src="assets/img/jogadores/{{stafItem.id}}_avatar_staff.jpg"
@@ -76,7 +80,7 @@
                   <span class="role-badge">{{stafItem.tipo}}</span>
                 </div>
               </div>
-              <div class="staff-action">
+              <div class="staff-action" *ngIf="podeAbrirFichas">
                 <button aria-label="Ver ficha do staff" type="button" class="btn-modern" (click)="doFichaStaff(stafItem.id, stafItem.id_jogador); $event.stopPropagation()">
                   <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                 </button>

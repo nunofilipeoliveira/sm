@@ -230,6 +230,27 @@ export class GestaoutilizadorComponent implements OnInit {
     return (this.utilizador?.perfil ?? '').toUpperCase() === 'ATLETA';
   }
 
+  // Conta ligada a uma ficha de staff: o perfil vem da função no plantel (só ADMIN ou o perfil atual; o backend recusa com 409)
+  get isContaStaff(): boolean {
+    return this.utilizador?.idStaff != null;
+  }
+
+  // Numa conta de staff (exceto ADMIN) as equipas vêm do plantel e não se editam aqui
+  get equipasSoLeitura(): boolean {
+    return this.isContaStaff && (this.utilizador?.perfil ?? '').toUpperCase() !== 'ADMIN';
+  }
+
+  textoPerfil(perfil: string | null | undefined): string {
+    switch ((perfil ?? '').toUpperCase()) {
+      case 'ADMIN': return 'Administrador';
+      case 'TREINADOR': return 'Treinador';
+      case 'STAFF': return 'Staff';
+      case 'UTILIZADOR': return 'Utilizador';
+      case 'ATLETA': return 'Atleta';
+      default: return perfil ?? '';
+    }
+  }
+
   // O ADMIN não se pode desativar nem tirar o próprio perfil ADMIN (o servidor também recusa com 409)
   get isPropriaConta(): boolean {
     return !!this.utilizador?.id && this.utilizador.id === this.loginws.getLoginData()?.id;
@@ -263,7 +284,10 @@ export class GestaoutilizadorComponent implements OnInit {
     // Simulação de sucesso:
     this.utilizador = { ...this.novoUtilizador }; // Atualiza o utilizador exibido
 
-    if (!this.isContaAtleta) this.loginws.updateUserWithEscaloes(this.utilizador.id, this.escaloesApresentacao.filter(e => e.check).map(e => e.id)).subscribe({
+    // Conta de staff: as equipas só se gravam se for ADMIN antes e depois (senão o servidor recusa ou recalcula-as do plantel)
+    const equipasSoLeitura = this.isContaStaff &&
+      ((anterior.perfil ?? '').toUpperCase() !== 'ADMIN' || (this.utilizador.perfil ?? '').toUpperCase() !== 'ADMIN');
+    if (!this.isContaAtleta && !equipasSoLeitura) this.loginws.updateUserWithEscaloes(this.utilizador.id, this.escaloesApresentacao.filter(e => e.check).map(e => e.id)).subscribe({
       next: (response) => {
         console.log('Utilizador atualizado com sucesso:', response);
         this.utilizador = { ...this.novoUtilizador }; // Atualiza o utilizador exibido
@@ -280,6 +304,11 @@ export class GestaoutilizadorComponent implements OnInit {
         console.log('Utilizador atualizado com sucesso:', response);
         this.utilizador = { ...this.novoUtilizador }; // Atualiza o utilizador exibido
         this.fecharModal();
+        // Conta de staff que deixa de ser ADMIN: o servidor grava o perfil e as equipas do plantel; mostrar os gravados
+        if (this.isContaStaff && (anterior.perfil ?? '').toUpperCase() === 'ADMIN' && (this.utilizador.perfil ?? '').toUpperCase() !== 'ADMIN') {
+          this.escaloesApresentacao = [];
+          this.carregarUtilizador(this.utilizador.id);
+        }
       },
       error: (err) => {
         console.error('Erro ao atualizar utilizador:', err);

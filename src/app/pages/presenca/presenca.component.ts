@@ -10,6 +10,7 @@ import { PoppupMotivoComponent } from '../poppup-motivo/poppup-motivo.component'
 import { JogadorSeleccaoComponent } from '../jogador-seleccao/jogador-seleccao.component';
 import { EquipaService } from '../../services/equipa.service';
 import { LoginServiceService } from '../../services/login-service.service';
+import { PermissaoService, VER_PERFORMANCE } from '../../services/permissao.service';
 import { environment } from '../../../environments/environment';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
 import { PerformanceService } from '../../services/performance.service';
@@ -66,7 +67,7 @@ export class PresencaComponent implements OnInit {
     }
   }
 
-  constructor(private route: ActivatedRoute, private presencaService: PresencaService, private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private loginws: LoginServiceService, private performanceService: PerformanceService) {
+  constructor(private route: ActivatedRoute, private presencaService: PresencaService, private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private loginws: LoginServiceService, private performanceService: PerformanceService, private permissaoService: PermissaoService) {
 
     this.presencaData = {
       id: 0,
@@ -85,8 +86,7 @@ export class PresencaComponent implements OnInit {
   ngOnInit() {
 
     this.loginws.getLoginData().perfil === 'ADMIN' ? this.isAdmin = true : this.isAdmin = false;
-    const perfilAtual = this.loginws.getLoginData().perfil;
-    this.canRatePerformance = (perfilAtual === 'ADMIN' || perfilAtual === 'TREINADOR');
+    this.canRatePerformance = this.permissaoService.tem(VER_PERFORMANCE); // carregadas pelo PermissaoGuard da rota
     console.log('PresencaComponent | ngOnInit | isAdmin:', this.isAdmin);
 
     const routeParams = this.route.snapshot.paramMap;
@@ -368,8 +368,7 @@ export class PresencaComponent implements OnInit {
     if (parmIdEquipa <= 0) { return; }
     this.performanceService.getPerformanceConfig(parmIdEquipa).subscribe({
       next: (config) => {
-        const perfil = this.loginws.getLoginData().perfil;
-        const perfilPermite = (perfil === 'ADMIN' || perfil === 'TREINADOR');
+        const perfilPermite = this.permissaoService.tem(VER_PERFORMANCE);
         this.canRatePerformance = perfilPermite && !!config?.permitir_registo && !!config?.permitir_visualizacao;
       },
       error: (error) => {

@@ -341,6 +341,11 @@ a { color: var(--sm-primary); }
 
   nav { display: none; }
   .copyright { float: none; text-align: right; }
+
+  // Marca da aplicação: o mesmo recorte do ícone do login (login.component.css, .login-card__app)
+  .sm-marca { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .sm-marca__icone { display: block; width: 40px; height: 20px; overflow: hidden; }
+  .sm-marca__icone img { display: block; width: 40px; height: 40px; margin-top: -10px; mix-blend-mode: multiply; }
 }
 
 .sm-overlay { display: none; }

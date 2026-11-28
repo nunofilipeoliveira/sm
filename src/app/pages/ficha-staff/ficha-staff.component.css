@@ -571,3 +571,27 @@ button[aria-expanded="true"] i.nc-icon {
     padding: 16px;
   }
 }
+
+/* Cartão "Acesso de staff" */
+.acesso-nota {
+  font-size: 0.85rem;
+  color: #6c757d;
+  margin-bottom: 12px;
+}
+
+.acesso-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.acesso-acoes .btn {
+  margin: 0;
+}
+
+.acesso-feito {
+  font-size: 0.75rem;
+  color: #3f8a4b;
+  white-space: nowrap;
+}

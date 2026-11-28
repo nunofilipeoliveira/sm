@@ -69,13 +69,13 @@
             </div>
 
             <div class="jogo-actions-mobile">
-              <div ngbDropdown class="d-inline-block" (click)="$event.stopPropagation()">
+              <div *ngIf="podeEditarJogos || jogo.estado !== 'REGISTADO'" ngbDropdown class="d-inline-block" (click)="$event.stopPropagation()">
                 <button aria-label="Ações do jogo" class="btn-action-mobile" ngbDropdownToggle>
                   <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
                 </button>
 
                 <div ngbDropdownMenu class="dropdown-menu-modern">
-                  <button *ngIf="jogo.estado === 'REGISTADO'" ngbDropdownItem (click)="verConvocatoria(jogo.id)">
+                  <button *ngIf="jogo.estado === 'REGISTADO' && podeEditarJogos" ngbDropdownItem (click)="verConvocatoria(jogo.id)">
                     Convocatória
                   </button>
 
@@ -83,11 +83,11 @@
                     Ver Jogo
                   </button>
 
-                  <button ngbDropdownItem (click)="editarJogo(jogo, content)">
+                  <button *ngIf="podeEditarJogos" ngbDropdownItem (click)="editarJogo(jogo, content)">
                     Editar
                   </button>
 
-                  <button ngbDropdownItem (click)="apagarJogo(jogo)">
+                  <button *ngIf="podeEditarJogos && !isStaff" ngbDropdownItem (click)="apagarJogo(jogo)">
                     Apagar
                   </button>
                 </div>
@@ -101,11 +101,11 @@
     <!-- Empty State -->
     <div *ngIf="jogos.length === 0" class="empty-state-modern">
       <h5>Nenhum jogo encontrado</h5>
-      <p class="text-muted">Clique em "Adicionar Novo Jogo" para começar a adicionar jogos.</p>
+      <p class="text-muted" *ngIf="podeEditarJogos && !isStaff">Clique em "Adicionar Novo Jogo" para começar a adicionar jogos.</p>
     </div>
 
     <!-- Add Game Button -->
-    <div class="text-center mt-4">
+    <div class="text-center mt-4" *ngIf="podeEditarJogos && !isStaff">
       <button class="btn-add-modern" (click)="adicionarJjogo(content)">
         Adicionar Novo Jogo
       </button>

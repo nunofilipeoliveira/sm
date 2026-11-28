@@ -15,7 +15,12 @@
             </ul>
         </nav>
         <div class="copyright">
-            &copy; {{test | date: 'yyyy'}}, Nuno Oliveira
+            <!-- Marca da aplicação, igual à do rodapé do login -->
+            <span class="sm-marca">
+                <span class="sm-marca__icone"><img src="assets/favicon.ico" alt=""></span>
+                <span>Sports Manager</span>
+                <span>&copy; {{test | date: 'yyyy'}}</span>
+            </span>
         </div>
     </div>
 </footer>

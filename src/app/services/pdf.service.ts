@@ -404,7 +404,11 @@ export class PdfService {
 
           <!-- Footer -->
           <div style="margin-top: 10px; text-align: center; font-size: 9px; color: #000000; border-top: 1px solid #000000; padding-top: 5px;">
-            Sport Manager - ${new Date().getFullYear()}
+            <!-- Marca da aplicação: o ícone recortado como no login (faixa central 2:1), em tamanho de texto -->
+            <span style="display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;">
+              <span style="display: block; width: 24px; height: 12px; overflow: hidden;"><img src="assets/favicon.ico" alt="" style="display: block; width: 24px; height: 24px; margin-top: -6px;"></span>
+              <span>SM - Sports Manager - ${new Date().getFullYear()}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -445,7 +449,7 @@ export class PdfService {
         scrollX: 0,
         scrollY: 0
       });
-      this.composeAttendancePDF(canvas, dados);
+      this.composeAttendancePDF(canvas, dados, await this.carregaIconeSM());
     } finally {
       document.body.removeChild(el);
     }
@@ -779,7 +783,8 @@ export class PdfService {
   /** Compõe o PDF numa única página A4 paisagem, com escala proporcional */
   private composeAttendancePDF(
     fullCanvas: HTMLCanvasElement,
-    data: AttendanceExportData
+    data: AttendanceExportData,
+    icone: string | null
   ): void {
     const pdf = new jsPDF('landscape', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -805,9 +810,39 @@ export class PdfService {
     pdf.setFontSize(8);
     pdf.setTextColor(120, 120, 120);
     pdf.text(`${data.clubeNome} - Controlo de Presencas - ${data.periodo}`, 12, rodapeY);
+    // Marca da aplicação à direita, como no rodapé do PDF do Micro Ciclo
+    const xMarca = pageWidth - 12;
+    pdf.text('SM - Sports Manager', xMarca, rodapeY, { align: 'right' });
+    if (icone) {
+      pdf.addImage(icone, 'PNG', xMarca - pdf.getTextWidth('SM - Sports Manager') - 7.5, rodapeY - 3, 6, 3);
+    }
 
     const nome = (valor: string): string => (valor || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     pdf.save(`Presencas_${nome(data.clubeNome)}_${nome(data.escalao)}_${data.dataFicheiro}.pdf`);
+  }
+
+  /**
+   * O ícone da aplicação (assets/favicon.ico) recortado como no login (faixa central 2:1), em dataURL PNG para o jsPDF.
+   * Mesmo recorte do MicroCicloPdfService.carregaIconeSM. Se falhar, o rodapé fica só com o texto.
+   */
+  private carregaIconeSM(): Promise<string | null> {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const lado = Math.min(img.naturalWidth, img.naturalHeight) || 64;
+          const canvas = document.createElement('canvas');
+          canvas.width = 120;
+          canvas.height = 60;
+          canvas.getContext('2d')!.drawImage(img, 0, lado * 0.25, lado, lado * 0.5, 0, 0, 120, 60);
+          resolve(canvas.toDataURL('image/png'));
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = 'assets/favicon.ico';
+    });
   }
 
   private formatDate(date: any): string {

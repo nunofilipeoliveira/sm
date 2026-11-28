@@ -2,6 +2,7 @@ import { PresencaService } from './../../services/presenca.service';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { EquipaService } from '../../services/equipa.service';
+import { EDITAR_FICHAS, PermissaoService } from '../../services/permissao.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FiltroJogadorPipe } from './filtroJogador.pipe';
@@ -38,7 +39,14 @@ export class JogadorSeleccaoComponent implements OnInit {
   public mensagemSemSelecao: 'alert' | 'inline' = 'alert';
   public avisoSemSelecao = '';
 
-  constructor(private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal) { }
+
+  /** Criar fichas novas só com a permissão "Editar fichas". */
+  get podeCriarFichas(): boolean {
+    return this.permissaoService.tem(EDITAR_FICHAS);
+  }
+
+  constructor(private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal,
+    private permissaoService: PermissaoService) { }
 
 
 

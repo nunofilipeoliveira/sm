@@ -6,6 +6,7 @@ import { concatMap } from 'rxjs/operators';
 import { EquipaService } from '../../../services/equipa.service';
 import { ImportacaoService } from '../../../services/importacao.service';
 import { ConfirmacaoService } from '../../../services/confirmacao.service';
+import { LoginServiceService } from '../../../services/login-service.service';
 import { mensagemErroLista } from '../convite-link';
 import { EncodingCsv, LeituraCsv, LinhaCsv, SeparadorCsv, descarregaCsv, descodifica, detetaSeparador, leCsv } from './csv-leitor';
 import { CampoImportacao, FUNCOES_STAFF, TipoImportacao, camposDe, sugereMapeamento } from './importacao-campos';
@@ -114,10 +115,16 @@ export class AdminImportarComponent implements OnInit {
   finais: LinhaFinal[] = [];
   paginaFinal = 1;
 
+  // Só para o ecrã: a importação é só de super-utilizadores, mas quem recusa é o backend (403)
+  readonly superUtilizador: boolean;
+
   constructor(private equipaService: EquipaService, private importacaoService: ImportacaoService,
-    private confirmacao: ConfirmacaoService) { }
+    private confirmacao: ConfirmacaoService, loginService: LoginServiceService) {
+    this.superUtilizador = loginService.isSuperUtilizador();
+  }
 
   ngOnInit(): void {
+    if (!this.superUtilizador) { return; }
     this.equipaService.getEquipasPorEpoca().subscribe({
       next: (lista) => { this.equipas = Array.isArray(lista) ? lista : []; },
       error: () => { this.erroEquipas = 'Não foi possível carregar as equipas da época atual. Pode importar sem equipa.'; }
@@ -309,7 +316,7 @@ export class AdminImportarComponent implements OnInit {
 
   // ===== Passo 4: pré-visualização =====
   validar(): void {
-    if (!this.podeValidar || !this.leitura) { return; }
+    if (!this.superUtilizador || !this.podeValidar || !this.leitura) { return; }
     const { campos, colunas } = this.colunasPedido();
     const pedido: PedidoImportacao = {
       tipo: this.tipo,
@@ -369,7 +376,7 @@ export class AdminImportarComponent implements OnInit {
     if (status === 401) { return 'Sessão expirada, entre novamente.'; }
     if (status === 413) { return 'O pedido é demasiado grande para enviar; divida o ficheiro.'; }
     if (status === 404) { return 'A importação ainda não está disponível neste servidor.'; }
-    return mensagemErroLista(err, 'Não tem permissão para importar neste clube.', omissao);
+    return mensagemErroLista(err, 'Sem permissão para importar.', omissao);
   }
 
   vazio(v: string | null | undefined): boolean {
@@ -516,7 +523,7 @@ export class AdminImportarComponent implements OnInit {
   }
 
   async gravar(): Promise<void> {
-    if (!this.validado || this.aGravar || !this.leitura) { return; }
+    if (!this.superUtilizador || !this.validado || this.aGravar || !this.leitura) { return; }
     this.avisoGravar = '';
     const { envios, locais } = this.plano();
     if (envios.length === 0) {

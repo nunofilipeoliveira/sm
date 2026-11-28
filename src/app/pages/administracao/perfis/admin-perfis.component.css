@@ -1,0 +1,199 @@
+/* Perfis e permissões: um bloco por perfil; lado a lado em ecrãs largos (lê-se como uma grelha), empilhados em mobile */
+.ap-ajuda {
+  max-width: 70ch;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ap-aviso {
+  max-width: 70ch;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-warning-line);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  color: var(--sm-ink);
+  font-size: 0.875rem;
+}
+
+.ap-aviso .fa-triangle-exclamation {
+  margin-right: 4px;
+  color: var(--sm-warning-ink);
+}
+
+/* Legenda: o que cada permissão permite */
+.ap-legenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px 24px;
+  margin: 0 0 20px;
+}
+
+.ap-legenda-item dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.ap-legenda-item dd {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--sm-ink-2);
+}
+
+.ap-grelha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.ap-perfil {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--sm-line);
+  border-top: 4px solid var(--sm-primary);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+}
+
+/* Com alterações por gravar, a linha de cima passa à cor de aviso */
+.ap-perfil.ap-por-gravar {
+  border-top-color: var(--sm-warning);
+}
+
+.ap-admin {
+  border-top-color: var(--sm-line);
+  background: var(--sm-surface-2, #f6f7f9);
+}
+
+.ap-nome {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--sm-ink);
+}
+
+.ap-nome .fa-lock {
+  margin-right: 4px;
+  color: var(--sm-ink-2);
+}
+
+.ap-descricao {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--sm-ink-2);
+}
+
+.ap-bloqueio {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--sm-warning-ink);
+}
+
+.ap-lista {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.ap-item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  border-top: 1px solid var(--sm-line);
+}
+
+/* "Editar" depende de "Ver" (R6): recuado, com um traço que o liga à linha de cima */
+.ap-item.ap-dep {
+  padding-left: 22px;
+  border-top: 0;
+}
+
+.ap-item.ap-dep::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 8px;
+  height: 50%;
+  border-left: 2px solid var(--sm-line);
+  border-bottom: 2px solid var(--sm-line);
+  border-bottom-left-radius: 4px;
+}
+
+.ap-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* alvo de toque */
+  margin: 0;
+  padding-left: 0;
+}
+
+/* Fora de .form-check, a regra do paper-dashboard que esconde as checkboxes não se aplica; fica explícito na mesma */
+.ap-switch .form-check-input {
+  position: static;
+  opacity: 1;
+  visibility: visible;
+  float: none;
+  flex: none;
+  margin: 0;
+  width: 2.75em;
+  height: 1.5em;
+  cursor: pointer;
+}
+
+.ap-switch .form-check-input:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 2px;
+}
+
+.ap-switch .form-check-input:disabled {
+  cursor: not-allowed;
+}
+
+.ap-rotulo {
+  margin: 0;
+  padding-left: 0;
+  font-size: 0.9rem;
+  color: var(--sm-ink);
+  cursor: pointer;
+}
+
+.ap-omissao {
+  font-size: 0.75rem;
+  color: var(--sm-ink-2);
+}
+
+.ap-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ap-acoes .btn {
+  min-height: 44px;
+  margin: 0;
+}
+
+.ap-repor {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.ap-pendente {
+  display: block;
+  min-height: 1.2em;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--sm-warning-ink);
+}

@@ -812,15 +812,15 @@
         Voltar
       </button>
       <div class="d-flex gap-2">
-        <button type="button" *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
+        <button type="button" *ngIf="jogo.estado==='INICIADO' && !mostrarRegisto && podeEditarJogo" class="btn btn-warning btn-lg"
           (click)="registarInformacaoJogo()">
           Registar Informação do Jogo
         </button>
-        <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto && !isAtleta" class="btn btn-warning btn-lg"
+        <button type="button" *ngIf="jogo.estado==='CONCLUIDO' && !mostrarRegisto && podeEditarJogo" class="btn btn-warning btn-lg"
           (click)="editarJogo()">
           Editar
         </button>
-        <button class="btn btn-info btn-lg" *ngIf="!isAtleta" (click)="verConvocatoria(jogo.id)">
+        <button class="btn btn-info btn-lg" *ngIf="podeEditarJogo" (click)="verConvocatoria(jogo.id)">
           Convocatória
         </button>
 
@@ -849,7 +849,7 @@
             <button class="btn btn-info btn-view-mode" (click)="alternarModoVisualizacaoLicencas()" [title]="modoVisualizacaoLicencas === 'slide' ? 'Modo Lista' : 'Modo Slide'" [attr.aria-label]="modoVisualizacaoLicencas === 'slide' ? 'Modo Lista' : 'Modo Slide'">
               <i class="fa-solid" aria-hidden="true" [ngClass]="modoVisualizacaoLicencas === 'slide' ? 'fa-list' : 'fa-table-cells-large'"></i>
             </button>
-            <button *ngIf="!modoEdicaoLicencas" class="btn btn-warning btn-edit-mode" (click)="toggleModoEdicaoLicencas()" title="Modo Edição">
+            <button *ngIf="!modoEdicaoLicencas && podeEditarLicencas" class="btn btn-warning btn-edit-mode" (click)="toggleModoEdicaoLicencas()" title="Modo Edição">
               Editar
             </button>
             <button *ngIf="modoEdicaoLicencas" class="btn btn-success btn-save-mode" (click)="guardarAlteracoesLicencas()" [disabled]="guardandoLicencas" title="Guardar Alterações">

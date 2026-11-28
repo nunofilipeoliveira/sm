@@ -1,144 +1,248 @@
-<!-- Mobile-First Modern Design for Login History -->
-<div class="modern-login-history">
-
-  <!-- Floating Action Button for Filters (Mobile) -->
-  <button aria-label="Mostrar filtros" class="fab-filter" (click)="toggleFilters()" [class.active]="showFilters">
-    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-  </button>
-
-  <!-- Compact Header -->
-  <div class="header-section">
-    <div class="header-content">
-      <div class="header-title">
+<div class="container-fluid hl-pagina">
+  <div class="card">
+    <div class="card-body">
+      <div class="seccao-topo">
         <div>
-          <h1>Histórico de Logins</h1>
-          <p>{{ filteredHistorico.length }} acessos registados</p>
+          <h5 id="titulo-hl">Histórico de logins</h5>
+          <span class="sub-linha" *ngIf="!spinner && !erro" aria-live="polite">
+            {{ filtrados.length }} {{ filtrados.length === 1 ? 'login' : 'logins' }} de {{ totalUtilizadores }}
+            {{ totalUtilizadores === 1 ? 'utilizador' : 'utilizadores' }},
+            {{ inicio | date:'dd/MM/yyyy' }} a {{ fim | date:'dd/MM/yyyy' }}
+          </span>
+        </div>
+        <div class="seccao-acoes">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="exportarCsv()"
+            [disabled]="filtrados.length === 0">
+            <i class="fa-solid fa-file-csv me-1" aria-hidden="true"></i>Exportar CSV
+          </button>
         </div>
       </div>
-      <div class="header-actions">
-        <button class="view-toggle" (click)="toggleViewMode()" [attr.aria-label]="viewMode === 'list' ? 'Ver em grelha' : 'Ver em lista'">
-          <i class="fa-solid" aria-hidden="true" [ngClass]="viewMode === 'list' ? 'fa-table-cells-large' : 'fa-list'"></i>
-        </button>
-      </div>
-    </div>
-  </div>
 
-  <!-- Collapsible Filters Panel -->
-  <div class="filters-panel" [class.expanded]="showFilters">
-    <div class="filters-content">
-      <div class="filter-group">
-        <label class="filter-label">
-          Utilizador
-        </label>
-        <select class="filter-select" [(ngModel)]="selectedUser" (change)="onFilterChange()">
-          <option value="">Todos os utilizadores</option>
-          <option *ngFor="let user of uniqueUsers" [value]="user">{{ user }}</option>
-        </select>
+      <div *ngIf="erro" class="alert alert-danger d-flex flex-wrap align-items-center gap-2" role="alert">
+        <span>{{ erro }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger m-0" (click)="carregar()">Tentar de novo</button>
       </div>
 
-      <div class="filter-row">
-        <div class="filter-group half">
-          <label class="filter-label">
-            Data Inicial
-          </label>
-          <input type="date" class="filter-input" [(ngModel)]="dataInicial" (change)="onFilterChange()">
+      <div *ngIf="spinner" class="carregar" role="status">
+        <span class="spinner-border text-primary" aria-hidden="true"></span>
+        <span class="visually-hidden">A carregar o histórico</span>
+      </div>
+
+      <ng-container *ngIf="!spinner && !erro">
+        <!-- Período -->
+        <div class="contadores hl-periodo" role="group" aria-label="Período">
+          <button *ngFor="let p of periodos" type="button" class="btn btn-sm"
+            [ngClass]="periodo === p.id ? 'btn-primary' : 'btn-outline-secondary'"
+            [attr.aria-pressed]="periodo === p.id" (click)="escolherPeriodo(p.id)">{{ p.rotulo }}</button>
         </div>
-        <div class="filter-group half">
-          <label class="filter-label">
-            Data Final
-          </label>
-          <input type="date" class="filter-input" [(ngModel)]="dataFinal" (change)="onFilterChange()">
+
+        <div class="hl-filtros">
+          <ng-container *ngIf="periodo === 'personalizado'">
+            <div class="campo">
+              <label for="hl-de" class="form-label">De</label>
+              <input id="hl-de" type="date" class="form-control" [(ngModel)]="dataInicial" (change)="aplicar()"
+                [attr.aria-invalid]="!!erroDatas" aria-describedby="hl-erro-datas">
+            </div>
+            <div class="campo">
+              <label for="hl-ate" class="form-label">Até</label>
+              <input id="hl-ate" type="date" class="form-control" [(ngModel)]="dataFinal" (change)="aplicar()"
+                [attr.aria-invalid]="!!erroDatas" aria-describedby="hl-erro-datas">
+            </div>
+          </ng-container>
+          <div class="campo" *ngIf="muitosClubes">
+            <label for="hl-clube" class="form-label">Clube</label>
+            <select id="hl-clube" class="form-select" [(ngModel)]="clube" (change)="mudarClube()">
+              <option value="">Todos os clubes</option>
+              <option *ngFor="let c of clubes" [value]="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="hl-user" class="form-label">Utilizador</label>
+            <select id="hl-user" class="form-select" [(ngModel)]="utilizador" (change)="aplicar()">
+              <option value="">Todos os utilizadores</option>
+              <option *ngFor="let u of utilizadores" [value]="u.chave">{{ u.rotulo }}</option>
+            </select>
+          </div>
+          <div class="campo campo-pesquisa">
+            <label for="hl-pesquisa" class="form-label">Pesquisar</label>
+            <input id="hl-pesquisa" type="search" class="form-control" placeholder="Utilizador ou clube"
+              [(ngModel)]="pesquisa" (ngModelChange)="aplicar()" autocomplete="off">
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Mini Statistics Bar -->
-  <div class="stats-bar">
-    <div class="stat-item" *ngFor="let stat of statsData">
-      <div class="stat-content">
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
-      </div>
-    </div>
-  </div>
+        <p id="hl-erro-datas" class="hl-aviso hl-aviso-erro" *ngIf="erroDatas" role="alert">{{ erroDatas }}</p>
 
-  <!-- Loading State -->
-  <div class="loading-container" *ngIf="spinner">
-    <div class="loading-spinner">
-      <div class="spinner-ring"></div>
-      <p>Carregando dados...</p>
-    </div>
-  </div>
+        <div class="hl-linha-filtros">
+          <p class="hl-nota" *ngIf="historicoCortado && maisAntigo">
+            <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+            O servidor só devolve os {{ linhas.length }} logins mais recentes, desde {{ maisAntigo | date:'dd/MM/yyyy HH:mm' }}.
+            Os logins anteriores não entram nas contas.
+          </p>
+          <button *ngIf="temFiltros" type="button" class="btn btn-link btn-sm limpar" (click)="limparFiltros()">
+            Limpar filtros
+          </button>
+        </div>
 
-  <!-- Timeline/List View -->
-  <div class="timeline-container" *ngIf="!spinner">
+        <div *ngIf="filtrados.length === 0 && !erroDatas" class="hl-vazio">
+          <p class="mb-2">Não há logins para estes filtros.</p>
+          <button *ngIf="temFiltros" type="button" class="btn btn-outline-primary btn-sm m-0" (click)="limparFiltros()">Limpar filtros</button>
+        </div>
 
-    <!-- List View -->
-    <div class="timeline-list" *ngIf="viewMode === 'list'">
-      <div class="timeline-item ultra-compact"
-           *ngFor="let linhaHistorico of filteredHistorico | slice:(currentPage * pageSize):(currentPage * pageSize + pageSize); let i = index">
+        <ng-container *ngIf="filtrados.length > 0">
+          <!-- Indicadores -->
+          <dl class="hl-indicadores">
+            <div><dt>Logins</dt><dd>{{ filtrados.length }}</dd></div>
+            <div><dt>Utilizadores</dt><dd>{{ totalUtilizadores }}</dd></div>
+            <div><dt>Média por dia</dt><dd>{{ mediaDia }}</dd></div>
+            <div><dt>Hora com mais logins</dt><dd>{{ horaPico }}</dd></div>
+          </dl>
 
-        <div class="single-line-record ultra-compact">
-          <div class="record-avatar">
-            <div class="user-avatar tiny" [style.background]="getUserColor(linhaHistorico.nome)">
-              {{ linhaHistorico.nome.charAt(0).toUpperCase() }}
+          <!-- Gráficos (valores também em tabela) -->
+          <div class="hl-graficos">
+            <figure *ngFor="let g of graficos" class="hl-grafico" [class.hl-largo]="g.largo" [attr.aria-labelledby]="'hl-g-' + g.id">
+              <figcaption id="{{ 'hl-g-' + g.id }}">
+                <span class="hl-g-titulo">{{ g.titulo }}</span>
+                <span class="hl-g-resumo">{{ g.resumo }}</span>
+              </figcaption>
+              <div class="hl-canvas" [style.height.px]="g.horizontal ? 40 + g.labels.length * 32 : null">
+                <canvas #grafico role="img" [attr.aria-label]="g.titulo + '. ' + g.resumo"></canvas>
+              </div>
+              <details class="hl-valores">
+                <summary>Ver valores</summary>
+                <div class="hl-valores-lista">
+                  <table class="table table-sm mb-0">
+                    <caption class="visually-hidden">{{ g.titulo }}</caption>
+                    <thead><tr><th scope="col">{{ g.id === 'clubes' ? 'Clube' : 'Período' }}</th><th scope="col" class="text-end">Logins</th></tr></thead>
+                    <tbody>
+                      <tr *ngFor="let l of g.labels; let i = index"><td>{{ l }}</td><td class="text-end">{{ g.valores[i] }}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </figure>
+
+            <!-- Top utilizadores -->
+            <section class="hl-grafico" aria-labelledby="hl-top">
+              <h6 id="hl-top" class="hl-g-titulo">Quem entra mais</h6>
+              <ol class="hl-top">
+                <li *ngFor="let u of topUtilizadores">
+                  <button type="button" class="hl-top-linha" (click)="verUtilizador(u.chave)"
+                    [attr.aria-label]="u.nome + ', ' + u.total + ' logins, último a ' + (u.ultimo | date:'dd/MM HH:mm') + '. Filtrar por este utilizador'">
+                    <span class="hl-top-nome">
+                      {{ u.nome }}
+                      <span class="sub-linha" *ngIf="muitosClubes">{{ u.clube }}</span>
+                    </span>
+                    <span class="hl-top-barra" aria-hidden="true">
+                      <span [style.width.%]="100 * u.total / topUtilizadores[0].total"></span>
+                    </span>
+                    <span class="hl-top-num" aria-hidden="true">{{ u.total }}</span>
+                  </button>
+                </li>
+              </ol>
+            </section>
+          </div>
+
+          <!-- Tabela detalhada -->
+          <h6 class="hl-sub" id="hl-tabela">Todos os logins</h6>
+          <div class="table-responsive hl-tabela-wrap">
+            <table class="table mb-0 hl-tabela" aria-labelledby="hl-tabela">
+              <thead>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="ariaSort('nome')">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: 'nome', rotulo: 'Utilizador' }"></ng-container>
+                  </th>
+                  <th scope="col" class="d-none d-sm-table-cell" *ngIf="muitosClubes" [attr.aria-sort]="ariaSort('clube')">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: 'clube', rotulo: 'Clube' }"></ng-container>
+                  </th>
+                  <th scope="col" class="text-end" [attr.aria-sort]="ariaSort('data')">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: 'data', rotulo: 'Data e hora' }"></ng-container>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let l of paginaAtual">
+                  <td>
+                    <span class="nome-linha">{{ l.nome }}</span>
+                    <span class="sub-linha d-sm-none" *ngIf="muitosClubes">{{ l.clube }}</span>
+                  </td>
+                  <td class="d-none d-sm-table-cell" *ngIf="muitosClubes">{{ l.clube }}</td>
+                  <td class="text-end hl-data">{{ l.data | date:'dd/MM/yyyy' }} <span class="hl-hora">{{ l.data | date:'HH:mm' }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="paginacao mt-2" *ngIf="totalPaginas > 1">
+            <span class="sub-linha">Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
+            <div class="seccao-acoes">
+              <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="pagina === 0" (click)="pagina = pagina - 1">Anterior</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="pagina + 1 >= totalPaginas" (click)="pagina = pagina + 1">Seguinte</button>
             </div>
           </div>
-          <div class="record-info">
-            <span class="user-name">{{ linhaHistorico.nome }}</span>
-          </div>
-                    <div class="record-info">
-            <span class="user-name">{{ linhaHistorico.tenant_name }}</span>
-          </div>
-          <div class="record-meta">
-            <span class="record-datetime">{{ linhaHistorico.dataHistorico | date:'dd/MM HH:mm' }}</span>
-          </div>
-          <div class="record-status">
-            <span class="status-dot"></span>
-          </div>
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Contas do clube atual sem login recente -->
+  <div class="card">
+    <div class="card-body">
+      <div class="seccao-topo">
+        <div>
+          <h5 id="titulo-inativos">Contas sem login</h5>
+          <span class="sub-linha">Contas ativas deste clube que não entram há mais de {{ diasInativo }} dias. Conta todo o histórico.</span>
+        </div>
+        <div class="seccao-acoes" role="group" aria-label="Dias sem login">
+          <button *ngFor="let n of opcoesInativo" type="button" class="btn btn-sm"
+            [ngClass]="diasInativo === n ? 'btn-primary' : 'btn-outline-secondary'"
+            [attr.aria-pressed]="diasInativo === n" (click)="escolherDiasInativo(n)">{{ n }} dias</button>
         </div>
       </div>
-    </div>
 
-    <!-- Card Grid View -->
-    <div class="timeline-list" *ngIf="viewMode === 'cards'">
-      <div class="timeline-item ultra-compact"
-           *ngFor="let linhaHistorico of filteredHistorico | slice:(currentPage * pageSize):(currentPage * pageSize + pageSize)">
-
-        <div class="single-line-record ultra-compact">
-          <div class="record-avatar">
-            <div class="user-avatar tiny" [style.background]="getUserColor(linhaHistorico.nome)">
-              {{ linhaHistorico.nome.charAt(0).toUpperCase() }}
-            </div>
-          </div>
-          <div class="record-info">
-            <span class="user-name">{{ linhaHistorico.nome }}</span>
-          </div>
-          <div class="record-info">
-            <span class="user-name">{{ linhaHistorico.tenant_name }}</span>
-          </div>
-          <div class="record-meta">
-            <span class="record-datetime">{{ linhaHistorico.dataHistorico | date:'dd/MM HH:mm' }}</span>
-          </div>
-          <div class="record-status">
-            <span class="status-dot"></span>
-          </div>
-        </div>
+      <div *ngIf="erroContas" class="alert alert-danger" role="alert">{{ erroContas }}</div>
+      <div *ngIf="!contas && !erroContas" class="carregar" role="status">
+        <span class="spinner-border text-primary" aria-hidden="true"></span>
+        <span class="visually-hidden">A carregar as contas</span>
       </div>
-    </div>
 
-    <!-- Load More Button -->
-    <div class="load-more-container" *ngIf="filteredHistorico.length > (currentPage + 1) * pageSize">
-      <button class="load-more-btn" (click)="loadMore()">
-        Carregar mais registos
-      </button>
-    </div>
-
-    <!-- Empty State -->
-    <div class="empty-state" *ngIf="filteredHistorico.length === 0">
-      <h3>Nenhum registo encontrado</h3>
-      <p>Ajuste os filtros para ver mais resultados</p>
+      <ng-container *ngIf="contas">
+        <p class="hl-nota" aria-live="polite">
+          <strong>{{ inativos.length }}</strong> de {{ contasAtivas }} contas ativas<span *ngIf="inativosPorPerfil">: {{ inativosPorPerfil }}</span>.
+        </p>
+        <div class="table-responsive hl-tabela-wrap" *ngIf="inativos.length > 0">
+          <table class="table mb-0 hl-tabela" aria-labelledby="titulo-inativos">
+            <thead>
+              <tr>
+                <th scope="col" class="hl-th">Utilizador</th>
+                <th scope="col" class="hl-th">Perfil</th>
+                <th scope="col" class="hl-th text-end">Último login</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of inativos">
+                <td>
+                  <span class="nome-linha">{{ c.nome }}</span>
+                  <span class="sub-linha">{{ c.user }}</span>
+                </td>
+                <td><span class="badge-estado badge-soft-secondary">{{ c.perfil || 'Sem perfil' }}</span></td>
+                <td class="text-end hl-data">
+                  <ng-container *ngIf="c.ultimoAcesso; else nunca">{{ c.ultimoAcesso | date:'dd/MM/yyyy' }}</ng-container>
+                  <ng-template #nunca><span class="badge-estado badge-soft-warning">Nunca entrou</span></ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
     </div>
   </div>
 </div>
+
+<!-- Cabeçalho ordenável: botão para teclado, seta indica o sentido -->
+<ng-template #ordenar let-campo="campo" let-rotulo="rotulo">
+  <button type="button" class="th-btn" (click)="ordenarPor(campo)">
+    <span>{{ rotulo }}</span>
+    <i class="fa-solid" aria-hidden="true"
+      [ngClass]="ordem !== campo ? 'fa-sort' : (sentido === 'asc' ? 'fa-sort-up' : 'fa-sort-down')"></i>
+  </button>
+</ng-template>

@@ -8,6 +8,7 @@ import { map, catchError } from 'rxjs/operators';
 import { EquipaService } from './equipa.service';
 import { PresencaService } from './presenca.service';
 import { FuncionalidadeService } from './funcionalidade.service';
+import { PermissaoService } from './permissao.service';
 import { UtilizadorData } from '../pages/gestaoutilizador/UtilizadorData';
 import { UtilizadorParaAtivarData } from '../pages/gestaoutilizador/UtilizadorParaAtivarData';
 import e from 'express';
@@ -27,7 +28,7 @@ export class LoginServiceService {
   private AUTH_TOKEN_KEY = 'AuthToken'; // Chave para armazenar o token no localStorage
   private estadoAdministracao: EstadoAdministracao = estadoAdministracaoInicial();
 
-  constructor(private http: HttpClient, private router: Router, private equipaService: EquipaService, private presencaService: PresencaService, private funcionalidadeService: FuncionalidadeService) {
+  constructor(private http: HttpClient, private router: Router, private equipaService: EquipaService, private presencaService: PresencaService, private funcionalidadeService: FuncionalidadeService, private permissaoService: PermissaoService) {
     this.isAuthenticated().subscribe((isAuth: boolean) => {
       this.userLoggedIn.next(isAuth);
     }); // Inicializa com o estado de autenticação atual
@@ -120,7 +121,6 @@ export class LoginServiceService {
   validateCode(parmCode: string) {
     const headers = { 'Content-Type': 'application/json' };
     this.urlTmp = environment.apiUrl + "/sm/activateuser/" + parmCode;
-    console.log("URL", this.urlTmp);
     return this.http.put<any>(this.urlTmp, { headers });
   }
 
@@ -173,6 +173,7 @@ export class LoginServiceService {
     this.equipaService.clear(); // Limpa os dados da equipa
     this.presencaService.clear(); // Limpa os dados de presença
     this.funcionalidadeService.limpar(); // A próxima sessão volta a ler as funcionalidades do clube
+    this.permissaoService.limpar(); // e as permissões do perfil
     this.userLoggedIn.next(false); // Notifica que o utilizador fez logout
     this.router.navigate(['/']); // Redireciona para a página de login
 
@@ -352,6 +353,30 @@ export class LoginServiceService {
     return this.http.put<any>(url, { headers });
   }
 
+  // Convida um elemento do staff a ter conta (só ADMIN). O perfil e as equipas vêm do plantel. Devolve o código gerado.
+  convidarStaff(idStaff: number, user: string, email: string): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/convidarStaff/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { idStaff: idStaff, user: user, email: email }, { headers });
+  }
+
+  // Estado da conta de um elemento do staff (mesmo formato do getAcessoAtleta, com idStaff, perfil e temContaAtleta)
+  getAcessoStaff(idStaff: number): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/getAcessoStaff/${idStaff}/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { headers });
+  }
+
+  // Estado de acesso de todos os elementos do staff ativos do tenant (uma linha por elemento, com idStaff)
+  getAcessoStaffs(): Observable<any> {
+    const headers = { 'Content-Type': 'application/json' };
+    const url = `${environment.apiUrl}/sm/getAcessoStaffs/${environment.tenant_id}`;
+    console.log(' URL:', url);
+    return this.http.put<any>(url, { headers });
+  }
+
   // Marca como cancelados os convites pendentes do user (409 se já não houver nenhum)
   cancelarConvite(user: string): Observable<any> {
     const headers = { 'Content-Type': 'application/json' };
@@ -381,18 +406,35 @@ export class LoginServiceService {
     return (this.getLoginData()?.perfil ?? '').toUpperCase() === 'ATLETA';
   }
 
+  isStaff(): boolean {
+    return (this.getLoginData()?.perfil ?? '').toUpperCase() === 'STAFF';
+  }
+
+  // Só serve para mostrar ou esconder no ecrã; quem decide é o backend
+  isSuperUtilizador(): boolean {
+    const l = this.getLoginData();
+    return !!l?.superUtilizador && (l?.perfil ?? '').toUpperCase() === 'ADMIN';
+  }
+
+  // Página inicial depois do login: o STAFF não tem Dashboard
+  paginaEntrada(): string {
+    return this.isStaff() ? '/equipa' : '/dashboard';
+  }
+
 }
 
 export interface EstadoAdministracao {
-  seccao: 'utilizadores' | 'atletas' | 'epoca' | 'funcionalidades' | 'balnearios' | 'importar';
+  seccao: 'utilizadores' | 'atletas' | 'staff' | 'epoca' | 'funcionalidades' | 'perfis' | 'balnearios' | 'importar';
   utilizadores: { pesquisa: string; perfil: string; estado: string; ordem: string; pagina: number };
   atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number };
+  staff: { pesquisa: string; estado: string; pagina: number };
 }
 
 export function estadoAdministracaoInicial(): EstadoAdministracao {
   return {
     seccao: 'utilizadores',
     utilizadores: { pesquisa: '', perfil: '', estado: '', ordem: 'nome', pagina: 1 },
-    atletas: { pesquisa: '', idEscalao: 0, estado: '', pagina: 1 }
+    atletas: { pesquisa: '', idEscalao: 0, estado: '', pagina: 1 },
+    staff: { pesquisa: '', estado: '', pagina: 1 }
   };
 }

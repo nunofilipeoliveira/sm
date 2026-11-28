@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, HostListener, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { JogoService } from '../../services/jogo.service';
 import { EquipaService } from '../../services/equipa.service';
 import { NgbModal, NgbModule } from '@ng-bootstrap/ng-bootstrap';
@@ -10,6 +10,7 @@ import { ClubeService } from '../../services/clube.service';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { environment } from '../../../environments/environment';
 import { LoginServiceService } from '../../services/login-service.service';
+import { EDITAR_JOGOS, PermissaoService } from '../../services/permissao.service';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { CompeticaoData } from '../jogo/competicaoData';
 import { JogoData, JogadorJogo } from './jogoData';
@@ -32,8 +33,13 @@ export class ListaJogosComponent implements OnInit {
     private equipaService: EquipaService,
     private modalService: NgbModal,
     private ClubeService: ClubeService,
-    private loginService: LoginServiceService
+    private loginService: LoginServiceService,
+    private permissaoService: PermissaoService,
+    private route: ActivatedRoute
   ) { }
+
+  /** Modal "Adicionar Novo Jogo" (aberto também pela ação rápida do dashboard: ?novo=1). */
+  @ViewChild('content', { static: true }) modalNovo!: TemplateRef<any>;
 
   mostrarHora: boolean = false;
 
@@ -58,6 +64,12 @@ export class ListaJogosComponent implements OnInit {
   isEquipaB_adv: boolean = false;
   selectedClube: ClubeData | undefined;
   isAdmin: boolean = false;
+  isStaff: boolean = false; // o STAFF edita jogos, mas não os cria nem apaga (o backend recusa)
+
+  /** Criar, editar, apagar e convocatória: só com a permissão "Editar jogos". */
+  get podeEditarJogos(): boolean {
+    return this.permissaoService.tem(EDITAR_JOGOS);
+  }
   isModoEditar: boolean = false;
   hasEquipaB: boolean = true;
   filtro: string = 'todos';
@@ -79,6 +91,7 @@ export class ListaJogosComponent implements OnInit {
           console.log("ListaJogosComponent - ngOnInit - equipa:", this.tmpEquipa?.id);
           this.loadJogos();
           this.loadCompeticoes();
+          this.abrirNovoSePedido();
         },
         error: (error: any) => {
           console.error('Error fetching equipa:', error);
@@ -89,10 +102,21 @@ export class ListaJogosComponent implements OnInit {
       console.log("ListaJogosComponent - ngOnInit - equipa:", this.tmpEquipa?.id);
       this.loadJogos();
       this.loadCompeticoes();
+      this.abrirNovoSePedido();
     }
 
     this.loginService.getLoginData().perfil === 'ADMIN' ? this.isAdmin = true : this.isAdmin = false;
+    this.isStaff = this.loginService.isStaff();
     console.log('ListaJogosComponent | ngOnInit | isAdmin:', this.isAdmin);
+  }
+
+  /** ?novo=1 (dashboard): abre o modal de novo jogo, com a mesma condição do botão. */
+  private abrirNovoSePedido(): void {
+    if (this.route.snapshot.queryParamMap.get('novo') !== '1') { return; }
+    // fora do ciclo de deteção de alterações do ngOnInit
+    setTimeout(() => {
+      if (this.podeEditarJogos && !this.loginService.isStaff()) { this.adicionarJjogo(this.modalNovo); }
+    });
   }
 
   // Fecha o dropdown ao clicar fora

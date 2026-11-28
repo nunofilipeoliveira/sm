@@ -1,0 +1,93 @@
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Perfis e permissões</h5>
+        </div>
+        <p class="ap-ajuda">
+            Escolha o que cada perfil pode fazer no clube. Grave cada perfil à parte. As alterações valem logo no servidor;
+            quem já tem a sessão aberta só vê o menu atualizado depois de recarregar a página ou entrar de novo.
+        </p>
+
+        <div *ngIf="loading && perfis.length === 0" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroLista" class="alert alert-danger" role="alert">
+            {{ erroLista }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="perfis.length > 0">
+            <div *ngIf="!restricoesAceites" class="ap-aviso" role="status">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                Este servidor não exige autenticação em todos os pedidos: só é possível dar permissões ou repor os valores
+                por omissão.
+            </div>
+
+            <!-- O que cada permissão permite: uma vez, para não repetir em cada perfil -->
+            <dl class="ap-legenda">
+                <div *ngFor="let q of catalogo; trackBy: trackCodigo" class="ap-legenda-item" [class.ap-dep]="q.requer">
+                    <dt>{{ q.nome }}</dt>
+                    <dd [id]="'ap-desc-' + q.codigo">{{ q.descricao }}</dd>
+                </div>
+            </dl>
+
+            <div class="ap-grelha">
+                <!-- ADMIN: sempre tudo, não configurável -->
+                <section class="ap-perfil ap-admin" aria-labelledby="ap-nome-ADMIN">
+                    <h6 class="ap-nome" id="ap-nome-ADMIN">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i> Administrador
+                    </h6>
+                    <p class="ap-descricao">O administrador tem sempre acesso total.</p>
+                </section>
+
+                <section *ngFor="let p of perfis; trackBy: trackPerfil" class="ap-perfil"
+                    [class.ap-por-gravar]="alteracoes(p).length > 0" [attr.aria-labelledby]="'ap-nome-' + p.perfil">
+                    <h6 class="ap-nome" [id]="'ap-nome-' + p.perfil">{{ nome(p.perfil) }}</h6>
+                    <p class="ap-descricao">{{ descricao(p.perfil) }}</p>
+                    <span class="sub-linha">{{ ultimaAlteracao(p) }}</span>
+
+                    <p *ngIf="soRepor(p)" class="ap-bloqueio">
+                        Este perfil tem permissões retiradas. Com este servidor só é possível repor os valores por omissão.
+                    </p>
+
+                    <ul class="ap-lista">
+                        <li *ngFor="let q of p.permissoes; trackBy: trackCodigo" class="ap-item" [class.ap-dep]="q.requer">
+                            <div class="ap-switch form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                    [id]="'ap-' + p.perfil + '-' + q.codigo"
+                                    [checked]="edicao[p.perfil][q.codigo]" [disabled]="bloqueado(p, q)"
+                                    (change)="mudar(p, q, $event)"
+                                    [attr.aria-describedby]="'ap-desc-' + q.codigo + ' ap-omissao-' + p.perfil + '-' + q.codigo">
+                                <label class="ap-rotulo" [for]="'ap-' + p.perfil + '-' + q.codigo">{{ q.nome }}</label>
+                            </div>
+                            <span class="ap-omissao" [id]="'ap-omissao-' + p.perfil + '-' + q.codigo">
+                                <ng-container *ngIf="edicao[p.perfil][q.codigo] !== q.omissao">
+                                    Por omissão: {{ q.omissao ? 'ligado' : 'desligado' }}
+                                </ng-container>
+                            </span>
+                        </li>
+                    </ul>
+
+                    <div class="ap-acoes">
+                        <button type="button" class="btn btn-primary btn-sm" (click)="gravar(p)"
+                            [disabled]="aGravar !== null || alteracoes(p).length === 0 || soRepor(p)">
+                            <span *ngIf="aGravar === p.perfil" class="spinner-border spinner-border-sm me-1" role="status">
+                                <span class="visually-hidden">A gravar</span>
+                            </span>
+                            Gravar permissões
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="anular(p)"
+                            *ngIf="alteracoes(p).length > 0" [disabled]="aGravar !== null">Anular</button>
+                        <button type="button" class="btn btn-link btn-sm ap-repor" (click)="repor(p)"
+                            [disabled]="aGravar !== null || igualOmissao(p)">Repor valores por omissão</button>
+                    </div>
+                    <span class="ap-pendente" role="status">
+                        <ng-container *ngIf="alteracoes(p).length > 0">
+                            {{ alteracoes(p).length === 1 ? '1 alteração por gravar' : alteracoes(p).length + ' alterações por gravar' }}
+                        </ng-container>
+                    </span>
+                </section>
+            </div>
+        </ng-container>
+    </div>
+</div>

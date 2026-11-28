@@ -187,7 +187,7 @@
 
               <!-- Botões -->
               <div class="mt-4">
-                <button *ngIf="!isEditing" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
+                <button *ngIf="!isEditing && podeEditar" type="button" class="btn btn-info btn-sm mr-1" (click)="startEditing()">
                   Editar
                 </button>
 
@@ -231,6 +231,84 @@
 
           </div>
         </div>
+
+        <!-- Acesso de staff: apenas ADMIN. O perfil (Treinador ou Staff) e as equipas vêm da função no plantel -->
+        <div class="modern-card shadow mt-4" *ngIf="isAdmin && acessoStaff">
+          <div class="card-header-modern">
+            <div>
+              <h5 class="mb-0 fw-bold" style="color: #495057;">Acesso de staff</h5>
+              <small style="color: #6c757d;">Conta do elemento do staff para entrar na plataforma</small>
+            </div>
+          </div>
+          <div class="card-body-modern">
+            <div *ngIf="acessoStaff.temContaAtleta" class="alert alert-warning py-2" role="note">
+              Este elemento já tem conta de atleta. O acesso de staff é uma segunda conta, com outro utilizador.
+            </div>
+
+            <form *ngIf="acessoStaff.estado === 'SEM_CONTA'" (ngSubmit)="convidarStaff()">
+              <p class="acesso-nota">Treinador e T-adjunto entram como Treinador; as outras funções entram como Staff, com acesso só à equipa, às presenças e aos jogos.</p>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="conviteUserStaff">Utilizador</label>
+                    <input type="text" class="form-control" id="conviteUserStaff" name="conviteUser" [(ngModel)]="conviteUser"
+                      maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="conviteUserAjuda">
+                    <small id="conviteUserAjuda" class="text-muted">Sem espaços, até 20 caracteres.</small>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="conviteEmailStaff">Email do convite</label>
+                    <select class="form-control" id="conviteEmailStaff" name="conviteEmailOpcao" [(ngModel)]="conviteEmailOpcao">
+                      <option *ngIf="staff.email?.trim()" [value]="staff.email.trim()">Ficha ({{ staff.email.trim() }})</option>
+                      <option value="outro">Outro</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="row" *ngIf="conviteEmailOpcao === 'outro'">
+                <div class="col-md-12">
+                  <div class="form-group">
+                    <label for="conviteEmailOutroStaff">Outro email</label>
+                    <input type="email" class="form-control" id="conviteEmailOutroStaff" name="conviteEmailOutro" [(ngModel)]="conviteEmailOutro" maxlength="100">
+                  </div>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-info btn-sm" [disabled]="conviteSpinner">
+                <span *ngIf="conviteSpinner" class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span>
+                {{ conviteSpinner ? 'A enviar…' : 'Enviar convite' }}
+              </button>
+            </form>
+
+            <div *ngIf="acessoStaff.estado === 'PENDENTE'">
+              <p class="mb-2">
+                Convite pendente para <b>{{ acessoStaff.user }}</b> ({{ acessoStaff.email }})<ng-container *ngIf="acessoStaff.perfil">, como {{ textoPerfil(acessoStaff.perfil) }}</ng-container>.
+              </p>
+              <div class="form-group" *ngIf="linkAtivacaoStaff">
+                <label for="linkAtivacaoStaff">Link de ativação</label>
+                <input type="text" class="form-control" id="linkAtivacaoStaff" [value]="linkAtivacaoStaff" readonly>
+              </div>
+              <div class="acesso-acoes">
+                <button *ngIf="linkAtivacaoStaff" type="button" class="btn btn-outline-secondary btn-sm" (click)="copiarLinkStaff()">Copiar link</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirReenvioStaff()">Reenviar email</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="cancelarConviteStaff()">Cancelar convite</button>
+                <span *ngIf="linkCopiado" class="acesso-feito" role="status">Link copiado</span>
+              </div>
+            </div>
+
+            <div *ngIf="acessoStaff.estado === 'ATIVA' || acessoStaff.estado === 'DESATIVADA' || acessoStaff.estado === 'AGUARDA_PASSWORD'">
+              <p class="mb-2">
+                Conta <b>{{ acessoStaff.user }}</b><ng-container *ngIf="acessoStaff.perfil"> ({{ textoPerfil(acessoStaff.perfil) }})</ng-container>:
+                {{ acessoStaff.estado === 'ATIVA' ? 'ativa' : (acessoStaff.estado === 'DESATIVADA' ? 'desativada' : 'a aguardar nova password') }}
+              </p>
+              <a *ngIf="acessoStaff.idUtilizador" [routerLink]="['/gestao-utilizador', acessoStaff.idUtilizador]"
+                class="btn btn-info btn-sm">Gerir utilizador</a>
+            </div>
+
+            <div *ngIf="conviteSucesso" class="alert alert-success mt-3 mb-0" role="status">{{ conviteSucesso }}</div>
+            <div *ngIf="conviteErro" class="alert alert-danger mt-3 mb-0" role="alert">{{ conviteErro }}</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -252,3 +330,6 @@
     </div>
 
 </div>
+
+<app-reenviar-convite *ngIf="conviteReenvio" [convite]="conviteReenvio" (fechar)="conviteReenvio = null"
+  (concluido)="reenvioStaffConcluido($event)"></app-reenviar-convite>
