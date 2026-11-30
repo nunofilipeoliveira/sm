@@ -68,8 +68,8 @@
                             <div class="acoes-linha">
                                 <span *ngIf="copiado === l.idStaff" class="feito" role="status">Link copiado</span>
                                 <button *ngIf="l.estado === 'SEM_CONTA'" class="btn btn-primary btn-sm" (click)="convidar(l)"
-                                    [attr.aria-label]="'Convidar ' + l.nome + ' (abre a ficha do staff)'">
-                                    Convidar
+                                    [attr.aria-label]="'Convidar ou associar ' + l.nome + ' (abre a ficha do staff)'">
+                                    Convidar ou associar
                                 </button>
                                 <ng-container *ngIf="l.estado === 'PENDENTE'">
                                     <button *ngIf="l.code" class="btn btn-outline-secondary btn-sm" (click)="copiarLink(l)"

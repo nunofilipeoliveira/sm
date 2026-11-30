@@ -1,0 +1,55 @@
+<div class="as-painel">
+  <ng-container *ngIf="!preview">
+    <div class="as-topo">
+      <b>{{ escolheConta ? 'Escolher a conta a associar' : 'Escolher a ficha de staff' }}</b>
+      <button type="button" class="btn btn-link btn-sm" (click)="fechar.emit()">Fechar</button>
+    </div>
+    <input type="search" class="form-control form-control-sm mb-2" [(ngModel)]="pesquisa"
+      [placeholder]="escolheConta ? 'Pesquisar por nome, utilizador ou email' : 'Pesquisar por nome ou função'"
+      aria-label="Pesquisar">
+
+    <div *ngIf="carregando" class="text-muted small">A carregar…</div>
+    <div *ngIf="!carregando && !filtradas.length" class="text-muted small">
+      {{ escolheConta ? 'Não há contas que possam ser associadas.' : 'Não há fichas de staff disponíveis.' }}
+    </div>
+
+    <ul class="as-lista" *ngIf="!carregando && filtradas.length">
+      <li *ngFor="let o of filtradas" [class.as-sugerida]="o.sugerida">
+        <div class="as-info">
+          <span class="as-nome">{{ o.nome }} <span *ngIf="o.sugerida" class="as-tag">Sugerida</span></span>
+          <span class="as-detalhe">{{ o.detalhe }}<ng-container *ngIf="o.email"> · {{ o.email }}</ng-container></span>
+        </div>
+        <button type="button" class="btn btn-outline-info btn-sm" [disabled]="!!o.bloqueada" [title]="o.bloqueada"
+          (click)="escolher(o)">Escolher</button>
+      </li>
+    </ul>
+  </ng-container>
+
+  <div *ngIf="preview" class="as-confirmar" role="dialog" aria-label="Confirmar associação">
+    <b>Associar a conta à ficha de {{ preview.nomeStaff }}?</b>
+    <p class="mb-1 mt-2">Perfil: <b>{{ textoPerfil(preview.perfilAntes) }}</b> → <b>{{ textoPerfil(preview.perfilDepois) }}</b></p>
+    <div class="as-equipas">
+      <div>
+        <span class="as-rotulo">Equipas atuais</span>
+        <ul><li *ngFor="let e of preview.equipasAntes">{{ e }}</li><li *ngIf="!preview.equipasAntes?.length" class="text-muted">Nenhuma</li></ul>
+      </div>
+      <div>
+        <span class="as-rotulo">Equipas depois</span>
+        <ul><li *ngFor="let e of preview.equipasDepois">{{ e }}</li><li *ngIf="!preview.equipasDepois?.length" class="text-muted">Nenhuma</li></ul>
+      </div>
+    </div>
+    <ul class="as-avisos">
+      <li *ngIf="preview.perfilDepois === 'STAFF'">Esta conta vai passar a ver só as suas equipas, presenças e jogos.</li>
+      <li *ngIf="preview.perfilAntes === 'ADMIN'">A conta continua Administrador; as equipas não mudam.</li>
+      <li *ngIf="equipasMudam">As equipas atuais da conta (de todas as épocas) são substituídas pelas do plantel.</li>
+      <li>O utilizador e a password não mudam. Se a pessoa tiver uma sessão aberta, o novo perfil só vale na próxima entrada.</li>
+    </ul>
+    <div class="as-acoes">
+      <button type="button" class="btn btn-info btn-sm" [disabled]="aGravar" (click)="confirmar()">
+        {{ aGravar ? 'A associar…' : 'Confirmar' }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aGravar" (click)="preview = null">Cancelar</button>
+    </div>
+  </div>
+
+  <div *ngIf="erro" class="alert alert-danger mt-2 mb-0 py-2" role="alert">{{ erro }}</div>
+</div>

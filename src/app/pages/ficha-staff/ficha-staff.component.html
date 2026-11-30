@@ -278,7 +278,12 @@
                 <span *ngIf="conviteSpinner" class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true"></span>
                 {{ conviteSpinner ? 'A enviar…' : 'Enviar convite' }}
               </button>
+              <button type="button" class="btn btn-outline-info btn-sm ml-2" *ngIf="!associarAberto"
+                (click)="associarAberto = true">Associar conta existente</button>
             </form>
+            <app-associar-staff *ngIf="acessoStaff.estado === 'SEM_CONTA' && associarAberto" [idStaff]="staff.id"
+              [nome]="staff.nome" [email]="staff.email" (fechar)="associarAberto = false"
+              (concluido)="associadoStaff($event)"></app-associar-staff>
 
             <div *ngIf="acessoStaff.estado === 'PENDENTE'">
               <p class="mb-2">
@@ -303,6 +308,8 @@
               </p>
               <a *ngIf="acessoStaff.idUtilizador" [routerLink]="['/gestao-utilizador', acessoStaff.idUtilizador]"
                 class="btn btn-info btn-sm">Gerir utilizador</a>
+              <button *ngIf="acessoStaff.idUtilizador" type="button" class="btn btn-outline-danger btn-sm ml-2"
+                (click)="desassociarStaff()">Desassociar conta</button>
             </div>
 
             <div *ngIf="conviteSucesso" class="alert alert-success mt-3 mb-0" role="status">{{ conviteSucesso }}</div>

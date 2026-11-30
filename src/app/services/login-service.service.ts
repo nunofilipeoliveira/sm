@@ -377,6 +377,23 @@ export class LoginServiceService {
     return this.http.put<any>(url, { headers });
   }
 
+  // Associar conta existente a ficha de staff (só ADMIN). Respostas: AssociacaoStaffData.
+  getFichasStaffAssociaveis(): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/getFichasStaffAssociaveis/${environment.tenant_id}`, {});
+  }
+
+  previewAssociarContaStaff(idStaff: number, idUtilizador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/previewAssociarContaStaff/${idStaff}/${idUtilizador}/${environment.tenant_id}`, {});
+  }
+
+  associarContaStaff(idStaff: number, idUtilizador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/associarContaStaff/${idStaff}/${idUtilizador}/${environment.tenant_id}`, {});
+  }
+
+  desassociarContaStaff(idUtilizador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/desassociarContaStaff/${idUtilizador}/${environment.tenant_id}`, {});
+  }
+
   // Marca como cancelados os convites pendentes do user (409 se já não houver nenhum)
   cancelarConvite(user: string): Observable<any> {
     const headers = { 'Content-Type': 'application/json' };

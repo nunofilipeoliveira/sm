@@ -10,12 +10,13 @@ import { EDITAR_FICHAS, PermissaoService } from '../../services/permissao.servic
 import { RouterLink } from '@angular/router';
 import { ReenviarConviteComponent } from '../administracao/reenviar-convite/reenviar-convite.component';
 import { copiarTexto, linkAtivacao, mensagemErro } from '../administracao/convite-link';
+import { AssociarStaffComponent, desassociarTexto } from '../administracao/associar-staff/associar-staff.component';
 
 
 @Component({
   selector: 'ficha-staff',
   standalone: true,
-  imports: [FormsModule, CommonModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule, RouterLink, ReenviarConviteComponent],
+  imports: [FormsModule, CommonModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule, RouterLink, ReenviarConviteComponent, AssociarStaffComponent],
   templateUrl: './ficha-staff.component.html',
   styleUrl: './ficha-staff.component.css'
 })
@@ -46,6 +47,7 @@ export class FichaStaffComponent implements OnInit {
   public conviteEmailOutro: string = '';
   public conviteErro: string = '';
   public conviteSucesso: string = '';
+  public associarAberto = false;
   public conviteSpinner: boolean = false;
   public linkAtivacaoStaff: string = '';
   public linkCopiado: boolean = false;
@@ -167,6 +169,27 @@ export class FichaStaffComponent implements OnInit {
         console.error('FichaStaffComponent | getAcessoStaff | erro', error);
         this.acessoStaff = null;
       }
+    });
+  }
+
+  associadoStaff(mensagem: string) {
+    this.associarAberto = false;
+    this.conviteErro = '';
+    this.conviteSucesso = mensagem;
+    this.carregarAcessoStaff(this.staff.id);
+  }
+
+  desassociarStaff() {
+    const user = this.acessoStaff?.user;
+    if (!this.acessoStaff?.idUtilizador || !confirm(desassociarTexto(user))) { return; }
+    this.conviteErro = '';
+    this.conviteSucesso = '';
+    this.loginservice.desassociarContaStaff(this.acessoStaff.idUtilizador).subscribe({
+      next: () => {
+        this.conviteSucesso = `Conta ${user} desassociada desta ficha.`;
+        this.carregarAcessoStaff(this.staff.id);
+      },
+      error: (error) => this.conviteErro = mensagemErro(error, `Não foi possível desassociar a conta ${user}.`)
     });
   }
 

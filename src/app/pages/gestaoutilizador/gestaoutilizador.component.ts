@@ -9,6 +9,8 @@ import { UtilizadorData } from './UtilizadorData';
 import { UtilizadorParaAtivarData } from './UtilizadorParaAtivarData';
 import { mensagemErroGravar } from '../administracao/convite-link';
 import { FiltroJogadorPipe } from '../jogador-seleccao/filtroJogador.pipe';
+import { RouterLink } from '@angular/router';
+import { AssociarStaffComponent, desassociarTexto } from '../administracao/associar-staff/associar-staff.component';
 
 
 // Adicione esta interface se não existir em outro lugar
@@ -30,7 +32,7 @@ interface EscalaoDataApresentacao {
   templateUrl: './gestaoutilizador.component.html',
   styleUrls: ['./gestaoutilizador.component.css'],
   standalone: true,
-  imports: [FormsModule, CommonModule, FiltroJogadorPipe] // Adicionar CommonModule aqui
+  imports: [FormsModule, CommonModule, FiltroJogadorPipe, RouterLink, AssociarStaffComponent] // Adicionar CommonModule aqui
 })
 export class GestaoutilizadorComponent implements OnInit {
 
@@ -80,6 +82,8 @@ export class GestaoutilizadorComponent implements OnInit {
   private idsPorEquipa: { [idEquipa: number]: Set<number> } = {};
   erroPesquisa: string = '';
   erroAcao: string = '';
+  sucessoAcao = '';
+  associarAberto = false;
 
   constructor(
     private router: Router,
@@ -233,6 +237,34 @@ export class GestaoutilizadorComponent implements OnInit {
   // Conta ligada a uma ficha de staff: o perfil vem da função no plantel (só ADMIN ou o perfil atual; o backend recusa com 409)
   get isContaStaff(): boolean {
     return this.utilizador?.idStaff != null;
+  }
+
+  // Conta solta (não ligada a staff nem a jogador, e não ATLETA) pode ser associada a uma ficha de staff
+  get podeAssociarStaff(): boolean {
+    return !this.modoNovoUtilizador && !!this.utilizador?.id && !this.isContaStaff && !this.isContaAtleta
+      && this.utilizador.idJogador == null;
+  }
+
+  associadoStaff(mensagem: string): void {
+    this.associarAberto = false;
+    this.erroAcao = '';
+    this.sucessoAcao = mensagem;
+    this.escaloesApresentacao = [];
+    this.carregarUtilizador(this.utilizador.id);
+  }
+
+  desassociarStaff(): void {
+    if (!confirm(desassociarTexto(this.utilizador.user))) { return; }
+    this.erroAcao = '';
+    this.sucessoAcao = '';
+    this.loginws.desassociarContaStaff(this.utilizador.id).subscribe({
+      next: () => {
+        this.sucessoAcao = `Conta ${this.utilizador.user} desassociada da ficha de staff.`;
+        this.escaloesApresentacao = [];
+        this.carregarUtilizador(this.utilizador.id);
+      },
+      error: (err) => this.erroAcao = err?.error?.message || 'Não foi possível desassociar a conta.'
+    });
   }
 
   // Numa conta de staff (exceto ADMIN) as equipas vêm do plantel e não se editam aqui

@@ -58,6 +58,7 @@
 
                                 <small *ngIf="isContaStaff" class="text-muted d-block mb-2">
                                     Conta de um elemento do staff: o perfil e as equipas vêm da função no plantel.
+                                    <a [routerLink]="['/fichaStaff', utilizador.idStaff]">Abrir ficha do staff</a>
                                 </small>
 
                                 <div *ngIf="escaloesApresentacao && escaloesApresentacao.length > 0 && !isContaAtleta">
@@ -102,10 +103,23 @@
                                         Reset Password
                                     </button>
 
+                                    <button *ngIf="podeAssociarStaff && !associarAberto" class="btn btn-outline-info btn-sm mr-1"
+                                        (click)="associarAberto = true">
+                                        Associar a ficha de staff
+                                    </button>
+                                    <button *ngIf="isContaStaff" class="btn btn-outline-danger btn-sm mr-1"
+                                        (click)="desassociarStaff()">
+                                        Desassociar da ficha de staff
+                                    </button>
+
                                     <button class="btn btn-secondary btn-sm mr-1" (click)="voltar()">
                                         Voltar
                                     </button>
                                 </div>
+                                <app-associar-staff *ngIf="associarAberto && podeAssociarStaff" [idUtilizador]="utilizador.id"
+                                    [nome]="utilizador.nome" [email]="utilizador.email" [perfilConta]="utilizador.perfil"
+                                    (fechar)="associarAberto = false" (concluido)="associadoStaff($event)"></app-associar-staff>
+                                <div *ngIf="sucessoAcao" class="alert alert-success mt-3" role="status">{{ sucessoAcao }}</div>
                                 <div *ngIf="erroAcao" class="alert alert-danger mt-3" role="alert">{{ erroAcao }}</div>
                                 <small *ngIf="isPropriaConta" class="text-muted d-block mt-2">
                                     É a sua conta: não a pode desativar nem retirar-lhe o perfil de administrador.
