@@ -14,6 +14,7 @@ import { PermissaoService, VER_PERFORMANCE } from '../../services/permissao.serv
 import { environment } from '../../../environments/environment';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
 import { PerformanceService } from '../../services/performance.service';
+import { ESTADOS_FISICO, estadoNoFisico, faltouFisico, rotuloFisico } from '../presencas/presenca-fisico';
 
 @Component({
   selector: 'presenca',
@@ -28,6 +29,31 @@ export class PresencaComponent implements OnInit {
   public spinner: boolean = false;
   public historico: string[] = [];
   public editMode: boolean = false;
+  public erroEdicao = '';
+  readonly estadosFisico = ESTADOS_FISICO;
+  readonly rotuloFisico = rotuloFisico;
+  readonly estadoNoFisico = estadoNoFisico;
+  readonly faltouFisico = faltouFisico;
+
+  // presenca-fisico: físicos ligados que o jogador faz
+  fisicosDe(j: jogadorPresencaData): PresencaFisicoData[] {
+    return (this.presencaData?.fisicos ?? []).filter(f => f.participantes.includes(Number(j.id_jogador)));
+  }
+
+  mudaFisico(j: jogadorPresencaData, idFisico: number, estado: string): void {
+    j.fisicos = j.fisicos ?? [];
+    let f = estadoNoFisico(j, idFisico);
+    if (!f) { f = { idFisico, estado: '', motivo: '' }; j.fisicos.push(f); }
+    const alvo = f;
+    alvo.estado = estado;
+    alvo.motivo = '';
+    if (estado === 'Ausente (Avisou)' || estado === 'Lesão') {
+      this.modalService.open(PoppupMotivoComponent).result.then(
+        (motivo: string) => { alvo.motivo = motivo ?? ''; if (!alvo.motivo) { alvo.estado = ''; } },
+        () => { alvo.estado = ''; }
+      );
+    }
+  }
   public dataTreino: any;
   public time: any;
   public isAdmin: boolean = false;
@@ -209,6 +235,8 @@ export class PresencaComponent implements OnInit {
 
   cancelEdit() {
     this.editMode = false;
+    this.erroEdicao = '';
+    this.ngOnInit(); // repõe os estados (incluindo os do físico) a partir do servidor
   }
 
   allPresente() {
@@ -216,6 +244,7 @@ export class PresencaComponent implements OnInit {
     this.presencaData.jogadoresPresenca.forEach(jogador => {
       jogador.estado = 'Presente';
       jogador.motivo = '';
+      for (const f of this.fisicosDe(jogador)) { this.mudaFisico(jogador, f.idFisico, 'Presente'); }
     });
 
     // Mark all staff as present
@@ -240,6 +269,7 @@ export class PresencaComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error updating attendance:', error);
+        this.erroEdicao = error?.error?.message || 'Não foi possível gravar as alterações.';
       }
     });
   }

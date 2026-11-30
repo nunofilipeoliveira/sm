@@ -37,6 +37,9 @@
       <ngb-alert type="warning" *ngIf="sbmvalidacao" (closed)="desligarWarn()">
         <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Existem presenças por marcar
       </ngb-alert>
+      <ngb-alert type="warning" *ngIf="semFisico" (closed)="semFisico = ''">
+        <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Falta o estado no físico de: {{ semFisico }}
+      </ngb-alert>
     </div>
   </div>
 
@@ -202,8 +205,20 @@
                              onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                              alt="Avatar" class="avatar-sm rounded-circle me-2" />
                         <span class="fw-medium">{{jogador.nome_jogador}}</span>
-                        <span *ngFor="let hf of fazFisico(jogador.id_jogador)" class="badge rounded-pill text-bg-light border ms-2 fw-normal" style="white-space: nowrap">
-                          <i class="fa-solid fa-dumbbell me-1" aria-hidden="true"></i>faz o físico {{ hf }}</span>
+                      </div>
+                      <div *ngFor="let f of fisicosDe(jogador)" class="d-flex align-items-center flex-wrap gap-1 mt-1 small">
+                        <i class="fa-solid fa-dumbbell text-muted" aria-hidden="true"></i>
+                        <span>{{ rotuloFisico(f) }}:</span>
+                        <select class="form-select form-select-sm w-auto py-0" [ngModel]="estadoNoFisico(jogador, f.idFisico)?.estado ?? ''"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="mudaFisico(jogador, f.idFisico, $event)"
+                          [attr.aria-label]="'Estado de ' + jogador.nome_jogador + ' no ' + rotuloFisico(f)">
+                          <option value="">—</option>
+                          <option *ngFor="let e of estadosFisico" [value]="e">{{ e }}</option>
+                        </select>
+                        <span *ngIf="estadoNoFisico(jogador, f.idFisico)?.motivo" class="text-muted">{{ estadoNoFisico(jogador, f.idFisico)?.motivo }}</span>
+                      </div>
+                      <div *ngFor="let f of excluidoDe(jogador)" class="small text-muted mt-1">
+                        <i class="fa-solid fa-dumbbell" aria-hidden="true"></i> Físico {{ horaFisico(f) }}: não faz
                       </div>
                     </td>
                     <td class="border-0 text-center" [style]="jogador.estilo_estado">

@@ -322,7 +322,7 @@ export interface PresencaTreinoData {
   /** Indisponibilidades (Z16): jogadores pré-preenchidos a partir de uma indisponibilidade (ausente no backend antigo). */
   indisponiveis?: number[];
   /** v7 (R199): participantes de cada físico (só informação; ausente no backend v6). */
-  fisicos?: { idFisico: number; horas: string; posicao: PosicaoFisico | null; participantes: number[] }[];
+  fisicos?: PresencaFisicoData[];
 }
 
 export interface NotificacaoData {

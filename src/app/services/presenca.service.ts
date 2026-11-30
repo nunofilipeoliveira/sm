@@ -1,3 +1,4 @@
+import { fisicosParaEnviar } from '../pages/presencas/presenca-fisico';
 import { PresencaComponent } from './../pages/presenca/presenca.component';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
@@ -131,7 +132,8 @@ export class PresencaService {
         nome_jogador: j.nome_jogador,
         estado: j.estado,
         motivo: j.motivo,
-        classificacao: j.classificacao ?? null
+        classificacao: j.classificacao ?? null,
+        fisicos: fisicosParaEnviar(j)
       })),
       staffPresenca: (parmPresenca.staffPresenca ?? []).map(s => ({
         id_staff: s.id_staff,
@@ -163,7 +165,8 @@ export class PresencaService {
         nome_jogador: j.nome_jogador,
         estado: j.estado,
         motivo: j.motivo,
-        classificacao: j.classificacao ?? null
+        classificacao: j.classificacao ?? null,
+        fisicos: fisicosParaEnviar(j)
       })),
       staffPresenca: (parmPresenca.staffPresenca ?? []).map(s => ({
         id_staff: s.id_staff,

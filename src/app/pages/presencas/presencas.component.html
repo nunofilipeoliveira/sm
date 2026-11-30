@@ -129,6 +129,7 @@
           <li><span class="estado estado-f">F</span>Faltou, não avisou</li>
           <li><span class="estado estado-l">L</span>Lesão</li>
           <li *ngIf="!modoResumo"><span class="estado estado-n">N</span>Não convocado</li>
+          <li *ngIf="comFisico"><span class="text-danger fw-bold me-1">F✗</span>Faltou ao físico</li>
         </ul>
 
         <div class="table-responsive quadro" *ngIf="presencasFiltradas.length > 0 || presencasStaffFiltradas.length > 0">
@@ -192,12 +193,13 @@
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
                     <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
                 <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
                   <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
-                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}"
-                    [attr.aria-label]="treinos.presenca + treinos.motivo">{{ treinos.presenca_1letra }}</span>
+                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}{{treinos.fisico}}"
+                    [attr.aria-label]="treinos.presenca + treinos.motivo + (treinos.fisico ?? '')">{{ treinos.presenca_1letra }}</span><span *ngIf="treinos.faltaFisico" class="text-danger small fw-bold" aria-hidden="true">F✗</span>
                 </td>
                 <td class="col-num fw-semibold">{{ linha.count_treinos }}</td>
               </tr>
@@ -218,12 +220,13 @@
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
                     <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
                 <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
                   <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
-                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}"
-                    [attr.aria-label]="treinos.presenca + treinos.motivo">{{ treinos.presenca_1letra }}</span>
+                    tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}{{treinos.fisico}}"
+                    [attr.aria-label]="treinos.presenca + treinos.motivo + (treinos.fisico ?? '')">{{ treinos.presenca_1letra }}</span><span *ngIf="treinos.faltaFisico" class="text-danger small fw-bold" aria-hidden="true">F✗</span>
                 </td>
                 <td class="col-num fw-semibold">{{ linha.count_treinos }}</td>
               </tr>
@@ -238,6 +241,7 @@
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
                     <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
                 <td class="col-num"><span class="contagem contagem-p">{{ linha.count_presenca }}</span></td>
@@ -265,6 +269,7 @@
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
                     <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
                 <td class="col-num"><span class="contagem contagem-p">{{ linha.count_presenca }}</span></td>

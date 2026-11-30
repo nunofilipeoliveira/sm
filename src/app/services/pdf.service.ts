@@ -64,6 +64,7 @@ export interface AttendanceCellPdf {
   letra: string;
   estado: string;
   motivo: string;
+  faltaFisico?: boolean; // presenca-fisico
 }
 
 /** Treino (coluna) apresentado no PDF */
@@ -84,6 +85,7 @@ export interface AttendanceRowPdf {
   faltaJustificada: number;
   faltaInjustificada: number;
   faltaLesao: number;
+  faltasFisico?: number; // presenca-fisico
   celulas: AttendanceCellPdf[];
 }
 
@@ -101,6 +103,7 @@ export interface AttendanceExportData {
   contagensPorTreino: number[];
   atletas: AttendanceRowPdf[];
   staff: AttendanceRowPdf[];
+  comFisico?: boolean; // presenca-fisico: há estados de físico no período
   /** Mantido por compatibilidade, mas já não é apresentado no PDF */
   filtrosAtletas?: string[];
 }
@@ -600,7 +603,7 @@ export class PdfService {
       ${legendItem('F', 'Ausente (não avisou)')}
       ${legendItem('N', 'Não convocado')}
       ${legendItem('L', 'Lesão')}
-      ${legendItem('–', 'Sem registo')}`;
+      ${legendItem('–', 'Sem registo')}${d.comFisico ? `<span style="font-size:10.5px;color:#b91c1c;font-weight:800;">F✗</span><span style="font-size:10.5px;color:#475569;">Faltou ao físico</span>` : ''}`;
 
     const subtitulo = d.escalao && d.escalao.length > 0
       ? `${this.escapeHtml(d.clubeNome)} <span style="color:#cbd5e1;">&#124;</span> ${this.escapeHtml(d.escalao)}`
@@ -720,7 +723,7 @@ export class PdfService {
       <td style="padding:5px 10px;border-bottom:1px solid #eef2f7;background:${bg};vertical-align:middle;">
         <div style="display:flex;align-items:center;gap:8px;">
           <img src="${row.foto}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid ${isStaff ? '#cbd5e1' : '#e2e8f0'};box-sizing:border-box;flex:0 0 auto;" />
-          <span style="font-size:12px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeHtml(row.nome)}</span>
+          <span style="font-size:12px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeHtml(row.nome)}</span>${row.faltasFisico ? `<span style="font-size:10px;color:#b91c1c;font-weight:700;white-space:nowrap;">${row.faltasFisico} F✗</span>` : ''}
         </div>
       </td>`;
 
@@ -743,7 +746,7 @@ export class PdfService {
         ? ` title="${this.escapeHtml((celula.estado + ' ' + celula.motivo).trim())}"`
         : '';
       return `<td style="padding:5px 2px;text-align:center;border-bottom:1px solid #eef2f7;background:${bg};">
-        <span${extra} style="display:inline-block;min-width:22px;padding:3px 0;border-radius:11px;background:${cor.bg};color:${cor.fg};font-size:11px;font-weight:800;line-height:1.2;">${texto}</span>
+        <span${extra} style="display:inline-block;min-width:22px;padding:3px 0;border-radius:11px;background:${cor.bg};color:${cor.fg};font-size:11px;font-weight:800;line-height:1.2;">${texto}</span>${celula?.faltaFisico ? '<span style="font-size:9px;color:#b91c1c;font-weight:800;">F✗</span>' : ''}
       </td>`;
     }).join('');
   }

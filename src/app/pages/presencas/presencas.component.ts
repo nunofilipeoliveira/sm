@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { PresencaService } from '../../services/presenca.service';
 import { PdfService, AttendanceExportData, AttendanceRowPdf, AttendanceTreinoPdf } from '../../services/pdf.service';
+import { faltouFisico, textoFisicos } from './presenca-fisico';
 import { ClubConfigService, ClubConfig } from '../../services/club-config.service';
 import { NgbTooltipModule, NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
 import { EquipaService } from '../../services/equipa.service';
@@ -30,6 +31,7 @@ export interface LinhaQuadro {
   count_falta_injustificada: number;
   count_falta_justificada: number;
   count_falta_lesao: number;
+  count_falta_fisico?: number; // presenca-fisico
 
 }
 
@@ -39,6 +41,8 @@ export interface TreinosDados {
   presenca_1letra: string;
   motivo: string
   estilo_presenca: string;
+  faltaFisico?: boolean; // presenca-fisico
+  fisico?: string;       // presenca-fisico: texto para a dica
 }
 
 
@@ -56,6 +60,10 @@ export class PresencasComponent implements OnInit {
   public treinos_selecionados: TreinosDados[] = [];
   public presencas: PresencaData[] = [];
   public linhasQuadro: LinhaQuadro[] = [];
+  /** presenca-fisico: há estados de físico no período carregado */
+  get comFisico(): boolean {
+    return (this.presencas ?? []).some(p => p?.jogadoresPresenca?.some(j => j.fisicos?.length));
+  }
 
   public linhasQuadroStaff: LinhaQuadro[] = [];
 
@@ -181,6 +189,11 @@ export class PresencasComponent implements OnInit {
               break;
           }
           this.linhasQuadro[i].presenca_treino[z].presenca = jogadortmp[0].estado;
+          // presenca-fisico: faltas ao físico (não mudam as contagens da pista)
+          const celula = this.linhasQuadro[i].presenca_treino[z];
+          celula.fisico = textoFisicos(jogadortmp[0]) ? " | " + textoFisicos(jogadortmp[0]) : "";
+          celula.faltaFisico = (jogadortmp[0].fisicos ?? []).some(f => faltouFisico(f.estado));
+          if (celula.faltaFisico) { this.linhasQuadro[i].count_falta_fisico = (this.linhasQuadro[i].count_falta_fisico ?? 0) + 1; }
 
         }
 
@@ -597,10 +610,12 @@ export class PresencasComponent implements OnInit {
       faltaJustificada: linha.count_falta_justificada,
       faltaInjustificada: linha.count_falta_injustificada,
       faltaLesao: linha.count_falta_lesao,
+      faltasFisico: linha.count_falta_fisico ?? 0,
       celulas: (linha.presenca_treino || []).map((treino) => ({
         letra: treino.presenca_1letra || '',
         estado: treino.presenca || '',
-        motivo: (treino.motivo || '').replace(' | ', '')
+        motivo: (treino.motivo || '').replace(' | ', ''),
+        faltaFisico: !!treino.faltaFisico
       }))
     });
 
@@ -616,7 +631,8 @@ export class PresencasComponent implements OnInit {
       treinos: treinos,
       contagensPorTreino: [...(this.count_presenca_por_treino || [])],
       atletas: (this.presencasFiltradas || []).map((linha) => paraLinha(linha, false)),
-      staff: (this.presencasStaffFiltradas || []).map((linha) => paraLinha(linha, true))
+      staff: (this.presencasStaffFiltradas || []).map((linha) => paraLinha(linha, true)),
+      comFisico: this.comFisico
     };
   }
 

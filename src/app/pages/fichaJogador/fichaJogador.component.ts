@@ -63,6 +63,7 @@ export class FichaJogadorComponent implements OnInit {
   public count_presencas: ContadorPresencaData[] = [];
   load_presencas: boolean = false;
   total_faltas: number = 0;
+  total_faltas_fisico = 0; // presenca-fisico
   total_presencas: number = 0;
 
   isEditing = false;
@@ -217,7 +218,8 @@ export class FichaJogadorComponent implements OnInit {
                     this.faltas = data;
                     // retirar faltas do tipo Lesão
                     this.faltas = this.faltas.filter(falta => falta.estado !== 'Lesão');
-                    this.total_faltas = this.faltas.length;
+                    this.total_faltas = this.faltas.filter(f => !f.tipo).length;
+                    this.total_faltas_fisico = this.faltas.length - this.total_faltas;
                     if (this.faltas.length == 0) {
                       this.hasFaltas = false;
                     } else {

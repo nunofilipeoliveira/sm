@@ -53,6 +53,8 @@
       </div>
     </div>
 
+    <div class="alert alert-danger" role="alert" *ngIf="erroEdicao">{{ erroEdicao }}</div>
+
     <!-- Attendance Table -->
     <div class="row mb-4" *ngIf="!editMode">
       <div class="col-12">
@@ -96,6 +98,15 @@
                           onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt="Avatar"
                           class="avatar-sm rounded-circle me-2" />
                         <span class="fw-medium">{{jogador.nome_jogador}}</span>
+                      </div>
+                      <div *ngFor="let f of fisicosDe(jogador)" class="small mt-1">
+                        <i class="fa-solid fa-dumbbell text-muted" aria-hidden="true"></i>
+                        {{ rotuloFisico(f) }}:
+                        <ng-container *ngIf="estadoNoFisico(jogador, f.idFisico) as ef; else naoRegistado">
+                          <b [class.text-danger]="faltouFisico(ef.estado)">{{ ef.estado }}</b><span *ngIf="ef.motivo"> – {{ ef.motivo }}</span>
+                          <span *ngIf="ef.estado !== jogador.estado" class="badge text-bg-light border ms-1">difere da pista</span>
+                        </ng-container>
+                        <ng-template #naoRegistado><span class="text-muted">não registado</span></ng-template>
                       </div>
                     </td>
                     <td class="border-0 text-center">
@@ -214,6 +225,17 @@
                             onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt="Avatar"
                             class="avatar-sm rounded-circle me-2" />
                           <span class="fw-medium">{{jogador.nome_jogador}}</span>
+                        </div>
+                        <div *ngFor="let f of fisicosDe(jogador)" class="d-flex align-items-center flex-wrap gap-1 mt-1 small">
+                          <i class="fa-solid fa-dumbbell text-muted" aria-hidden="true"></i>
+                          <span>{{ rotuloFisico(f) }}:</span>
+                          <select class="form-select form-select-sm w-auto py-0" [value]="estadoNoFisico(jogador, f.idFisico)?.estado ?? ''"
+                            (change)="mudaFisico(jogador, f.idFisico, $any($event.target).value)"
+                            [attr.aria-label]="'Estado de ' + jogador.nome_jogador + ' no ' + rotuloFisico(f)">
+                            <option value="">—</option>
+                            <option *ngFor="let e of estadosFisico" [value]="e" [selected]="estadoNoFisico(jogador, f.idFisico)?.estado === e">{{ e }}</option>
+                          </select>
+                          <span *ngIf="estadoNoFisico(jogador, f.idFisico)?.motivo" class="text-muted">{{ estadoNoFisico(jogador, f.idFisico)?.motivo }}</span>
                         </div>
                       </td>
                       <td class="border-0 text-center">

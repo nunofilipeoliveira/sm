@@ -7,4 +7,5 @@ interface FichaJogadorPresencasData {
   motivo: string;
   data: number;
   hora: string;
+  tipo?: string | null; // presenca-fisico: "FISICO" = falta ao físico
 }

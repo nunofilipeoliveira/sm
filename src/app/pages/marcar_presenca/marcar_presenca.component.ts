@@ -23,6 +23,7 @@ import { TreinoData } from '../micro-ciclo/microCicloData';
 import { deYyyymmdd, formataDiaMes, intervalo, minutos, nomeDia } from '../micro-ciclo/micro-ciclo-datas';
 import { TreinosPlaneadosComponent } from './treinos-planeados/treinos-planeados.component';
 import { mensagemErroGravar } from '../administracao/convite-link';
+import { ESTADOS_FISICO, estadoDaPista, estadoNoFisico, fisicosParaEnviar, horaFisico, rotuloFisico } from '../presencas/presenca-fisico';
 
 
 
@@ -98,6 +99,7 @@ export class Marcar_presencaComponent implements OnInit {
   public sbmError: boolean = false;
   public abrirMarcacao = true;
   public sbmvalidacao = false;
+  public semFisico = '';                // presenca-fisico: nomes sem estado no físico
   public sbmErroDia = false;
 
   // Micro Ciclo (§6.4). Com a funcionalidade desligada nada disto é usado e o fluxo é o de sempre (R59).
@@ -108,9 +110,59 @@ export class Marcar_presencaComponent implements OnInit {
   public idEquipaTreino = 0;               // equipa do treino (modo treino), para "Adicionar Jogador"
   public treinoResumo = '';
   public idPresencaManual: number | null = null;
-  /** v7 (R199): participantes de cada físico do treino planeado (vazio sem físicos ou no backend v6). */
-  public fisicosTreino: { idFisico: number; horas: string; participantes: number[] }[] = [];
-  fazFisico(idJogador: number | string): string[] { return this.fisicosTreino.filter(f => f.participantes.includes(Number(idJogador))).map(f => f.horas.split(/[–-]/)[0]); }
+  /** presenca-fisico: físicos ligados ao treino (com participantes); vazio sem físicos ou presença manual. */
+  public fisicosTreino: PresencaFisicoData[] = [];
+  readonly estadosFisico = ESTADOS_FISICO;
+  readonly rotuloFisico = rotuloFisico;
+  readonly horaFisico = horaFisico;
+  readonly estadoNoFisico = estadoNoFisico;
+  /** idJogador_idFisico mudados à mão: deixam de seguir o estado da pista */
+  private fisicoManual = new Set<string>();
+
+  fisicosDe(j: jogadorPresencaData): PresencaFisicoData[] {
+    return this.fisicosTreino.filter(f => f.participantes.includes(Number(j.id_jogador)));
+  }
+
+  excluidoDe(j: jogadorPresencaData): PresencaFisicoData[] {
+    return this.fisicosTreino.filter(f => (f.excluidos ?? []).includes(Number(j.id_jogador)));
+  }
+
+  /** Dá a cada participante uma linha por físico. comPista: copia o estado da pista (marcação nova). */
+  private iniciaFisicos(comPista: boolean): void {
+    this.fisicoManual.clear();
+    for (const j of this.presencaJogadores) {
+      const meus = this.fisicosDe(j);
+      if (!meus.length) { continue; }
+      const gravados = j.fisicos ?? [];
+      j.fisicos = meus.map(f => gravados.find(g => g.idFisico === f.idFisico)
+        ?? { idFisico: f.idFisico, estado: comPista ? estadoDaPista(j.estado) : '', motivo: comPista && estadoDaPista(j.estado) ? j.motivo ?? '' : '' });
+      if (!comPista) { j.fisicos.forEach(f => this.fisicoManual.add(`${j.id_jogador}_${f.idFisico}`)); }
+    }
+  }
+
+  /** Os físicos não mudados à mão seguem o estado e o motivo da pista. */
+  private seguePista(j: jogadorPresencaData): void {
+    for (const f of j.fisicos ?? []) {
+      if (this.fisicoManual.has(`${j.id_jogador}_${f.idFisico}`)) { continue; }
+      f.estado = estadoDaPista(j.estado);
+      f.motivo = f.estado ? j.motivo ?? '' : '';
+    }
+  }
+
+  mudaFisico(j: jogadorPresencaData, idFisico: number, estado: string): void {
+    const f = estadoNoFisico(j, idFisico);
+    if (!f) { return; }
+    this.fisicoManual.add(`${j.id_jogador}_${idFisico}`);
+    f.estado = estado;
+    f.motivo = '';
+    if (estado === 'Ausente (Avisou)' || estado === 'Lesão') {
+      const modalRef = this.modalService.open(PoppupMotivoComponent);
+      modalRef.result.then(
+        (motivo: string) => { f.motivo = motivo ?? ''; if (!f.motivo) { f.estado = ''; } },
+        () => { f.estado = ''; }
+      );
+    }
+  }
   public avisoPlaneado: { tipo: 'mesma' | 'intervalo'; treino: TreinoData } | null = null;
   public avisoPendente = '';
   public erroPlano = '';
@@ -198,7 +250,7 @@ export class Marcar_presencaComponent implements OnInit {
             this.idTreino = idTreino;
             this.idEquipaTreino = p.id_escalao;
             this.idPresencaManual = r.idPresencaManual ?? null;
-            this.fisicosTreino = r.fisicos ?? []; // v7 (R199): só informação, não muda o que se grava
+            this.fisicosTreino = (r.fisicos ?? []).filter(f => f.participantes.length);
             this.idsIndisponiveis = new Set(r.indisponiveis ?? []);
             this.dataTreino = { year: Math.floor(p.data / 10000), month: Math.floor(p.data / 100) % 100, day: p.data % 100 };
             const [h, m] = (p.hora ?? '00:00').split(':');
@@ -210,6 +262,7 @@ export class Marcar_presencaComponent implements OnInit {
             this.presencaStaff = (p.staffPresenca ?? []).map(s => ({
               ...s, motivo: s.motivo ?? '', estado: s.estado ?? '', estilo_estado: this.estiloEstado(s.estado)
             }));
+            this.iniciaFisicos(true);
             const d = deYyyymmdd(p.data);
             const sub = treino?.subGrupo ? ` (${treino.subGrupo})` : '';
             const horas = treino ? intervalo(treino.horaInicio, treino.horaFim) : p.hora;
@@ -547,6 +600,7 @@ export class Marcar_presencaComponent implements OnInit {
                 tmpPresencaJogador.estado = this.presenca.jogadoresPresenca[i].estado;
                 tmpPresencaJogador.estilo_estado = this.presenca.jogadoresPresenca[i].estilo_estado;
                 tmpPresencaJogador.classificacao = this.presenca.jogadoresPresenca[i].classificacao ?? null;
+                tmpPresencaJogador.fisicos = (this.presenca.jogadoresPresenca[i].fisicos ?? []).map(f => ({ ...f }));
 
                 if (tmpPresencaJogador.estado == 'Ausente (Avisou)') {
                   tmpPresencaJogador.estilo_estado = "background-color: palegoldenrod";
@@ -603,7 +657,9 @@ export class Marcar_presencaComponent implements OnInit {
 
               }
 
-
+              // presenca-fisico: edição; participantes sem registo ficam "—" (não obrigatório, R25)
+              this.fisicosTreino = (this.presenca.fisicos ?? []).filter(f => f.participantes.length);
+              this.iniciaFisicos(false);
 
               this.spinner = false;
               this.abrirMarcacao = true;
@@ -633,6 +689,7 @@ export class Marcar_presencaComponent implements OnInit {
       this.presencaJogadores[i].estado = "Presente";
       this.presencaJogadores[i].motivo = "";
       this.presencaJogadores[i].estilo_estado = "background-color: lightgreen;";
+      for (const f of this.presencaJogadores[i].fisicos ?? []) { f.estado = 'Presente'; f.motivo = ''; }
     }
 
     for (let i = 0; i < this.presencaStaff.length; i++) {
@@ -662,12 +719,14 @@ export class Marcar_presencaComponent implements OnInit {
             this.presencaJogadores[posicao]["estilo_estado"] = "background-color: BlueViolet;";
           }
         }
+        this.seguePista(this.presencaJogadores[posicao]);
       },
       (reason: any) => {
         // dismissed - reset state to unfilled
         this.presencaJogadores[posicao]["estado"] = "";
         this.presencaJogadores[posicao]["estilo_estado"] = "";
         this.presencaJogadores[posicao]["motivo"] = "";
+        this.seguePista(this.presencaJogadores[posicao]);
       }
     );
   }
@@ -756,6 +815,7 @@ export class Marcar_presencaComponent implements OnInit {
       this.presencaJogadores[posicao]["estilo_estado"] = "";
       this.presencaJogadores[posicao]["motivo"] = "";
     }
+    this.seguePista(this.presencaJogadores[posicao]);
 
   }
 
@@ -913,6 +973,20 @@ export class Marcar_presencaComponent implements OnInit {
     }
 
 
+    // presenca-fisico: na marcação nova, cada participante tem de ter estado no físico
+    this.semFisico = '';
+    if (!flagAtletaSemMarcacao && this.idFicha == 0 && this.idTreino > 0) {
+      const nomes = this.presencaJogadores
+        .filter(j => j.estado !== 'Não convocado' && (j.fisicos ?? []).some(f => !f.estado))
+        .map(j => j.nome_jogador);
+      if (nomes.length) {
+        flagAtletaSemMarcacao = true;
+        this.semFisico = nomes.join(', ');
+        this.spinner = false;
+        this.scrollToAlerts();
+      }
+    }
+
     console.log("Validação", flagAtletaSemMarcacao);
 
 
@@ -929,7 +1003,7 @@ export class Marcar_presencaComponent implements OnInit {
       console.log("gravar | equipaData 1");
 
       // Use the original arrays directly - the service will handle JSON formatting
-      presenca.jogadoresPresenca = this.presencaJogadores;
+      presenca.jogadoresPresenca = this.presencaJogadores.map(j => ({ ...j, fisicos: fisicosParaEnviar(j) }));
       presenca.staffPresenca = this.presencaStaff;
 
       console.log("gravar | jogadoresPresenca", presenca.jogadoresPresenca);
