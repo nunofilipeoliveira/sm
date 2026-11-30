@@ -312,8 +312,6 @@
                 (click)="desassociarStaff()">Desassociar conta</button>
             </div>
 
-            <div *ngIf="conviteSucesso" class="alert alert-success mt-3 mb-0" role="status">{{ conviteSucesso }}</div>
-            <div *ngIf="conviteErro" class="alert alert-danger mt-3 mb-0" role="alert">{{ conviteErro }}</div>
           </div>
         </div>
       </div>
@@ -326,15 +324,6 @@
       </div>
     </div>
 
-    <!-- Mensagens de sucesso/erro -->
-    <div class="row mt-4">
-      <div class="col-md-12">
-        <ngb-alert type="success" *ngIf="sbmSuccess" (closed)="sbmSuccess = false">Dados gravados com
-          sucesso!</ngb-alert>
-        <ngb-alert type="danger" *ngIf="sbmError" (closed)="sbmError = false">Erro ao gravar dados. Por favor, tente
-          novamente.</ngb-alert>
-      </div>
-    </div>
 
 </div>
 

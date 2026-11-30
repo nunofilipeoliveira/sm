@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { PresencaService } from './../../services/presenca.service';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -32,7 +33,7 @@ export class StaffSeleccaoComponent implements OnInit {
     return this.permissaoService.tem(EDITAR_FICHAS);
   }
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router,
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router,
     private permissaoService: PermissaoService) { }
 
   ngOnInit() {
@@ -112,7 +113,7 @@ export class StaffSeleccaoComponent implements OnInit {
     console.log("StaffSeleccaoComponent | Seleciona | tipoSelecionado:", tipoSelecionado);
 
     if (!tipoSelecionado) {
-      alert('Por favor, selecione um tipo para o staff.');
+      this.toastr.warning('Por favor, selecione um tipo para o staff.');
       return; // Impede a continuação se nenhum tipo for selecionado
     }
 
@@ -144,13 +145,13 @@ export class StaffSeleccaoComponent implements OnInit {
         next: (response) => {
           console.log('Staff adicionado com sucesso:', response);
           this.spinner = false;
-          alert('Staff adicionado com sucesso!');
+          this.toastr.success('Staff adicionado com sucesso!');
           this.router.navigate(['/gestao-equipa/' + this.idEscalao]);
         },
         error: (error) => {
           console.error('Erro ao adicionar staff à equipa:', error);
           this.spinner = false;
-          alert('Ocorreu um erro ao adicionar o staff à equipa');
+          this.toastr.error('Ocorreu um erro ao adicionar o staff à equipa');
           this.router.navigate(['/gestao-equipa/' + this.idEscalao]);
         }
       });

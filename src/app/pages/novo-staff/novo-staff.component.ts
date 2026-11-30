@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { NgbDatepicker } from '@ng-bootstrap/ng-bootstrap';
 import { EquipaService } from '../../services/equipa.service';
@@ -38,14 +39,17 @@ export class NovoStaffComponent implements OnInit {
   public isUploadFoto_avatar=false;
   public origem: string = "";
   public idEquipa: number = 0;
-  public mensagemErro: string = '';
+  // Erros mostrados como notificação (como em Administração › Perfis e permissões)
+  private _mensagemErro = '';
+  get mensagemErro(): string { return this._mensagemErro; }
+  set mensagemErro(m: string) { this._mensagemErro = m; if (m) { this.toastr.error(m); } }
 
    // Propriedade para a data de nascimento formatada (AAAA-MM-DD)
   public dataNascimentoDisplay: string = '';
   public dataNascimento: NgbDateStruct | null = null;
   public showDatepicker: boolean = false;
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService, private router: Router) {
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService, private router: Router) {
 
     this.staff = {
       id: 0,
@@ -148,7 +152,7 @@ export class NovoStaffComponent implements OnInit {
               this.mensagemErro = ERRO_CRIAR;
             }
               if (data == true || data > 0) {
-              this.sbmSuccess = true;
+              this.toastr.success('Staff criado.');
               
               // Se veio da gestão de equipa, navegar para a lista de staff para adicionar à equipa
               if (this.origem === 'staffSeleccao') {

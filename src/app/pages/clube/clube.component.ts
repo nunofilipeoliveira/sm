@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -21,7 +22,7 @@ export class ClubeComponent {
     isNovoClube: boolean = false;
 
  @Input() clube!: ClubeData; // <-- Recebe os dados do clube via Input (passado do componente principal)
-  constructor(public activeModal: NgbActiveModal, private clubeService: ClubeService, private ficheirosService: FicheirosService) { 
+  constructor(private toastr: ToastrService, public activeModal: NgbActiveModal, private clubeService: ClubeService, private ficheirosService: FicheirosService) { 
 
 
   }
@@ -62,7 +63,7 @@ export class ClubeComponent {
       },
       error: (error) => {
         console.error('Erro ao atualizar clube:', error);
-        alert('Erro ao atualizar clube. Por favor, tente novamente.');
+        this.toastr.error('Erro ao atualizar clube. Por favor, tente novamente.');
       }
     });
   }
@@ -95,7 +96,7 @@ export class ClubeComponent {
     let file: File = event.target.files[0];
 
     if (file.size > 10 * 1024 * 1024) { // 10MB
-      alert('Ficheiro demasiado grande. Máximo 10MB.');
+      this.toastr.warning('Ficheiro demasiado grande. Máximo 10MB.');
       return;
     }
 

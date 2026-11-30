@@ -17,14 +17,6 @@
         </div>
       </div>
 
-      <div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
-        {{ sucesso }}
-        <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
-      </div>
-      <div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
-        {{ erro }}
-        <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
-      </div>
 
       <!-- Novo clube -->
       <form *ngIf="formAberto" id="form-novo-clube" class="novo-clube"

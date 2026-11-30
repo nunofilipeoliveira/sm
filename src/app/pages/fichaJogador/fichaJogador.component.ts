@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { FicheirosService } from './../../services/ficheiros.service';
 import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,7 +36,9 @@ export class FichaJogadorComponent implements OnInit {
   public conviteUser: string = '';
   public conviteEmailOpcao: string = '';
   public conviteEmailOutro: string = '';
-  public conviteErro: string = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get conviteErro(): string { return ''; }
+  set conviteErro(m: string) { if (m) { this.toastr.error(m); } }
   public conviteSpinner: boolean = false;
   public linkAtivacaoAtleta: string = '';
 
@@ -129,7 +132,7 @@ export class FichaJogadorComponent implements OnInit {
   private pinchStartDistance: number = 0;
   private pinchStartUserScale: number = 1;
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService, private jogoService: JogoService, private performanceService: PerformanceService, private perfConfigService: PerformanceConfigService, private permissaoService: PermissaoService) {
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService, private jogoService: JogoService, private performanceService: PerformanceService, private perfConfigService: PerformanceConfigService, private permissaoService: PermissaoService) {
     this.jogadorData = {
       id: 0,
       nome: "",
@@ -243,7 +246,7 @@ export class FichaJogadorComponent implements OnInit {
                       },
                       error: error => {
                         console.log("FichaJogadorComponent | Serviço getCountPresencasByJogador Erro!!");
-                        this.sbmError = true;
+                        this.toastr.error('Não foi possível carregar as presenças.');
                         this.load_presencas = false;
                       }
                     });
@@ -251,7 +254,7 @@ export class FichaJogadorComponent implements OnInit {
                 },
                 error: error => {
                   console.log("FichaJogadorComponent | Serviço getFaltasByJogador Erro!!");
-                  this.sbmError = true;
+                  this.toastr.error('Não foi possível carregar as faltas.');
                 }
               });
 
@@ -346,7 +349,7 @@ export class FichaJogadorComponent implements OnInit {
         },
         error: error => {
           console.log("FichaJogadorComponent | Serviço loadJogadorbyId Erro!!");
-          this.sbmError = true;
+          this.toastr.error('Não foi possível carregar a ficha do jogador.');
         }
       });
   }
@@ -459,12 +462,12 @@ export class FichaJogadorComponent implements OnInit {
     }
 
     if (!file.type.startsWith('image/')) {
-      alert('Por favor selecione um ficheiro de imagem válido.');
+      this.toastr.warning('Por favor selecione um ficheiro de imagem válido.');
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) { // 10MB
-      alert('Ficheiro demasiado grande. Máximo 10MB.');
+      this.toastr.warning('Ficheiro demasiado grande. Máximo 10MB.');
       return;
     }
 
@@ -728,7 +731,7 @@ export class FichaJogadorComponent implements OnInit {
         console.log('uploadCroppedBlob | Serviço uploadFoto Erro!!', error);
         this.spinner = false;
         this.cropUploading = false;
-        alert('Ocorreu um erro ao enviar a foto. Tente novamente.');
+        this.toastr.error('Ocorreu um erro ao enviar a foto. Tente novamente.');
       }
     });
   }
@@ -889,10 +892,10 @@ export class FichaJogadorComponent implements OnInit {
             this.spinner = false;
             this.isEditing = false;
             if (data == false) {
-              this.sbmError = true;
+              this.toastr.error('Não foi possível gravar a ficha do jogador.');
             }
             if (data == true) {
-              this.sbmSuccess = true;
+              this.toastr.success('Ficha do jogador gravada.');
 
             }
           } else {
@@ -900,7 +903,7 @@ export class FichaJogadorComponent implements OnInit {
         },
         error: error => {
           console.log("FichaJogadorComponent | Serviço gravarFichaJogador Erro!!");
-          this.sbmError = true;
+          this.toastr.error('Não foi possível gravar a ficha do jogador.');
         }
       });
   }

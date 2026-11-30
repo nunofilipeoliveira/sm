@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { EquipaService } from '../../services/equipa.service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,7 +42,7 @@ export class GestaoEquipaComponent implements OnInit {
   sbmPerformanceSuccess = false;
   sbmPerformanceError = false;
 
-  constructor(
+  constructor(private toastr: ToastrService, 
     private equipaService: EquipaService,
     private router: Router,
     private route: ActivatedRoute,
@@ -140,7 +141,7 @@ export class GestaoEquipaComponent implements OnInit {
         },
         error: (error) => {
           console.error('GestaoEquipaComponent | Erro ao carregar equipa:', error);
-          alert('Erro ao carregar dados da equipa. Por favor, tente novamente.');
+          this.toastr.error('Erro ao carregar dados da equipa. Por favor, tente novamente.');
           this.loading = false;
         }
       });
@@ -180,7 +181,7 @@ export class GestaoEquipaComponent implements OnInit {
         },
         error: (error) => {
           console.error('GestaoEquipaComponent | Erro ao recarregar equipa:', error);
-          alert('Erro ao atualizar dados da equipa. Por favor, recarregue a página.');
+          this.toastr.error('Erro ao atualizar dados da equipa. Por favor, recarregue a página.');
         }
       });
     }
@@ -236,7 +237,7 @@ export class GestaoEquipaComponent implements OnInit {
                 },
                 error: (error) => {
                   console.error('GestaoEquipaComponent | Erro ao adicionar jogador:', error);
-                  alert('Erro ao adicionar jogador: ' + jogador.nome);
+                  this.toastr.error('Erro ao adicionar jogador: ' + jogador.nome);
                   erros++;
                   marcaProcessado();
                 }
@@ -290,7 +291,7 @@ export class GestaoEquipaComponent implements OnInit {
     if (confirm('Tem a certeza que deseja remover este jogador?')) {
       const jogador = this.equipa.jogadores.find((j: any) => j.id === id);
       if (!jogador) {
-        alert('Jogador não encontrado na equipa.');
+        this.toastr.warning('Jogador não encontrado na equipa.');
         return;
       }
       this.equipaService.removeJogadorEquipa(jogador, this.idEquipa).subscribe({
@@ -300,7 +301,7 @@ export class GestaoEquipaComponent implements OnInit {
         },
         error: (error) => {
           console.error('Erro ao remover:', error);
-          alert('Ocorreu um erro ao remover o jogador');
+          this.toastr.error('Ocorreu um erro ao remover o jogador');
         }
       });
     }
@@ -310,7 +311,7 @@ export class GestaoEquipaComponent implements OnInit {
     if (confirm('Tem a certeza que deseja remover este elemento staff?')) {
       const staff = this.equipa.staff.find((j: any) => j.id === id);
       if (!staff) {
-        alert('Staff não encontrado na equipa.');
+        this.toastr.warning('Staff não encontrado na equipa.');
         return;
       }
       this.equipaService.removeStaffEquipa(staff, this.idEquipa).subscribe({
@@ -319,7 +320,7 @@ export class GestaoEquipaComponent implements OnInit {
         },
         error: (error) => {
           console.error('Erro ao remover:', error);
-          alert('Ocorreu um erro ao remover o staff');
+          this.toastr.error('Ocorreu um erro ao remover o staff');
         }
       });
     }
@@ -360,14 +361,14 @@ export class GestaoEquipaComponent implements OnInit {
     this.performanceService.gravarPerformanceConfig(this.performanceConfig).subscribe({
       next: () => {
         this.aGravarPerformanceConfig = false;
-        this.sbmPerformanceSuccess = true;
+        this.toastr.success('Configuração gravada.');
         this.perfConfigService.setConfig({ ...this.performanceConfig });
         setTimeout(() => { this.sbmPerformanceSuccess = false; }, 4000);
       },
       error: (error) => {
         console.error('GestaoEquipaComponent | gravarPerformanceConfig | erro', error);
         this.aGravarPerformanceConfig = false;
-        this.sbmPerformanceError = true;
+        this.toastr.error('Não foi possível gravar a configuração.');
         setTimeout(() => { this.sbmPerformanceError = false; }, 5000);
       }
     });

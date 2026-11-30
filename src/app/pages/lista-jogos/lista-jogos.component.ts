@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, HostListener, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +28,7 @@ import { EquipaData } from '../equipa/equipaData';
   styleUrl: './lista-jogos.component.css'
 })
 export class ListaJogosComponent implements OnInit {
-  constructor(
+  constructor(private toastr: ToastrService, 
     private router: Router,
     private jogoService: JogoService,
     private equipaService: EquipaService,
@@ -296,7 +297,7 @@ export class ListaJogosComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Erro ao criar jogo:', error);
-        alert('Erro ao criar jogo. Verifique os dados e tente novamente.');
+        this.toastr.error('Erro ao criar jogo. Verifique os dados e tente novamente.');
       }
     });
   }
@@ -417,7 +418,7 @@ export class ListaJogosComponent implements OnInit {
       },
       error: (error: any) => {
         console.error('Erro ao editar jogo:', error);
-        alert('Erro ao editar jogo. Verifique os dados e tente novamente.');
+        this.toastr.error('Erro ao editar jogo. Verifique os dados e tente novamente.');
       }
     });
   }
@@ -432,7 +433,7 @@ export class ListaJogosComponent implements OnInit {
         },
         error: (error: any) => {
           console.error('Erro ao apagar jogo:', error);
-          alert('Erro ao apagar jogo. Tente novamente.');
+          this.toastr.error('Erro ao apagar jogo. Tente novamente.');
         }
       });
     }

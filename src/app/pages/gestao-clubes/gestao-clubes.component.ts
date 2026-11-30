@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 // src/app/pages/gestao-clubes/gestao-clubes.component.ts
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -41,8 +42,12 @@ export class GestaoClubesComponent implements OnInit {
   errorMessage: string | null = null;
 
   pesquisa = '';
-  sucesso = '';
-  erro = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get sucesso(): string { return ''; }
+  set sucesso(m: string) { if (m) { this.toastr.success(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erro(): string { return ''; }
+  set erro(m: string) { if (m) { this.toastr.error(m); } }
 
   formAberto = false;
   aGravar = false;
@@ -51,7 +56,7 @@ export class GestaoClubesComponent implements OnInit {
   parecidos: ClubeData[] = [];
   confirmarParecido = false;
 
-  constructor(private modalService: NgbModal, private clubeService: ClubeService) { }
+  constructor(private toastr: ToastrService, private modalService: NgbModal, private clubeService: ClubeService) { }
 
   ngOnInit(): void {
     this.carregarClubes();

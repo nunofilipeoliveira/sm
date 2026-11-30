@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -70,15 +71,19 @@ export class AdminUtilizadoresComponent implements OnInit {
 
   loading = true;
   erroCarregar = '';
-  sucesso = '';
-  erro = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get sucesso(): string { return ''; }
+  set sucesso(m: string) { if (m) { this.toastr.success(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erro(): string { return ''; }
+  set erro(m: string) { if (m) { this.toastr.error(m); } }
   copiado: string | null = null;
   emLote = false;
   selecionados = new Set<number>();
   conviteReenvio: { user: string; email: string; nome: string } | null = null;
   private idProprio = 0;
 
-  constructor(private loginService: LoginServiceService, private router: Router, private datePipe: DatePipe) { }
+  constructor(private toastr: ToastrService, private loginService: LoginServiceService, private router: Router, private datePipe: DatePipe) { }
 
   ngOnInit(): void {
     const e = this.loginService.getEstadoAdministracao().utilizadores;

@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -81,11 +82,15 @@ export class GestaoutilizadorComponent implements OnInit {
   jogadoresBase: JogadorSeleccao[] = [];             // todos, ou os do escalão escolhido
   private idsPorEquipa: { [idEquipa: number]: Set<number> } = {};
   erroPesquisa: string = '';
-  erroAcao: string = '';
-  sucessoAcao = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erroAcao(): string { return ''; }
+  set erroAcao(m: string) { if (m) { this.toastr.error(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get sucessoAcao(): string { return ''; }
+  set sucessoAcao(m: string) { if (m) { this.toastr.success(m); } }
   associarAberto = false;
 
-  constructor(
+  constructor(private toastr: ToastrService, 
     private router: Router,
     private route: ActivatedRoute,
     private loginws: LoginServiceService,

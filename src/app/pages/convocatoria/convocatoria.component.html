@@ -34,12 +34,6 @@
                 </div>
             </div>
 
-            <ngb-alert type="success" *ngIf="sbmSuccess" (closed)="sbmSuccess = false">
-                <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>Convocatória salva com sucesso!
-            </ngb-alert>
-            <ngb-alert type="danger" *ngIf="sbmError" (closed)="sbmError = false">
-                <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>{{ errorMessage }}
-            </ngb-alert>
 
             <div *ngIf="!loading && jogo">
                 <!-- Card de Detalhes do Jogo com Logotipos -->

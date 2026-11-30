@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { PresencaService } from './../../services/presenca.service';
 import { CommonModule } from '@angular/common';
 import { NgbCalendar, NgbDropdownModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -171,7 +172,8 @@ export class Marcar_presencaComponent implements OnInit {
   private indisponiveisManual: { idJogador: number; motivo: string }[] = [];
 
   constructor(private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private presencaService: PresencaService, private loginws: LoginServiceService, private route: ActivatedRoute, private performanceService: PerformanceService,
-    private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService, private permissaoService: PermissaoService) {
+    private funcionalidadeService: FuncionalidadeService, private microCicloService: MicroCicloService, private permissaoService: PermissaoService,
+    private toastr: ToastrService) {
 
     this.equipaData = {
       id: 0,
@@ -1034,16 +1036,13 @@ export class Marcar_presencaComponent implements OnInit {
         this.microCicloService.marcarPresencaTreino(this.idTreino, presenca).subscribe({
           next: (r) => {
             this.spinner = false;
-            this.sbmSuccess = true;
-            this.idFicha = r?.idPresenca ?? 0; // "Sair" vai para a presença
-            setTimeout(() => this.scrollToAlerts(), 100);
+            this.idFicha = r?.idPresenca ?? 0;
+            this.notificaSucesso();
           },
           error: (err) => {
             console.error('Marcar_presencaComponent | marcarPresencaTreino | erro', err);
             this.spinner = false;
-            this.sbmError = true;
-            this.erroPlano = mensagemErroGravar(err, '');
-            this.scrollToAlerts();
+            this.notificaErro(mensagemErroGravar(err, ''));
           }
         });
       } else if (this.idFicha == 0) {
@@ -1055,10 +1054,10 @@ export class Marcar_presencaComponent implements OnInit {
               if (data != null) {
                 this.spinner = false;
                 if (data == false) {
-                  this.sbmError = true;
+                  this.notificaErro();
                 }
                 if (data == true) {
-                  this.sbmSuccess = true;
+                  this.notificaSucesso();
                 }
                 // Scroll to alerts after a brief delay to ensure DOM is updated
                 setTimeout(() => this.scrollToAlerts(), 100);
@@ -1067,7 +1066,7 @@ export class Marcar_presencaComponent implements OnInit {
             },
             error: error => {
               console.log("Marcar_presencaComponent | Serviço gravarFichaJogador Erro!!");
-              this.sbmError = true;
+              this.notificaErro();
               this.scrollToAlerts();
             }
           });
@@ -1083,10 +1082,10 @@ export class Marcar_presencaComponent implements OnInit {
               if (data != null) {
                 this.spinner = false;
                 if (data == false) {
-                  this.sbmError = true;
+                  this.notificaErro();
                 }
                 if (data == true) {
-                  this.sbmSuccess = true;
+                  this.notificaSucesso();
                 }
                 // Scroll to alerts after a brief delay to ensure DOM is updated
                 setTimeout(() => this.scrollToAlerts(), 100);
@@ -1095,7 +1094,7 @@ export class Marcar_presencaComponent implements OnInit {
             },
             error: error => {
               console.log("Marcar_presencaComponent | Serviço updatePresenca Erro!!");
-              this.sbmError = true;
+              this.notificaErro();
               this.scrollToAlerts();
             }
           });
@@ -1118,6 +1117,19 @@ export class Marcar_presencaComponent implements OnInit {
     // Clear all manually added players and navigate back to /equipa
     this.presencaJogadores = this.presencaJogadores.filter(jogador => !jogador.apagar);
     this.router.navigate(['/equipa']);
+  }
+
+  // Notificações como em Administração › Perfis e permissões (toastr)
+  private notificaSucesso(): void {
+    this.toastr.success('Folha de presenças gravada.');
+    this.sair();
+  }
+
+  private notificaErro(mensagem?: string): void {
+    this.toastr.error(mensagem || 'Não foi possível gravar a folha de presenças.');
+    this.abrirMarcacao = true;
+    this.collapse_first = true;
+    this.collapse_second = false;
   }
 
   sair() {

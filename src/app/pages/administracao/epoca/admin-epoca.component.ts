@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -39,14 +40,18 @@ export class AdminEpocaComponent implements OnInit {
   erroEpoca = '';
   erroEquipas = '';
   erroFormulario = '';
-  sucesso = '';
-  erro = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get sucesso(): string { return ''; }
+  set sucesso(m: string) { if (m) { this.toastr.success(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erro(): string { return ''; }
+  set erro(m: string) { if (m) { this.toastr.error(m); } }
 
   modoInsercaoEquipa = false;
   escalaoSelecionadaId = 0;
   textoDescritivoEscalaoSelecionado = '';
 
-  constructor(private equipaService: EquipaService, private router: Router, private loginService: LoginServiceService) { }
+  constructor(private toastr: ToastrService, private equipaService: EquipaService, private router: Router, private loginService: LoginServiceService) { }
 
   // Só esconde controlos; o backend recusa (403) quem não é super-utilizador
   readonly superUtilizador = this.loginService.isSuperUtilizador();

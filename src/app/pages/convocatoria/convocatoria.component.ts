@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -69,7 +70,7 @@ export class ConvocatoriaComponent implements OnInit {
   /** Indisponibilidades (R25, R26): os atletas com uma indisponibilidade que cobre o jogo (yyyymmdd). Sobrevive à edição. */
   indisponibilidades = new Map<number, { de: number; ate: number }>();
 
-  constructor(
+  constructor(private toastr: ToastrService, 
     private route: ActivatedRoute,
     private router: Router,
     private equipaService: EquipaService,
@@ -286,13 +287,13 @@ export class ConvocatoriaComponent implements OnInit {
   // **Implementação do método partilharConvocatoria() - Copia como Markdown para WhatsApp**
   async partilharTexto(): Promise<void> {
     if (!this.jogo || this.atletasDisponiveis.length === 0) {
-      alert('Não há convocatória para partilhar ou detalhes do jogo incompletos.');
+      this.toastr.warning('Não há convocatória para partilhar ou detalhes do jogo incompletos.');
       return;
     }
 
     const convocados = this.getConvocados();
     if (convocados.length === 0) {
-      alert('Nenhum atleta selecionado para a convocatória.');
+      this.toastr.warning('Nenhum atleta selecionado para a convocatória.');
       return;
     }
 
@@ -310,7 +311,7 @@ export class ConvocatoriaComponent implements OnInit {
       }
 
       // Mensagem de sucesso com dica para WhatsApp
-      alert('Convocatória copiada para a área de transferência! Abra o WhatsApp, crie uma nova mensagem e cole (Ctrl+V). A formatação será aplicada automaticamente.');
+      this.toastr.success('Convocatória copiada para a área de transferência! Abra o WhatsApp, crie uma nova mensagem e cole (Ctrl+V). A formatação será aplicada automaticamente.');
 
       // Opcional: Abre o WhatsApp Web para facilitar (remova se não quiser)
       // window.open('https://web.whatsapp.com/', '_blank');
@@ -374,7 +375,7 @@ export class ConvocatoriaComponent implements OnInit {
     try {
       const successful = document.execCommand('copy');
       if (successful) {
-        alert('Copiado (modo compatibilidade)! Cole no WhatsApp.');
+        this.toastr.success('Copiado (modo compatibilidade)! Cole no WhatsApp.');
       } else {
         alert('Falha ao copiar. Copie o texto abaixo manualmente:\n\n' + texto);
       }
@@ -391,19 +392,19 @@ export class ConvocatoriaComponent implements OnInit {
 
 
     if (!this.jogo || this.atletasDisponiveis.length === 0) {
-      alert('Não há convocatória para gerar imagem ou detalhes do jogo incompletos.');
+      this.toastr.warning('Não há convocatória para gerar imagem ou detalhes do jogo incompletos.');
       return;
     }
 
     const convocados = this.getConvocados();
     if (convocados.length === 0) {
-      alert('Nenhum atleta selecionado para a convocatória.');
+      this.toastr.warning('Nenhum atleta selecionado para a convocatória.');
       return;
     }
 
     const elementoImagem = document.getElementById('convocatoria-imagem');
     if (!elementoImagem) {
-      alert('Erro ao preparar imagem da convocatória.');
+      this.toastr.error('Erro ao preparar imagem da convocatória.');
       return;
     }
 
@@ -454,7 +455,7 @@ export class ConvocatoriaComponent implements OnInit {
 
     } catch (error) {
       console.error('Erro ao gerar imagem:', error);
-      alert('Erro ao gerar a imagem. Verifique se as fotos dos atletas existem em assets/img/jogadores/.');
+      this.toastr.error('Erro ao gerar a imagem. Verifique se as fotos dos atletas existem em assets/img/jogadores/.');
     } finally {
       // Esconde o div
       elementoImagem.style.display = 'none';
@@ -555,7 +556,7 @@ export class ConvocatoriaComponent implements OnInit {
             }
           });
 
-          this.sbmSuccess = true;
+          this.toastr.success('Convocatória gravada.');
 
           this.isModoVisualizacao = true; // Volta para o modo de visualização após salvar
           this.carregarConvocatoria(); // Recarrega a convocatória para refletir as mudanças
@@ -566,17 +567,17 @@ export class ConvocatoriaComponent implements OnInit {
         error: (err) => {
           console.error('Erro ao salvar convocatória:', err);
           this.errorMessage = 'Erro ao salvar a convocatória. Tente novamente.';
-          this.sbmError = true;
+          this.toastr.error(this.errorMessage);
           this.loading = false;
         }
       });
     } else if (jogadoresConvocados.length === 0) {
       this.errorMessage = 'Selecione pelo menos um atleta para a convocatória.';
-      this.sbmError = true;
+      this.toastr.error(this.errorMessage);
       this.loading = false;
     } else {
       this.errorMessage = 'ID do jogo não disponível.';
-      this.sbmError = true;
+      this.toastr.error(this.errorMessage);
       this.loading = false;
     }
   }
@@ -642,7 +643,7 @@ export class ConvocatoriaComponent implements OnInit {
 // Novo método: Adicionar Indisponibilidade
   adicionarIndisponibilidade(): void {
     if (this.atletasDisponiveis.length === 0) {
-      alert('Não há jogadores disponíveis para adicionar como indisponível.');
+      this.toastr.warning('Não há jogadores disponíveis para adicionar como indisponível.');
       return;
     }
     // Abra o modal (o template será passado no HTML)
@@ -653,7 +654,7 @@ export class ConvocatoriaComponent implements OnInit {
   // Método para confirmar a adição de indisponível
   confirmarIndisponivel(): void {
     if (!this.jogadorSelecionadoIndisponivel) {
-      alert('Selecione um jogador.');
+      this.toastr.warning('Selecione um jogador.');
       return;
     }
     // Encontra e remove o jogador de atletasDisponiveis
@@ -739,7 +740,7 @@ gravarConvocatoriaSemSairEdicao(): void {
 
   if (!this.idJogo) {
     this.errorMessage = 'ID do jogo não disponível.';
-    this.sbmError = true;
+    this.toastr.error(this.errorMessage);
     return;
   }
 
@@ -750,7 +751,7 @@ gravarConvocatoriaSemSairEdicao(): void {
     error: (err) => {
       console.error('Convocatória | Erro ao gravar a convocatória:', err);
       this.errorMessage = 'Erro ao gravar a convocatória. Tente novamente.';
-      this.sbmError = true;
+      this.toastr.error(this.errorMessage);
     }
   });
 }

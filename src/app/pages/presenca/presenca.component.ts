@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 
 import { Component, OnInit } from '@angular/core';
 import { PresencaService } from '../../services/presenca.service';
@@ -29,7 +30,9 @@ export class PresencaComponent implements OnInit {
   public spinner: boolean = false;
   public historico: string[] = [];
   public editMode: boolean = false;
-  public erroEdicao = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erroEdicao(): string { return ''; }
+  set erroEdicao(m: string) { if (m) { this.toastr.error(m); } }
   readonly estadosFisico = ESTADOS_FISICO;
   readonly rotuloFisico = rotuloFisico;
   readonly estadoNoFisico = estadoNoFisico;
@@ -93,7 +96,7 @@ export class PresencaComponent implements OnInit {
     }
   }
 
-  constructor(private route: ActivatedRoute, private presencaService: PresencaService, private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private loginws: LoginServiceService, private performanceService: PerformanceService, private permissaoService: PermissaoService) {
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private presencaService: PresencaService, private router: Router, private modalService: NgbModal, private equipaService: EquipaService, private loginws: LoginServiceService, private performanceService: PerformanceService, private permissaoService: PermissaoService) {
 
     this.presencaData = {
       id: 0,
@@ -260,10 +263,11 @@ export class PresencaComponent implements OnInit {
       next: (result) => {
         if (result) {
           this.editMode = false;
+          this.toastr.success('Folha de presenças gravada.');
           // Optionally reload the data or show success message
           this.ngOnInit(); // Reload the component data
         } else {
-          // Handle error
+          this.toastr.error('Não foi possível gravar a folha de presenças.');
           console.error('Error updating attendance');
         }
       },

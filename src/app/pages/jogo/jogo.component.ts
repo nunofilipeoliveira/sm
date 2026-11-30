@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { JogoService } from "../../services/jogo.service";
@@ -190,7 +191,7 @@ export class JogoComponent implements OnInit {
     'FIM_PARTE', 'FIM_JOGO', 'CORRECAO_TEMPO'
   ];
 
-  constructor(private route: ActivatedRoute, private jogoService: JogoService, private clubeService: ClubeService, private pdfService: PdfService, private router: Router, private equipaService: EquipaService, private loginservice: LoginServiceService, private permissaoService: PermissaoService) { }
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private jogoService: JogoService, private clubeService: ClubeService, private pdfService: PdfService, private router: Router, private equipaService: EquipaService, private loginservice: LoginServiceService, private permissaoService: PermissaoService) { }
 
   ngOnInit() {
     this.loading = true;
@@ -631,7 +632,7 @@ export class JogoComponent implements OnInit {
   guardarAlteracaoFichaCronometro(): void {
     if (this.modoRegisto !== 'CRONOMETRO') return;
     this.persistirJogo(undefined, () => {
-      alert('Não foi possível gravar esta alteração no servidor. Verifica a ligação e tenta novamente.');
+      this.toastr.error('Não foi possível gravar esta alteração no servidor. Verifica a ligação e tenta novamente.');
     });
   }
 
@@ -830,18 +831,18 @@ export class JogoComponent implements OnInit {
       console.log('Nome do clube:', this.nomeClube);
 
       // Teste simples para verificar se o método está sendo chamado
-      alert('Gerar ficha estatística');
+      this.toastr.info('Gerar ficha estatística');
 
       // Verificar se os dados necessários estão disponíveis
       if (!this.jogo || !this.jogo.id) {
         console.error('Dados do jogo não estão disponíveis');
-        alert('Erro: Dados do jogo não estão disponíveis');
+        this.toastr.error('Erro: Dados do jogo não estão disponíveis');
         return;
       }
 
       if (!this.nomeClube) {
         console.error('Nome do clube não está disponível');
-        alert('Erro: Nome do clube não está disponível');
+        this.toastr.error('Erro: Nome do clube não está disponível');
         return;
       }
 
@@ -949,7 +950,7 @@ export class JogoComponent implements OnInit {
       console.log('PDF service chamado com sucesso');
     } catch (error) {
       console.error('Erro ao gerar ficha estatística:', error);
-      alert('Erro ao gerar a ficha estatística. Por favor, tente novamente.');
+      this.toastr.error('Erro ao gerar a ficha estatística. Por favor, tente novamente.');
     }
   }
 
@@ -1086,7 +1087,7 @@ export class JogoComponent implements OnInit {
       error: (error) => {
         console.error('Erro ao atualizar o jogo:', error);
         this.guardandoLicencas = false;
-        alert('Erro ao guardar as alterações.');
+        this.toastr.error('Erro ao guardar as alterações.');
       }
     });
   }
@@ -1198,7 +1199,7 @@ export class JogoComponent implements OnInit {
     if (this.cronoConfigGuardar) return;
     const titularesSelecionados = this.jogo.jogadores.filter(j => j.titular).length;
     if (titularesSelecionados !== this.cronoMaxIniciais) {
-      alert(`Tens de escolher ${this.cronoMaxIniciais} jogadores iniciais. Escolheste ${titularesSelecionados}.`);
+      this.toastr.warning(`Tens de escolher ${this.cronoMaxIniciais} jogadores iniciais. Escolheste ${titularesSelecionados}.`);
       return;
     }
     this.cronoConfigGuardar = true;
@@ -1223,13 +1224,13 @@ export class JogoComponent implements OnInit {
           this.cronoTempoRestante = this.cronoDuracaoSeg();
           this.cronoTempoAbsoluto = this.cronoAbsolutoAtual();
         } else {
-          alert('Não foi possível guardar a configuração.');
+          this.toastr.error('Não foi possível guardar a configuração.');
         }
       },
       error: (err) => {
         this.cronoConfigGuardar = false;
         console.error('Erro a guardar config cronómetro', err);
-        alert('Erro a guardar a configuração.');
+        this.toastr.error('Erro a guardar a configuração.');
       }
     });
   }
@@ -1237,7 +1238,7 @@ export class JogoComponent implements OnInit {
   alternarTitular(jogador: JogadorJogoExpandable): void {
     const selecionados = this.jogo.jogadores.filter(j => j.titular).length;
     if (!jogador.titular && selecionados >= this.cronoMaxIniciais) {
-      alert(`Só podem ser escolhidos ${this.cronoMaxIniciais} jogadores iniciais (o 5 inicial).`);
+      this.toastr.warning(`Só podem ser escolhidos ${this.cronoMaxIniciais} jogadores iniciais (o 5 inicial).`);
       return;
     }
     jogador.titular = !jogador.titular;
@@ -1537,7 +1538,7 @@ export class JogoComponent implements OnInit {
   guardarEdicaoTempoCronometro(): void {
     const seg = this.parseMMSS(this.cronoTempoEdicaoValor);
     if (seg < 0) {
-      alert('Formato inválido. Usa MM:SS.');
+      this.toastr.warning('Formato inválido. Usa MM:SS.');
       return;
     }
     this.cronoTempoRestante = seg;
@@ -1570,7 +1571,7 @@ export class JogoComponent implements OnInit {
     const minutos = parseFloat(resposta.trim().replace(',', '.'));
     if (isNaN(minutos) || minutos === 0) {
       if (resposta.trim() !== '' && resposta.trim() !== '0') {
-        alert('Valor inválido. Indica um número de minutos, por exemplo 2 ou -1.5.');
+        this.toastr.warning('Valor inválido. Indica um número de minutos, por exemplo 2 ou -1.5.');
       }
       return;
     }
@@ -1597,7 +1598,7 @@ export class JogoComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao registar correção de tempo', err);
-        alert('Erro ao registar a correção de tempo.');
+        this.toastr.error('Erro ao registar a correção de tempo.');
       }
     });
   }
@@ -1641,7 +1642,7 @@ export class JogoComponent implements OnInit {
     // tempo de jogo ou 5 inicial geridos pelo cronómetro.
     this.persistirJogo(
       () => { this.mostrarRegisto = false; },
-      () => alert('O jogo terminou e ficou registado, mas não foi possível gravar o estado final no servidor. Verifica a ligação e tenta novamente mais tarde (Editar → Salvar).')
+      () => this.toastr.warning('O jogo terminou e ficou registado, mas não foi possível gravar o estado final no servidor. Verifica a ligação e tenta novamente mais tarde (Editar → Salvar).')
     );
   }
 
@@ -1715,7 +1716,7 @@ export class JogoComponent implements OnInit {
           this.registarEventoSimples(tipo, obs, onError, tentativa + 1);
           return;
         }
-        alert(
+        this.toastr.warning(
           `Não foi possível gravar "${obs}" no servidor (${tentativa} tentativas). ` +
           `Verifica a ligação à internet e tenta novamente — sem este evento, ` +
           `os tempos de jogo a partir daqui não vão ser contabilizados corretamente.`
@@ -1752,7 +1753,7 @@ export class JogoComponent implements OnInit {
           return;
         }
 
-        alert(
+        this.toastr.warning(
           `"${obs}" foi enviado, mas não aparece na timeline do jogo depois de confirmar com o servidor. ` +
           `Verifica a lista de eventos do jogo — se não estiver lá, tenta carregar em "Iniciar" outra vez.`
         );
@@ -1844,7 +1845,7 @@ export class JogoComponent implements OnInit {
     );
     const ultimo = candidatos.length ? candidatos[candidatos.length - 1] : null;
     if (!ultimo || !ultimo.id) {
-      alert('Não encontrei o evento para desfazer.');
+      this.toastr.warning('Não encontrei o evento para desfazer.');
       return;
     }
     this.jogoService.eliminarEvento(ultimo.id).subscribe({
@@ -2093,7 +2094,7 @@ export class JogoComponent implements OnInit {
 
   abrirModalSubstituicao(): void {
     if (!this.cronoJogoIniciado) {
-      alert('Inicia o jogo (cronómetro) antes de fazer substituições.');
+      this.toastr.warning('Inicia o jogo (cronómetro) antes de fazer substituições.');
       return;
     }
     this.substituicaoEntraSelecionados = [];
@@ -2142,11 +2143,11 @@ export class JogoComponent implements OnInit {
     const entram = this.substituicaoEntraSelecionados;
 
     if (saem.length === 0 || entram.length === 0) {
-      alert('Seleciona pelo menos um jogador que sai e um que entra.');
+      this.toastr.warning('Seleciona pelo menos um jogador que sai e um que entra.');
       return;
     }
     if (saem.length !== entram.length) {
-      alert(`Tens ${saem.length} a sair e ${entram.length} a entrar — os números têm de ser iguais.`);
+      this.toastr.warning(`Tens ${saem.length} a sair e ${entram.length} a entrar — os números têm de ser iguais.`);
       return;
     }
 
@@ -2215,7 +2216,7 @@ export class JogoComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao registar substituição', err);
-        alert('Erro ao registar uma das substituições. As restantes não foram processadas.');
+        this.toastr.error('Erro ao registar uma das substituições. As restantes não foram processadas.');
         this.recarregarTimeline();
       }
     });
@@ -2296,7 +2297,7 @@ export class JogoComponent implements OnInit {
     // ficarem corretas mesmo depois de uma correção manual do tempo ou da parte.
     const segundosNaParte = this.parseMMSS(ev.tempo_evento || '');
     if (segundosNaParte < 0) {
-      alert('Tempo inválido. Usa o formato MM:SS.');
+      this.toastr.warning('Tempo inválido. Usa o formato MM:SS.');
       return;
     }
     const parte = ev.id_parte && ev.id_parte > 0 ? ev.id_parte : 1;
@@ -2318,11 +2319,11 @@ export class JogoComponent implements OnInit {
     // para as contas de tempo em campo ficarem bem contabilizadas.
     if (ev.tipo_evento === 'SUBSTITUICAO') {
       if (!ev.id_jogador || !ev.id_jogador_secundario) {
-        alert('Numa substituição tens de indicar quem entra e quem sai.');
+        this.toastr.warning('Numa substituição tens de indicar quem entra e quem sai.');
         return;
       }
       if (ev.id_jogador === ev.id_jogador_secundario) {
-        alert('O jogador que entra não pode ser o mesmo que sai.');
+        this.toastr.warning('O jogador que entra não pode ser o mesmo que sai.');
         return;
       }
     }
@@ -2344,12 +2345,12 @@ export class JogoComponent implements OnInit {
           // de jogo de cada atleta — essencial quando se edita uma substituição.
           this.recarregarTimeline();
         } else {
-          alert('Não foi possível editar o evento.');
+          this.toastr.error('Não foi possível editar o evento.');
         }
       },
       error: (err) => {
         console.error('Erro ao editar evento', err);
-        alert('Erro ao editar o evento.');
+        this.toastr.error('Erro ao editar o evento.');
       }
     });
   }
@@ -2409,7 +2410,7 @@ export class JogoComponent implements OnInit {
 
     const segundosNaParte = this.parseMMSS(ev.tempo_evento || '');
     if (segundosNaParte < 0) {
-      alert('Tempo inválido. Usa o formato MM:SS.');
+      this.toastr.warning('Tempo inválido. Usa o formato MM:SS.');
       return;
     }
     const parte = ev.id_parte && ev.id_parte > 0 ? ev.id_parte : 1;
@@ -2427,11 +2428,11 @@ export class JogoComponent implements OnInit {
 
     if (ev.tipo_evento === 'SUBSTITUICAO') {
       if (!ev.id_jogador || !ev.id_jogador_secundario) {
-        alert('Numa substituição tens de indicar quem entra e quem sai.');
+        this.toastr.warning('Numa substituição tens de indicar quem entra e quem sai.');
         return;
       }
       if (ev.id_jogador === ev.id_jogador_secundario) {
-        alert('O jogador que entra não pode ser o mesmo que sai.');
+        this.toastr.warning('O jogador que entra não pode ser o mesmo que sai.');
         return;
       }
     }
@@ -2449,7 +2450,7 @@ export class JogoComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao adicionar evento', err);
-        alert('Erro ao adicionar o evento.');
+        this.toastr.error('Erro ao adicionar o evento.');
       }
     });
   }

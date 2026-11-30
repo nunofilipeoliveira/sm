@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { FicheirosService } from './../../services/ficheiros.service';
 import { AfterViewInit, Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { NgbDatepicker } from '@ng-bootstrap/ng-bootstrap';
@@ -44,7 +45,10 @@ export class NovoJogadorComponent implements OnInit {
   public count_presencas: ContadorPresencaData[] = [];
   public origem: string = "";
   public idEquipa: number = 0;
-  public mensagemErro: string = "";
+  // Erros mostrados como notificação (como em Administração › Perfis e permissões)
+  private _mensagemErro = '';
+  get mensagemErro(): string { return this._mensagemErro; }
+  set mensagemErro(m: string) { this._mensagemErro = m; if (m) { this.toastr.error(m); } }
 
   // "Criar acesso de atleta" (só ADMIN): convite feito logo a seguir a criar o jogador
   public isAdmin: boolean = false;
@@ -59,7 +63,7 @@ export class NovoJogadorComponent implements OnInit {
   public dataNascimento: NgbDateStruct | null = null;
   public showDatepicker: boolean = false;
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService) {
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private router: Router, private ficheirosService: FicheirosService) {
     this.jogadorData = {
       id: 0,
       nome: "",
@@ -230,7 +234,7 @@ export class NovoJogadorComponent implements OnInit {
               this.mensagemErro = 'Erro ao gravar a ficha do jogador. Por favor, tente novamente.';
               return;
             }
-            this.sbmSuccess = true;
+            this.toastr.success('Jogador criado.');
             this.idJogadorCriado = resultado;
             this.jogadorData.id = resultado;
 

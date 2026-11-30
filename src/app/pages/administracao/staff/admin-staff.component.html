@@ -5,14 +5,6 @@
         </div>
         <p class="text-muted small">O convite faz-se na ficha do elemento. Treinador e T-adjunto entram como Treinador; as outras funções entram como Staff.</p>
 
-        <div *ngIf="sucesso" class="alert alert-success alert-dismissible" role="status">
-            {{ sucesso }}
-            <button type="button" class="btn-close" aria-label="Fechar" (click)="sucesso = ''"></button>
-        </div>
-        <div *ngIf="erro" class="alert alert-danger alert-dismissible" role="alert">
-            {{ erro }}
-            <button type="button" class="btn-close" aria-label="Fechar" (click)="erro = ''"></button>
-        </div>
 
         <div class="filtros">
             <input type="search" class="form-control pesquisa" placeholder="Pesquisar por nome"

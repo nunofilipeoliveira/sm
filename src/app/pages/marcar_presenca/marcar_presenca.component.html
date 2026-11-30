@@ -1,15 +1,9 @@
 <div class="container-fluid marcar-presenca-container">
   <!-- Alerts Section -->
-  <div class="row mb-4" *ngIf="sbmSuccess || sbmError || sbmErroDia || sbmvalidacao || erroPlano || avisoPlaneado || avisoPendente || idPresencaManual" #alertsSection>
+  <div class="row mb-4" *ngIf="sbmErroDia || sbmvalidacao || erroPlano || avisoPlaneado || avisoPendente || idPresencaManual" #alertsSection>
     <div class="col-12">
-      <ngb-alert type="success" *ngIf="sbmSuccess" (closed)="sair()">
-        <i class="fa-solid fa-circle-check me-2" aria-hidden="true"></i>Folha de presenças registada com sucesso
-      </ngb-alert>
-      <ngb-alert type="danger" *ngIf="sbmError" (closed)="sair()">
-        <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>{{ erroPlano || 'Erro a gravar folha de presenças' }}
-      </ngb-alert>
       <!-- Micro Ciclo (só com a funcionalidade ligada) -->
-      <ngb-alert type="danger" *ngIf="erroPlano && !sbmError" (closed)="erroPlano = ''">
+      <ngb-alert type="danger" *ngIf="erroPlano" (closed)="erroPlano = ''">
         <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>{{ erroPlano }}
       </ngb-alert>
       <ngb-alert type="warning" *ngIf="avisoPlaneado" [dismissible]="false">

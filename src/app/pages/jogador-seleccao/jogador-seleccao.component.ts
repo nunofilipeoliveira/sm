@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { PresencaService } from './../../services/presenca.service';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -35,7 +36,7 @@ export class JogadorSeleccaoComponent implements OnInit {
   // v5 (W10), entradas opcionais com a omissão igual ao comportamento atual (os outros 4 usos não as passam):
   /** Ids de jogadores a não mostrar (ex.: os já convocados para o treino). */
   public excluirIds: number[] = [];
-  /** "inline": o aviso de seleção vazia aparece no próprio modal em vez do alert() nativo. */
+  /** "inline": o aviso de seleção vazia aparece no próprio modal em vez do this.toastr.warning() nativo. */
   public mensagemSemSelecao: 'alert' | 'inline' = 'alert';
   public avisoSemSelecao = '';
 
@@ -45,7 +46,7 @@ export class JogadorSeleccaoComponent implements OnInit {
     return this.permissaoService.tem(EDITAR_FICHAS);
   }
 
-  constructor(private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal,
+  constructor(private toastr: ToastrService, private equipaService: EquipaService, private presencaService: PresencaService, private router: Router, public activeModal: NgbActiveModal,
     private permissaoService: PermissaoService) { }
 
 
@@ -147,7 +148,7 @@ export class JogadorSeleccaoComponent implements OnInit {
       if (this.mensagemSemSelecao === 'inline') {
         this.avisoSemSelecao = 'Selecione pelo menos um jogador.';
       } else {
-        alert('Selecione pelo menos um jogador.');
+        this.toastr.warning('Selecione pelo menos um jogador.');
       }
       return;
     }

@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -59,12 +60,16 @@ export class AdminStaffComponent implements OnInit {
 
   loading = true;
   erroCarregar = '';
-  sucesso = '';
-  erro = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get sucesso(): string { return ''; }
+  set sucesso(m: string) { if (m) { this.toastr.success(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get erro(): string { return ''; }
+  set erro(m: string) { if (m) { this.toastr.error(m); } }
   copiado: number | null = null;
   conviteReenvio: { user: string; email: string; nome: string } | null = null;
 
-  constructor(private loginService: LoginServiceService, private equipaService: EquipaService, private router: Router) { }
+  constructor(private toastr: ToastrService, private loginService: LoginServiceService, private equipaService: EquipaService, private router: Router) { }
 
   ngOnInit(): void {
     const e = this.loginService.getEstadoAdministracao().staff;

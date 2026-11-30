@@ -1,3 +1,4 @@
+import { ToastrService } from 'ngx-toastr';
 import { Component, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { EquipaService } from '../../services/equipa.service';
 import { ActivatedRoute } from '@angular/router';
@@ -45,8 +46,12 @@ export class FichaStaffComponent implements OnInit {
   public conviteUser: string = '';
   public conviteEmailOpcao: string = '';
   public conviteEmailOutro: string = '';
-  public conviteErro: string = '';
-  public conviteSucesso: string = '';
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get conviteErro(): string { return ''; }
+  set conviteErro(m: string) { if (m) { this.toastr.error(m); } }
+  // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
+  get conviteSucesso(): string { return ''; }
+  set conviteSucesso(m: string) { if (m) { this.toastr.success(m); } }
   public associarAberto = false;
   public conviteSpinner: boolean = false;
   public linkAtivacaoStaff: string = '';
@@ -94,7 +99,7 @@ export class FichaStaffComponent implements OnInit {
     return this.permissaoService.tem(EDITAR_FICHAS);
   }
 
-  constructor(private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService, private permissaoService: PermissaoService) {
+  constructor(private toastr: ToastrService, private route: ActivatedRoute, private equipaService: EquipaService, private loginservice: LoginServiceService, private ficheirosService: FicheirosService, private permissaoService: PermissaoService) {
 
     this.staff = {
       id: 0,
@@ -152,7 +157,7 @@ export class FichaStaffComponent implements OnInit {
         },
         error: error => {
           console.log("FichaStaffComponent | Serviço loadStaffbyId Erro!!");
-          this.sbmError = true;
+          this.toastr.error('Não foi possível carregar a ficha do staff.');
         }
       });
 
@@ -354,11 +359,11 @@ export class FichaStaffComponent implements OnInit {
             this.isEditing = false;
             console.log("FichaStaffComponent | data:", data);
             if (data == false) {
-              this.sbmError = true;
+              this.toastr.error('Não foi possível gravar a ficha do staff.');
 
             }
             if (data == true) {
-              this.sbmSuccess = true;
+              this.toastr.success('Ficha do staff gravada.');
 
             }
           } else {
@@ -366,7 +371,7 @@ export class FichaStaffComponent implements OnInit {
         },
         error: error => {
           console.log("FichaStaffComponent | Serviço gravarFichaStaff Erro!!");
-          this.sbmError = true;
+          this.toastr.error('Não foi possível gravar a ficha do staff.');
         }
       });
 
@@ -401,12 +406,12 @@ export class FichaStaffComponent implements OnInit {
     }
 
     if (!file.type.startsWith('image/')) {
-      alert('Por favor selecione um ficheiro de imagem válido.');
+      this.toastr.warning('Por favor selecione um ficheiro de imagem válido.');
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) { // 10MB
-      alert('Ficheiro demasiado grande. Máximo 10MB.');
+      this.toastr.warning('Ficheiro demasiado grande. Máximo 10MB.');
       return;
     }
 
@@ -670,7 +675,7 @@ export class FichaStaffComponent implements OnInit {
         console.log('uploadCroppedBlob | Serviço uploadFoto Erro!!', error);
         this.spinner = false;
         this.cropUploading = false;
-        alert('Ocorreu um erro ao enviar a foto. Tente novamente.');
+        this.toastr.error('Ocorreu um erro ao enviar a foto. Tente novamente.');
       }
     });
   }
