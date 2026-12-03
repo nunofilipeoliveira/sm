@@ -1,0 +1,5 @@
+.ua-tabela { font-size: .9em; margin: 4px 0 12px; }
+.ua-tabela td, .ua-tabela th { padding: 4px 6px; vertical-align: top; }
+.ua-valor { overflow-wrap: anywhere; white-space: pre-line; }
+.ua-seccao { margin-top: 12px; }
+.ua-escolha { display: flex; flex-wrap: wrap; gap: 4px 16px; }

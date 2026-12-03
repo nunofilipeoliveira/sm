@@ -1,7 +1,7 @@
 <div class="card">
     <div class="card-body">
         <div class="seccao-topo">
-            <h5>Acesso dos atletas</h5>
+            <h5>Atletas</h5>
             <div class="seccao-acoes">
                 <button class="btn btn-primary btn-sm" (click)="convidar()">
                     Convidar atleta
@@ -19,12 +19,18 @@
                 <option *ngFor="let e of equipas" [ngValue]="e.id">{{ e.escalao }}</option>
             </select>
         </div>
-        <div *ngIf="erroEscalao" class="text-danger small mb-2">
-            {{ erroEscalao }}
-            <a href="javascript:void(0)" class="ms-2" (click)="filtrarEscalao(idEscalao)">Tentar de novo</a>
+        <div *ngIf="erroEscalao" class="text-danger small mb-2">{{ erroEscalao }}</div>
+
+        <div *ngIf="!loading && !erroCarregar" class="contadores" role="group" aria-label="Filtrar por estado da ficha">
+            <span class="small text-muted me-1">Ficha:</span>
+            <button *ngFor="let f of fichas" class="btn btn-sm" [ngClass]="ficha === f.valor ? 'btn-primary' : 'btn-outline-secondary'"
+                [attr.aria-pressed]="ficha === f.valor" (click)="filtrarFicha(f.valor)">
+                {{ f.texto }} ({{ contFicha[f.valor] || 0 }})
+            </button>
         </div>
 
         <div *ngIf="!loading && !erroCarregar" class="contadores" role="group" aria-label="Filtrar por estado de acesso">
+            <span class="small text-muted me-1">Acesso:</span>
             <button class="btn btn-sm" [ngClass]="estado === '' ? 'btn-primary' : 'btn-outline-secondary'"
                 [attr.aria-pressed]="estado === ''" (click)="filtrarEstado('')">Todos ({{ totalBase }})</button>
             <button *ngFor="let e of estados" class="btn btn-sm" [ngClass]="estado === e.valor ? 'btn-primary' : 'btn-outline-secondary'"
@@ -33,7 +39,7 @@
             </button>
         </div>
 
-        <div *ngIf="loading || loadingEscalao" class="carregar">
+        <div *ngIf="loading" class="carregar">
             <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
         </div>
         <div *ngIf="erroCarregar" class="alert alert-danger" role="alert">
@@ -41,14 +47,15 @@
             <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
         </div>
 
-        <ng-container *ngIf="!loading && !loadingEscalao && !erroCarregar">
-            <p *ngIf="linhas.length === 0" class="text-muted">Não há jogadores ativos no clube.</p>
-            <p *ngIf="linhas.length > 0 && filtradas.length === 0" class="text-muted">Nenhum jogador corresponde à pesquisa e aos filtros.</p>
+        <ng-container *ngIf="!loading && !erroCarregar">
+            <p *ngIf="linhas.length === 0" class="text-muted">Não há jogadores no clube.</p>
+            <p *ngIf="linhas.length > 0 && filtradas.length === 0" class="text-muted">Não há jogadores nesta seleção.</p>
 
             <table *ngIf="filtradas.length > 0" class="table align-middle">
                 <thead>
                     <tr>
                         <th scope="col">Jogador</th>
+                        <th scope="col" class="d-none d-sm-table-cell">Ficha</th>
                         <th scope="col" class="d-none d-md-table-cell">Conta</th>
                         <th scope="col" class="d-none d-sm-table-cell">Acesso</th>
                         <th scope="col" class="text-end">Ações</th>
@@ -59,7 +66,11 @@
                         <td class="nome-linha">
                             {{ l.nome || '—' }} ({{ l.idJogador }})
                             <span class="sub-linha">{{ l.escalao }}</span>
+                            <span class="badge-estado d-sm-none mt-1" [ngClass]="classeFicha(l)">{{ textoFicha(l) }}</span>
                             <span class="badge-estado d-sm-none mt-1" [ngClass]="classeEstado(l.estado)">{{ textoEstado(l.estado) }}</span>
+                        </td>
+                        <td class="d-none d-sm-table-cell">
+                            <span class="badge-estado" [ngClass]="classeFicha(l)">{{ textoFicha(l) }}</span>
                         </td>
                         <td class="d-none d-md-table-cell">
                             {{ l.user || '—' }}
@@ -71,7 +82,7 @@
                         <td>
                             <div class="acoes-linha">
                                 <span *ngIf="copiado === l.idJogador" class="feito" role="status">Link copiado</span>
-                                <button *ngIf="l.estado === 'SEM_CONTA'" class="btn btn-primary btn-sm" (click)="convidar(l)"
+                                <button *ngIf="l.estado === 'SEM_CONTA' && l.estadoFicha === '1'" class="btn btn-primary btn-sm" (click)="convidar(l)"
                                     [attr.aria-label]="'Convidar ' + l.nome">
                                     Convidar
                                 </button>
@@ -94,6 +105,14 @@
                                     [attr.aria-label]="'Gerir utilizador de ' + l.nome">
                                     <span class="d-none d-xl-inline"> Gerir utilizador</span>
                                 </button>
+                                <ng-container *ngIf="!l.idUnificadoEm">
+                                    <button *ngIf="l.estadoFicha === '1'" class="btn btn-outline-danger btn-sm" (click)="desativar(l)"
+                                        [disabled]="aGravar" [attr.aria-label]="'Desativar ' + l.nome">Desativar</button>
+                                    <button *ngIf="l.estadoFicha !== '1'" class="btn btn-outline-success btn-sm" (click)="reativar(l)"
+                                        [disabled]="aGravar" [attr.aria-label]="'Reativar ' + l.nome">Reativar</button>
+                                    <button class="btn btn-outline-secondary btn-sm" (click)="abrirUnificar(l)"
+                                        [disabled]="aGravar || !!unificando" [attr.aria-label]="'Unificar ' + l.nome + ' com outro atleta'">Unificar</button>
+                                </ng-container>
                             </div>
                         </td>
                     </tr>
@@ -108,6 +127,9 @@
                     <button class="btn btn-outline-secondary btn-sm" (click)="irPagina(pagina + 1)" [disabled]="pagina >= totalPaginas">Seguinte</button>
                 </div>
             </div>
+
+            <app-unificar-atleta *ngIf="unificando" [origem]="unificando" [linhas]="linhas"
+                (concluido)="unificacaoConcluida($event)" (fechar)="unificando = null"></app-unificar-atleta>
         </ng-container>
     </div>
 </div>

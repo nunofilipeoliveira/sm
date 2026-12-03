@@ -1033,7 +1033,7 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
 
   /** Quem vê a semana exporta (Q58). Num rascunho só o ADMIN, e o PDF só leva os jogos e o aviso. */
   get podeExportar(): boolean {
-    return !!this.semana && (!!this.mc || (this.semana.jogos?.length ?? 0) > 0) && (this.mc?.estado !== 'RASCUNHO' || this.isAdmin);
+    return !!this.semana && (!!this.mc || (this.semana.jogos?.length ?? 0) > 0);
   }
 
   /**
@@ -1049,11 +1049,11 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * v9 (Z6, Q148): PDF ou PNG com o mesmo conteúdo; antes da publicação leva a marca "Por publicar" (R274).
+   * v9 (Z6, Q148): PDF ou PNG com o mesmo conteúdo; fora de Publicado leva a marca "RASCUNHO" no cabeçalho.
    * O botão, o "A gerar…", os erros e o partilhar/descarregar estão em app-exportar-micro-ciclo; aqui só o modelo.
    */
   opcoesExportar = (formato: FormatoExportar, _ambito: string | null = null, incluirBalnearios = false): OpcoesPdf => {
-    // v6.1: o PDF segue a vista e os filtros do ecrã (sem os escrever); continua a levar só aprovados e realizados
+    // v6.1: o PDF segue a vista e os filtros do ecrã (sem os escrever); leva todos os treinos menos rejeitados e cancelados
     const { modo, origem } = this.vistaPdf();
     // v6.3: o modelo é uma função pura (micro-ciclo-pdf-modelo.ts); os físicos vêm da sessão, com os ligados de reserva
     const m = modeloPdf(origem.map(o => ({ date: o.dia.date, itens: o.itens })), this.semana?.treinos ?? [],
@@ -1068,7 +1068,8 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       legenda: m.legenda,
       ficheiroData: this.iso(paraYyyymmdd(this.segunda)),
       formato, dividirPorDia: true,
-      marca: this.mc && this.mc.estado !== 'PUBLICADO' && this.mc.estado !== 'CANCELADO' ? 'Por publicar' : undefined
+      // fora de Publicado o PDF leva também os treinos por aprovar, por isso marca-se como rascunho
+      marca: this.mc && this.mc.estado !== 'PUBLICADO' ? 'RASCUNHO' : undefined
     };
   };
 }

@@ -377,6 +377,32 @@ export class LoginServiceService {
     return this.http.put<any>(url, { headers });
   }
 
+  // ===== Administração › Atletas: ativar, desativar e unificar fichas =====
+  getAtletasAdmin(): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/getAtletasAdmin/${environment.tenant_id}`, {});
+  }
+
+  previewDesativarJogador(idJogador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/previewDesativarJogador/${idJogador}/${environment.tenant_id}`, {});
+  }
+
+  desativarJogador(idJogador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/desativarJogador/${idJogador}/${environment.tenant_id}`, {});
+  }
+
+  reativarJogador(idJogador: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/reativarJogador/${idJogador}/${environment.tenant_id}`, {});
+  }
+
+  previewUnificarJogadores(idPrincipal: number, idSecundario: number): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/previewUnificarJogadores/${idPrincipal}/${idSecundario}/${environment.tenant_id}`, {});
+  }
+
+  unificarJogadores(idPrincipal: number, idSecundario: number,
+    pedido: { campos: { [campo: string]: string }; contaFica: 'P' | 'S'; confirmacao: boolean }): Observable<any> {
+    return this.http.put<any>(`${environment.apiUrl}/sm/unificarJogadores/${idPrincipal}/${idSecundario}/${environment.tenant_id}`, pedido);
+  }
+
   // Associar conta existente a ficha de staff (só ADMIN). Respostas: AssociacaoStaffData.
   getFichasStaffAssociaveis(): Observable<any> {
     return this.http.put<any>(`${environment.apiUrl}/sm/getFichasStaffAssociaveis/${environment.tenant_id}`, {});
@@ -443,7 +469,7 @@ export class LoginServiceService {
 export interface EstadoAdministracao {
   seccao: 'utilizadores' | 'atletas' | 'staff' | 'epoca' | 'funcionalidades' | 'perfis' | 'balnearios' | 'importar';
   utilizadores: { pesquisa: string; perfil: string; estado: string; ordem: string; pagina: number };
-  atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number };
+  atletas: { pesquisa: string; idEscalao: number; estado: string; pagina: number; ficha: 'ATIVOS' | 'INATIVOS' | 'TODOS' };
   staff: { pesquisa: string; estado: string; pagina: number };
 }
 
@@ -451,7 +477,7 @@ export function estadoAdministracaoInicial(): EstadoAdministracao {
   return {
     seccao: 'utilizadores',
     utilizadores: { pesquisa: '', perfil: '', estado: '', ordem: 'nome', pagina: 1 },
-    atletas: { pesquisa: '', idEscalao: 0, estado: '', pagina: 1 },
+    atletas: { pesquisa: '', idEscalao: 0, estado: '', pagina: 1, ficha: 'ATIVOS' },
     staff: { pesquisa: '', estado: '', pagina: 1 }
   };
 }

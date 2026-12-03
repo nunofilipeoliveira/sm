@@ -34,7 +34,7 @@ function comBalnearios(base: string | null, extra: string | null): string | null
   return [base, extra].filter(v => !!v).join(' · ') || null;
 }
 
-/** Só aprovados e realizados (R130–R134); os jogos vão todos; sem estados nem dados de R100. */
+/** Todos os treinos menos os rejeitados e cancelados (antes só aprovados e realizados, R130–R134); os jogos vão todos; sem estados nem dados de R100. */
 export function modeloPdf(origem: DiaOrigemPdf[], todos: TreinoData[],
   corJogo: (j: JogoSemanaData) => string, incluirBalnearios = false): ModeloPdf {
   const legenda = new Map<string, { nome: string; cor: string }>();
@@ -43,7 +43,7 @@ export function modeloPdf(origem: DiaOrigemPdf[], todos: TreinoData[],
   const dias: DiaPdf[] = origem.map(({ date, itens: itensDia }) => {
     const itens: (TreinoPdf | JogoPdf)[] = [];
     for (const it of itensDia) {
-      if (it.treino && !ehLigado(it.treino) && (it.treino.estado === 'APROVADO' || it.treino.estado === 'REALIZADO')) {
+      if (it.treino && !ehLigado(it.treino) && it.treino.estado !== 'REJEITADO' && it.treino.estado !== 'CANCELADO') {
         const t = it.treino;
         const evento = ehEvento(t);
         const cor = corDaEquipa(evento ? (t.idGrupo ?? 0) : t.idEquipa, t.corEquipa);

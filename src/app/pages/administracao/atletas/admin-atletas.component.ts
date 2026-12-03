@@ -3,26 +3,19 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { LoginServiceService } from '../../../services/login-service.service';
 import { EquipaService } from '../../../services/equipa.service';
 import { ReenviarConviteComponent } from '../reenviar-convite/reenviar-convite.component';
+import { UnificarAtletaComponent } from '../unificar-atleta/unificar-atleta.component';
+import { FichaAtletaAdmin } from '../unificar-atleta/unificacaoData';
 import { copiarTexto, linkAtivacao, mensagemErro, normalizar } from '../convite-link';
 
-interface AcessoAtleta {
-  idJogador: number;
-  estado: string;   // SEM_CONTA, PENDENTE, ATIVA, DESATIVADA, AGUARDA_PASSWORD
-  idUtilizador: number | null;
-  user: string | null;
-  email: string | null;
-  code: string | null;
-}
-
-interface LinhaAtleta extends AcessoAtleta {
-  nome: string;
+export interface LinhaAtleta extends FichaAtletaAdmin {
   escalao: string;
   pesquisa: string;
 }
+
+type FiltroFicha = 'ATIVOS' | 'INATIVOS' | 'TODOS';
 
 const PAGINA = 25;
 const ESTADOS: { valor: string; texto: string; classe: string }[] = [
@@ -32,32 +25,38 @@ const ESTADOS: { valor: string; texto: string; classe: string }[] = [
   { valor: 'DESATIVADA', texto: 'Desativada', classe: 'badge-soft-danger' },
   { valor: 'AGUARDA_PASSWORD', texto: 'Aguarda password', classe: 'badge-soft-warning' }
 ];
+const FICHAS: { valor: FiltroFicha; texto: string }[] = [
+  { valor: 'ATIVOS', texto: 'Ativos' },
+  { valor: 'INATIVOS', texto: 'Inativos' },
+  { valor: 'TODOS', texto: 'Todos' }
+];
 
 @Component({
   selector: 'app-admin-atletas',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReenviarConviteComponent],
+  imports: [CommonModule, FormsModule, ReenviarConviteComponent, UnificarAtletaComponent],
   templateUrl: './admin-atletas.component.html',
   styleUrls: ['../admin-seccao.css']
 })
 export class AdminAtletasComponent implements OnInit {
   readonly estados = ESTADOS;
+  readonly fichas = FICHAS;
 
   linhas: LinhaAtleta[] = [];
   filtradas: LinhaAtleta[] = [];
   paginaLinhas: LinhaAtleta[] = [];
   contEstado: { [estado: string]: number } = {};
+  contFicha: { [ficha: string]: number } = {};
   totalBase = 0;
   equipas: { id: number; escalao: string }[] = [];
-  private idsPorEquipa: { [idEquipa: number]: Set<number> } = {};
 
   pesquisa = '';
   idEscalao = 0;
   estado = '';
+  ficha: FiltroFicha = 'ATIVOS';
   pagina = 1;
 
   loading = true;
-  loadingEscalao = false;
   erroCarregar = '';
   erroEscalao = '';
   // Notificação como em Administração › Perfis e permissões (toastr); não fica no ecrã
@@ -68,6 +67,8 @@ export class AdminAtletasComponent implements OnInit {
   set erro(m: string) { if (m) { this.toastr.error(m); } }
   copiado: number | null = null;
   conviteReenvio: { user: string; email: string; nome: string } | null = null;
+  unificando: LinhaAtleta | null = null;
+  aGravar = false;
 
   constructor(private toastr: ToastrService, private loginService: LoginServiceService, private equipaService: EquipaService, private router: Router) { }
 
@@ -76,9 +77,10 @@ export class AdminAtletasComponent implements OnInit {
     this.pesquisa = e.pesquisa;
     this.idEscalao = e.idEscalao;
     this.estado = e.estado;
+    this.ficha = e.ficha ?? 'ATIVOS';
     this.pagina = e.pagina;
     this.equipaService.getEquipasPorEpoca().subscribe({
-      next: (lista) => { this.equipas = lista ?? []; },
+      next: (lista) => { this.equipas = lista ?? []; this.preencheEscaloes(); },
       error: () => { this.erroEscalao = 'Não foi possível carregar os escalões da época atual.'; }
     });
     this.carregar();
@@ -87,67 +89,51 @@ export class AdminAtletasComponent implements OnInit {
   carregar(): void {
     this.loading = true;
     this.erroCarregar = '';
-    forkJoin([this.equipaService.getAllJogadores(), this.loginService.getAcessoAtletas()]).subscribe({
-      next: ([jogadores, acessos]) => {
+    this.loginService.getAtletasAdmin().subscribe({
+      next: (atletas) => {
         this.loading = false;
-        if (!Array.isArray(jogadores) || !Array.isArray(acessos)) {
-          this.erroCarregar = 'Não foi possível carregar o acesso dos atletas.';
+        if (!Array.isArray(atletas)) {
+          this.erroCarregar = 'Não foi possível carregar os atletas.';
           return;
         }
-        // getAcessoAtletas só devolve jogadores ativos: a lista final segue esse conjunto
-        const porId = new Map<number, AcessoAtleta>(acessos.map((a: AcessoAtleta) => [a.idJogador, a]));
-        this.linhas = (jogadores as JogadorSeleccao[])
-          .filter(j => porId.has(j.id_Jogador))
-          .map(j => ({
-            ...porId.get(j.id_Jogador)!,
-            nome: j.nome_Jogador ?? '',
-            escalao: j.escalao ?? '',
-            pesquisa: normalizar(j.nome_Jogador)
-          }))
+        this.linhas = (atletas as FichaAtletaAdmin[])
+          .map(a => ({ ...a, nome: a.nome ?? '', equipas: a.equipas ?? [], duplicados: a.duplicados ?? [], escalao: '', pesquisa: normalizar(a.nome) }))
           .sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
-        this.filtrarEscalao(this.idEscalao, false);
+        this.preencheEscaloes();
+        this.aplicar(false);
       },
       error: (err) => {
-        console.error('Erro ao carregar acesso dos atletas:', err);
+        console.error('Erro ao carregar os atletas:', err);
         this.loading = false;
-        this.erroCarregar = mensagemErro(err, 'Não foi possível carregar o acesso dos atletas.');
+        this.erroCarregar = mensagemErro(err, 'Não foi possível carregar os atletas.');
       }
     });
   }
 
-  // Filtro por escalão da época atual: cruza por id os jogadores da equipa (em cache), como em gestaoutilizador
-  filtrarEscalao(id: number, voltarAoInicio = true): void {
-    this.idEscalao = Number(id) || 0;
-    this.erroEscalao = '';
-    if (!this.idEscalao || this.idsPorEquipa[this.idEscalao]) {
-      this.loadingEscalao = false;
-      this.aplicar(voltarAoInicio);
-      return;
+  // Texto do escalão a partir das equipas da época atual que vêm em cada linha (funciona com inativos)
+  private preencheEscaloes(): void {
+    const nomes = new Map(this.equipas.map(e => [e.id, e.escalao]));
+    for (const l of this.linhas) {
+      l.escalao = l.equipas.map(id => nomes.get(id)).filter(n => !!n).join(', ');
     }
-    const pedido = this.idEscalao;
-    this.loadingEscalao = true;
-    this.equipaService.getEquipabyIDLight(String(pedido)).subscribe({
-      next: (equipa: any) => {
-        if (this.idEscalao !== pedido) { return; }
-        this.loadingEscalao = false;
-        if (!equipa) { this.erroEscalao = 'Não foi possível carregar os jogadores do escalão.'; return; }
-        // o left join devolve id 0 quando a equipa está vazia ou o jogador está inativo
-        this.idsPorEquipa[pedido] = new Set((equipa.jogadores ?? []).map((j: any) => j.id).filter((x: number) => x > 0));
-        this.aplicar(voltarAoInicio);
-      },
-      error: () => {
-        if (this.idEscalao !== pedido) { return; }
-        this.loadingEscalao = false;
-        this.erroEscalao = 'Não foi possível carregar os jogadores do escalão.';
-      }
-    });
+  }
+
+  filtrarEscalao(id: number): void {
+    this.idEscalao = Number(id) || 0;
+    this.aplicar();
   }
 
   aplicar(voltarAoInicio = true): void {
     if (voltarAoInicio) { this.pagina = 1; }
-    const ids = this.idEscalao ? this.idsPorEquipa[this.idEscalao] : null;
     const termo = normalizar(this.pesquisa.trim());
-    const base = this.linhas.filter(l => (!ids || ids.has(l.idJogador)) && (!termo || l.pesquisa.includes(termo)));
+    const pesquisadas = this.linhas.filter(l => (!this.idEscalao || l.equipas.includes(this.idEscalao))
+      && (!termo || l.pesquisa.includes(termo)));
+    this.contFicha = {
+      ATIVOS: pesquisadas.filter(l => l.estadoFicha === '1').length,
+      INATIVOS: pesquisadas.filter(l => l.estadoFicha !== '1').length,
+      TODOS: pesquisadas.length
+    };
+    const base = pesquisadas.filter(l => this.ficha === 'TODOS' || (this.ficha === 'ATIVOS') === (l.estadoFicha === '1'));
     this.totalBase = base.length;
     this.contEstado = {};
     for (const l of base) { this.contEstado[l.estado] = (this.contEstado[l.estado] ?? 0) + 1; }
@@ -156,11 +142,16 @@ export class AdminAtletasComponent implements OnInit {
     this.paginaLinhas = this.filtradas.slice((this.pagina - 1) * PAGINA, this.pagina * PAGINA);
 
     this.loginService.getEstadoAdministracao().atletas =
-      { pesquisa: this.pesquisa, idEscalao: this.idEscalao, estado: this.estado, pagina: this.pagina };
+      { pesquisa: this.pesquisa, idEscalao: this.idEscalao, estado: this.estado, pagina: this.pagina, ficha: this.ficha };
   }
 
   filtrarEstado(estado: string): void {
     this.estado = estado;
+    this.aplicar();
+  }
+
+  filtrarFicha(ficha: FiltroFicha): void {
+    this.ficha = ficha;
     this.aplicar();
   }
 
@@ -187,6 +178,70 @@ export class AdminAtletasComponent implements OnInit {
 
   classeEstado(estado: string): string {
     return ESTADOS.find(e => e.valor === estado)?.classe ?? 'badge-soft-secondary';
+  }
+
+  textoFicha(l: LinhaAtleta): string {
+    if (l.idUnificadoEm) { return `Unificado em ${l.nomeUnificadoEm} (${l.idUnificadoEm})`; }
+    return l.estadoFicha === '1' ? 'Ativo' : 'Inativo';
+  }
+
+  classeFicha(l: LinhaAtleta): string {
+    if (l.idUnificadoEm) { return 'badge-soft-secondary'; }
+    return l.estadoFicha === '1' ? 'badge-soft-success' : 'badge-soft-danger';
+  }
+
+  // ===== Ativar e desativar a ficha =====
+  desativar(l: LinhaAtleta): void {
+    if (this.aGravar) { return; }
+    this.aGravar = true;
+    this.loginService.previewDesativarJogador(l.idJogador).subscribe({
+      next: (p: any) => {
+        if (!p) { this.aGravar = false; this.erro = `Não foi possível verificar as convocatórias de ${l.nome}; nada foi alterado.`; return; }
+        const texto = `Desativar ${l.nome}?\n\n`
+          + 'Sai das listas de seleção, convocatórias e marcações futuras, e a conta de atleta deixa de poder entrar. '
+          + 'As equipas e o histórico mantêm-se.\n\n'
+          + `Convocatórias futuras: ${p?.jogosFuturos ?? 0} jogo(s) e ${p?.treinosFuturos ?? 0} treino(s) `
+          + '(mantêm-se; ajuste-as se for preciso).'
+          + (p?.convitesPendentes ? '\nO convite pendente é cancelado.' : '');
+        if (!confirm(texto)) { this.aGravar = false; return; }
+        this.loginService.desativarJogador(l.idJogador).subscribe({
+          next: (r) => {
+            this.aGravar = false;
+            if (!r) { this.erro = `Não foi possível desativar ${l.nome}.`; return; }
+            this.sucesso = `${l.nome} desativado.`;
+            this.carregar();
+          },
+          error: (err) => { this.aGravar = false; this.erro = mensagemErro(err, `Não foi possível desativar ${l.nome}.`); }
+        });
+      },
+      error: (err) => { this.aGravar = false; this.erro = mensagemErro(err, `Não foi possível desativar ${l.nome}.`); }
+    });
+  }
+
+  reativar(l: LinhaAtleta): void {
+    if (this.aGravar) { return; }
+    if (!confirm(`Reativar ${l.nome}?\n\nA conta de atleta, se existir, não é reativada automaticamente.`)) { return; }
+    this.aGravar = true;
+    this.loginService.reativarJogador(l.idJogador).subscribe({
+      next: (r) => {
+        this.aGravar = false;
+        if (!r) { this.erro = `Não foi possível reativar ${l.nome}.`; return; }
+        this.sucesso = `${l.nome} reativado.`;
+        this.carregar();
+      },
+      error: (err) => { this.aGravar = false; this.erro = mensagemErro(err, `Não foi possível reativar ${l.nome}.`); }
+    });
+  }
+
+  // ===== Unificar =====
+  abrirUnificar(l: LinhaAtleta): void {
+    this.unificando = l;
+  }
+
+  unificacaoConcluida(mensagem: string): void {
+    this.unificando = null;
+    this.sucesso = mensagem;
+    this.carregar();
   }
 
   // ===== Navegação =====

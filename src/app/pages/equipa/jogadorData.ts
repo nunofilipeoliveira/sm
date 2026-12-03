@@ -20,5 +20,8 @@ interface jogadorData {
   nif: number;
   licenca:number;
   tenant_id:number;
+  estado?: string;
+  idUnificadoEm?: number | null;
+  nomeUnificadoEm?: string | null;
 
 }

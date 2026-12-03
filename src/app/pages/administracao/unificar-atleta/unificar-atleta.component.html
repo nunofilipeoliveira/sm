@@ -1,0 +1,139 @@
+<div class="as-painel" role="region" aria-label="Unificar atletas">
+  <div class="as-topo">
+    <b>Unificar {{ origem.nome }} ({{ origem.idJogador }}) com outro atleta</b>
+    <button type="button" class="btn btn-link btn-sm" [disabled]="aGravar" (click)="fechar.emit()">Fechar</button>
+  </div>
+
+  <!-- Passo 1: o outro atleta -->
+  <ng-container *ngIf="!outro">
+    <input type="search" class="form-control form-control-sm mb-2" [(ngModel)]="pesquisa"
+      placeholder="Pesquisar por nome, licença, NIF ou data de nascimento" aria-label="Pesquisar atleta">
+    <div *ngIf="!candidatos.length" class="text-muted small">Nenhum atleta corresponde à pesquisa.</div>
+    <ul class="as-lista" *ngIf="candidatos.length">
+      <li *ngFor="let l of candidatos" [class.as-sugerida]="duplicado(l)">
+        <div class="as-info">
+          <span class="as-nome">{{ l.nome }} ({{ l.idJogador }}) <span *ngIf="duplicado(l)" class="as-tag">Possível duplicado</span></span>
+          <span class="as-detalhe">{{ detalhe(l) }}</span>
+        </div>
+        <button type="button" class="btn btn-outline-info btn-sm" (click)="escolher(l)"
+          [attr.aria-label]="'Escolher ' + l.nome">Escolher</button>
+      </li>
+    </ul>
+  </ng-container>
+
+  <!-- Passo 2: qual fica -->
+  <ng-container *ngIf="outro && !preview">
+    <p class="mb-1">Qual é a ficha que fica? A outra fica inativa e marcada "Unificado em".</p>
+    <div class="form-check" *ngFor="let l of fichasEscolha">
+      <input class="form-check-input" type="radio" name="ua-fica" [id]="'ua-fica-' + l.idJogador"
+        [value]="l.idJogador" [(ngModel)]="idFica">
+      <label class="form-check-label" [for]="'ua-fica-' + l.idJogador">
+        Fica a ficha de {{ l.nome }} ({{ l.idJogador }}) <span class="as-detalhe">· {{ detalhe(l) }}</span>
+      </label>
+    </div>
+    <div class="as-acoes mt-2">
+      <button type="button" class="btn btn-info btn-sm" [disabled]="aCarregar" (click)="previsualizar()">
+        {{ aCarregar ? 'A pré-visualizar…' : 'Pré-visualizar' }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregar" (click)="outro = null">Escolher outro atleta</button>
+    </div>
+  </ng-container>
+
+  <!-- Passo 3: pré-visualização -->
+  <div *ngIf="preview" class="as-confirmar" role="dialog" aria-label="Confirmar unificação">
+    <b>Fica a ficha de {{ preview.principal.nome }} ({{ preview.principal.id }}); a de {{ preview.secundario.nome }}
+      ({{ preview.secundario.id }}) fica inativa.</b>
+    <div class="mt-1">
+      <button type="button" class="btn btn-link btn-sm p-0" [disabled]="aCarregar || aGravar" (click)="trocar()">Trocar principal e secundário</button>
+    </div>
+
+    <div *ngIf="preview.bloqueios.length" class="alert alert-danger py-2 mt-2 mb-0" role="alert">
+      <div *ngFor="let b of preview.bloqueios">{{ b }}</div>
+    </div>
+
+    <div class="ua-seccao">
+      <span class="as-rotulo">Equipas depois</span>
+      <table class="table table-sm ua-tabela">
+        <tbody>
+          <tr *ngFor="let e of preview.equipas">
+            <td>{{ e.nome }}</td>
+            <td>{{ e.epoca }}<span *ngIf="e.epocaAtual"> (atual)</span></td>
+            <td class="text-muted">{{ textoOrigem(e.origem) }}</td>
+          </tr>
+          <tr *ngIf="!preview.equipas.length"><td class="text-muted">Nenhuma</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ua-seccao" *ngIf="contagensVisiveis.length">
+      <span class="as-rotulo">O que passa para a ficha que fica</span>
+      <table class="table table-sm ua-tabela">
+        <thead><tr><th scope="col"></th><th scope="col">Passa</th><th scope="col">Descartado (já existe no principal)</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of contagensVisiveis"><td>{{ c.rotulo }}</td><td>{{ c.mover }}</td><td>{{ c.descartar }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ua-seccao" *ngIf="preview.conflitos.length">
+      <span class="as-rotulo">Registos em que estão os dois</span>
+      <ul class="as-avisos"><li *ngFor="let c of preview.conflitos">{{ c.descricao }}</li></ul>
+    </div>
+
+    <div class="ua-seccao">
+      <span class="as-rotulo">Dados da ficha que fica</span>
+      <p *ngIf="!preview.campos.length" class="small text-muted mb-1">As duas fichas têm os mesmos dados.</p>
+      <table *ngIf="preview.campos.length" class="table table-sm ua-tabela">
+        <thead>
+          <tr>
+            <th scope="col">Campo</th>
+            <th scope="col">{{ preview.principal.nome }} ({{ preview.principal.id }})</th>
+            <th scope="col">{{ preview.secundario.nome }} ({{ preview.secundario.id }})</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of preview.campos">
+            <td>{{ c.rotulo }}</td>
+            <td class="ua-valor">
+              <label><input type="radio" [name]="'ua-c-' + c.campo" value="P" [(ngModel)]="escolhas[c.campo]">
+                {{ c.campo === 'data_nascimento' ? dataFicha(c.principal) : (c.principal || '(vazio)') }}</label>
+            </td>
+            <td class="ua-valor">
+              <label><input type="radio" [name]="'ua-c-' + c.campo" value="S" [(ngModel)]="escolhas[c.campo]">
+                {{ c.campo === 'data_nascimento' ? dataFicha(c.secundario) : (c.secundario || '(vazio)') }}</label>
+              <label *ngIf="c.juntar" class="d-block mt-1"><input type="radio" [name]="'ua-c-' + c.campo" value="JUNTAR"
+                  [(ngModel)]="escolhas[c.campo]"> Juntar as duas</label>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ua-seccao" *ngIf="preview.contaPrincipal || preview.contaSecundario">
+      <span class="as-rotulo">Conta de atleta</span>
+      <div *ngIf="preview.contaPrincipal && preview.contaSecundario; else umaConta" class="ua-escolha">
+        <label><input type="radio" name="ua-conta" value="P" [(ngModel)]="contaFica"> Fica {{ preview.contaPrincipal.user }}</label>
+        <label><input type="radio" name="ua-conta" value="S" [(ngModel)]="contaFica"> Fica {{ preview.contaSecundario.user }}</label>
+        <span class="small text-muted w-100">A outra conta é desativada e desligada do atleta.</span>
+      </div>
+      <ng-template #umaConta>
+        <p class="small mb-1">Fica a conta {{ (preview.contaPrincipal || preview.contaSecundario)?.user }}.</p>
+      </ng-template>
+    </div>
+
+    <ul class="as-avisos ua-seccao" *ngIf="preview.avisos.length">
+      <li *ngFor="let a of preview.avisos">{{ a }}</li>
+    </ul>
+
+    <div class="form-check mt-2">
+      <input class="form-check-input" type="checkbox" id="ua-confirmo" [(ngModel)]="confirmo" [disabled]="!!preview.bloqueios.length">
+      <label class="form-check-label" for="ua-confirmo">Percebo que a unificação não se pode desfazer.</label>
+    </div>
+    <div class="as-acoes mt-2">
+      <button type="button" class="btn btn-danger btn-sm" [disabled]="!podeUnificar" (click)="unificar()">
+        {{ aGravar ? 'A unificar…' : 'Unificar' }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aGravar" (click)="preview = null">Voltar</button>
+    </div>
+  </div>
+
+  <div *ngIf="erro" class="alert alert-danger mt-2 mb-0 py-2" role="alert">{{ erro }}</div>
+</div>

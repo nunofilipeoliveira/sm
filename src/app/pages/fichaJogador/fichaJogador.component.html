@@ -79,6 +79,9 @@
         <input type="text" class="form-control"
           style="font-weight: bold; color:black; font-size: x-large; text-align: center; border: none;"
           [(ngModel)]="jogadorData.nome" readonly="true">
+        <div *ngIf="jogadorData.estado === '0'" class="mb-2">
+          <span class="badge bg-secondary">{{ jogadorData.idUnificadoEm ? 'Unificado em ' + jogadorData.nomeUnificadoEm + ' (' + jogadorData.idUnificadoEm + ')' : 'Inativo' }}</span>
+        </div>
         <p class="text-muted">Nº Camisola</p>
         <input type="text" class="form-control number-input" [(ngModel)]="jogadorData.numero" readonly="true">
       </div>

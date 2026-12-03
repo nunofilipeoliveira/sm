@@ -48,11 +48,11 @@ export interface DiaPdf { titulo: string; itens: (TreinoPdf | JogoPdf)[]; /** v9
 export type ModoPdf = 'grelha' | 'calendario' | 'lista';
 
 // v6.1: o PDF mostra o que está visível no ecrã (filtros e vista), mas nunca escreve os filtros, os estados, quem o gerou
-// nem quando. Continua a levar só os treinos aprovados e realizados (R130–R134).
+// nem quando. Leva todos os treinos menos os rejeitados e cancelados.
 export interface OpcoesPdf {
   titulo: string;         // "Micro Ciclo – semana de 16/11 a 22/11/2026"
   modo: ModoPdf;
-  /** Sem treinos aprovados no que se exporta: só os jogos e o aviso. */
+  /** Sem treinos no que se exporta: só os jogos e o aviso. */
   semAprovados: boolean;
   dias: DiaPdf[];
   legenda: { nome: string; cor: string }[];
@@ -629,7 +629,7 @@ export class MicroCicloPdfService {
   }
 
   private blocoTreino(pdf: Desenhador, t: TreinoPdf, x: number, y: number, w: number, h: number, fs: number): void {
-    // v5 (R132): só aprovados e realizados; fundo na cor escolhida, faixa e bordo escuros, texto no contraste (v5.1)
+    // v5 (R132): fundo na cor escolhida, faixa e bordo escuros, texto no contraste (v5.1)
     const escuro = this.rgb(tomEscuro(t.cor));
     pdf.setFillColor(...this.rgb(t.cor));
     pdf.setDrawColor(...escuro);
@@ -756,7 +756,7 @@ export class MicroCicloPdfService {
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(fs);
     pdf.setTextColor(...TINTA_3);
-    pdf.text(o.semAprovados ? 'Sem treinos aprovados' : 'Sem treinos', x + PAD, y, { maxWidth: w - 2 * PAD });
+    pdf.text('Sem treinos', x + PAD, y, { maxWidth: w - 2 * PAD });
   }
 
   private cabecalho(pdf: Desenhador, o: OpcoesPdf, nomeClube: string, logo: Imagem | null, continuacao: boolean): void {
@@ -780,7 +780,7 @@ export class MicroCicloPdfService {
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.setTextColor(...TINTA_2);
-    // v9: o subtítulo (o nome do atleta em "A minha semana") e a marca "Por publicar" (R274), na linha seguinte ao título
+    // v9: o subtítulo (o nome do atleta em "A minha semana") e a marca "RASCUNHO", na linha seguinte ao título
     let xLinha = xTexto;
     if (o.subtitulo) {
       pdf.setFontSize(9);
@@ -801,7 +801,7 @@ export class MicroCicloPdfService {
       pdf.setTextColor(...TINTA_2);
     }
     pdf.setFontSize(8.5);
-    if (o.semAprovados && !retrato && !o.subtitulo && !o.marca) { pdf.text('Sem treinos aprovados para mostrar.', xTexto, MARGEM + 16); }
+    if (o.semAprovados && !retrato && !o.subtitulo && !o.marca) { pdf.text('Sem treinos para mostrar.', xTexto, MARGEM + 16); }
 
     // Legenda das equipas presentes (amostra de cor + nome)
     const lx0 = retrato ? xTexto : this.L / 2 + 20;
