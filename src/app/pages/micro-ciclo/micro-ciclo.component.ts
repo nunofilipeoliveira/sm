@@ -40,6 +40,8 @@ let vistaDaSessao: Vista | null = null;
 const CLASSE_MAX = 'sm-cal-maximizado';
 /** P20: o interruptor "Mostrar balneários" fica neste browser (ligado por omissão). */
 const CHAVE_BALNEARIOS = 'sm.microCiclo.mostrarBalnearios';
+/** Só o ADMIN: "Ocultar cancelados" fica neste browser (desligado por omissão). */
+const CHAVE_CANCELADOS = 'sm.microCiclo.ocultarCancelados';
 
 interface Dia {
   data: number;
@@ -228,6 +230,14 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
     try { localStorage.setItem(CHAVE_BALNEARIOS, v ? '1' : '0'); } catch { /* modo privado: fica só nesta sessão */ }
   }
 
+  ocultarCancelados = lerOcultarCancelados();
+
+  mudarOcultarCancelados(v: boolean): void {
+    this.ocultarCancelados = v;
+    try { localStorage.setItem(CHAVE_CANCELADOS, v ? '1' : '0'); } catch { /* modo privado: fica só nesta sessão */ }
+    this.montarDias();
+  }
+
   montarDias(): void {
     const h = paraYyyymmdd(hoje());
     const treinos = this.todosTreinos.filter(t => this.passaFiltro(t));
@@ -278,6 +288,8 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   private passaFiltro(t: TreinoData): boolean {
     // v6 (R169): "Físico" mostra os avulsos e os principais com físico
     const tipo = this.filtroTipo === 'FISICO' ? t.tipo === 'FISICO' || (t.fisicos?.length ?? 0) > 0 : t.tipo === this.filtroTipo;
+    // escolher o filtro "Cancelado" mostra-os na mesma
+    if (this.isAdmin && this.ocultarCancelados && t.estado === 'CANCELADO' && this.filtroEstado !== 'CANCELADO') { return false; }
     return this.passaEquipa(t.idEquipa) && (!this.filtroEstado || t.estado === this.filtroEstado)
       && (!this.filtroTipo || tipo);
   }
@@ -1072,6 +1084,10 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       marca: this.mc && this.mc.estado !== 'PUBLICADO' ? 'RASCUNHO' : undefined
     };
   };
+}
+
+function lerOcultarCancelados(): boolean {
+  try { return localStorage.getItem(CHAVE_CANCELADOS) === '1'; } catch { return false; }
 }
 
 /** P20: sem valor guardado (ou sem acesso ao localStorage), ligado. */

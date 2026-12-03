@@ -230,7 +230,7 @@
                     [incluirBalnearios]="haBalnearios ? mostrarBalnearios : null"></app-exportar-micro-ciclo>
                 <!-- Mais ações: primeiro ver e definições; depois, separadas e a vermelho, as que apagam ou cancelam.
                      Cada item tem a condição de antes; o treinador só vê "Mostrar balneários". -->
-                <div *ngIf="(haBalnearios && vistaEfetiva !== 'atletas') || (isAdmin && !semana.somenteLeitura)" ngbDropdown class="mc-mais"
+                <div *ngIf="(haBalnearios && vistaEfetiva !== 'atletas') || isAdmin" ngbDropdown class="mc-mais"
                     placement="bottom-end bottom-start top-end top-start">
                     <button type="button" class="btn btn-outline-secondary mc-mais__btn" ngbDropdownToggle>Mais ações</button>
                     <div ngbDropdownMenu class="mc-mais__menu">
@@ -239,6 +239,10 @@
                             [attr.aria-pressed]="mostrarBalnearios" (click)="mudarMostrarBalnearios(!mostrarBalnearios)">
                             <i class="fa-solid" [class.fa-toggle-on]="mostrarBalnearios" [class.fa-toggle-off]="!mostrarBalnearios" aria-hidden="true"></i>
                             Mostrar balneários<span class="mc-mais__estado">{{ mostrarBalnearios ? 'Ligado' : 'Desligado' }}</span></button>
+                        <button *ngIf="isAdmin && vistaEfetiva !== 'atletas'" ngbDropdownItem type="button" class="mc-mais__item"
+                            [attr.aria-pressed]="ocultarCancelados" (click)="mudarOcultarCancelados(!ocultarCancelados)">
+                            <i class="fa-solid" [class.fa-toggle-on]="ocultarCancelados" [class.fa-toggle-off]="!ocultarCancelados" aria-hidden="true"></i>
+                            Ocultar cancelados<span class="mc-mais__estado">{{ ocultarCancelados ? 'Ligado' : 'Desligado' }}</span></button>
                         <button *ngIf="isAdmin && equipasPainel.length > 0 && !semana.somenteLeitura" ngbDropdownItem type="button" class="mc-mais__item"
                             (click)="abrirPainel(tplCores, 'mc-cores-titulo')"><i class="fa-solid fa-palette" aria-hidden="true"></i>Cores das equipas…</button>
                         <button *ngIf="isAdmin && !semana.somenteLeitura" ngbDropdownItem type="button" class="mc-mais__item"
