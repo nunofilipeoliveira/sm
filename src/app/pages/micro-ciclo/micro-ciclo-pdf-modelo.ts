@@ -2,7 +2,7 @@
 import type { DiaPdf, FisicoPdf, JogoPdf, TreinoPdf } from '../../services/micro-ciclo-pdf.service';
 import {
   FisicoData, JogoSemanaData, PosicaoFisico, TreinoData, comparaItens, corDaEquipa, ehEvento, ehLigado, equipaJogo, posicaoFisico,
-  intervaloFisico, restoFisico, simboloClube, textoCasaFora, textoTipo, SemanaClubeAtletaData, textoBalnearios, textoBalneariosJogo
+  intervaloFisico, simboloClube, textoCasaFora, textoTipo, SemanaClubeAtletaData, textoBalnearios, textoBalneariosJogo
 } from './microCicloData';
 import { abrevDia, formataDiaMes, intervalo, minutos, nomeDia } from './micro-ciclo-datas';
 import { DiaSemanaAtleta, fisicosDoAtleta } from './semana-atleta/semana-atleta-modelo';
@@ -50,9 +50,11 @@ export function modeloPdf(origem: DiaOrigemPdf[], todos: TreinoData[],
         const nome = evento ? (t.nomeGrupo ?? 'Evento') : t.nomeEquipa;
         legenda.set((evento ? 'g' : 'e') + (evento ? t.idGrupo : t.idEquipa), { nome, cor });
         const fisicoAvulso = t.tipo === 'FISICO' && !evento;
-        // v7 (R194): sem contagem no PDF, e um físico com 0 participantes não entra
-        const fisicos: FisicoPdf[] = fisicosDaSessao(t, todos).filter(f => f.numParticipantes !== 0)
-          .map(f => ({ horas: intervaloFisico(f), resto: restoFisico(f, t.local, true), antes: f.posicao === 'ANTES' }));
+        // no quadrado do treino o físico leva só o horário ("Físico 17:00–18:00"); antes/depois lê-se pela posição
+        // v7 (R194): sem contagem no PDF; um físico de quem foram excluídos todos os convocados não entra.
+        // Sem convocatória (treino ainda por aprovar) os participantes vêm a 0 e o físico tem de sair na mesma
+        const fisicos: FisicoPdf[] = fisicosDaSessao(t, todos).filter(f => f.numParticipantes !== 0 || !t.numConvocados)
+          .map(f => ({ horas: intervaloFisico(f), resto: '', antes: f.posicao === 'ANTES' }));
         itens.push({
           tipo: 'treino', idEquipa: t.idEquipa, cor, horas: intervalo(t.horaInicio, t.horaFim),
           equipa: nome + (t.subGrupo ? ` (${t.subGrupo})` : ''),
