@@ -1,9 +1,9 @@
-// Item do atleta (reformulação v2). Só tokens. A cor da equipa só na faixa (linha, compacto) ou na marca (destaque),
+// Item do atleta (reformulação v2). Só tokens. A cor da equipa só na faixa,
 // sempre sem texto por cima (R18). A linha não tem caixa própria: o dia da agenda é a superfície e as linhas são
 // separadas por um filete (sem cartões dentro de cartões).
 :host { display: block; }
 
-.ln, .iac, .dq {
+.ln {
   --eq: #E2E8F0;       // fallback da cor da equipa (CA27)
   --eq-bordo: #475569;
 }
@@ -22,6 +22,8 @@
   scroll-margin-top: calc(var(--sm-header-h) + 12px);
   &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: -3px; }
   &.is-outro { background: var(--sm-surface-2); color: var(--sm-ink-2); }
+  // Jogo em que o atleta está convocado: fundo suave de sucesso (o jogo só da equipa fica atenuado, como is-outro)
+  &.is-convocado { background: var(--sm-success-soft); }
 }
 .ln-corpo { flex: 1 1 auto; min-width: 0; }
 
@@ -60,7 +62,7 @@ button.ln-cab { cursor: pointer; }
 .is-aberto .ln-seta { transform: rotate(180deg); }
 @media (prefers-reduced-motion: no-preference) { .ln-seta { transition: transform .15s ease; } }
 
-.is-cancelado .ln-ini, .is-cancelado .ln-titulo, .is-cancelado .iac-hora, .is-cancelado .iac-eq { text-decoration: line-through; }
+.is-cancelado .ln-ini, .is-cancelado .ln-titulo { text-decoration: line-through; }
 
 // O painel aberto: alinhado com o texto (a coluna da hora fica livre)
 .ln-painel { padding: 0 12px 14px calc(10px + 3.25rem + 12px); }
@@ -68,25 +70,6 @@ button.ln-cab { cursor: pointer; }
 @media (max-width: 420px) { .ln-painel { padding-left: 10px; } }
 .ln-det { display: flex; flex-direction: column; gap: 4px; }
 .ln-det p { margin: 0; }
-
-// --- Destaque ("Agora") ---------------------------------------------------------------------------------------
-.dq p { margin: 0; }
-.dq-hora { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-.dq-ini { font-size: clamp(2.75rem, 13vw, 3.5rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--sm-ink); }
-.dq-fim { font-size: 1rem; font-weight: 600; color: var(--sm-ink-2); }
-.dq .dq-titulo { margin-top: 8px; display: flex; align-items: baseline; gap: 8px; font-size: 1.125rem; line-height: 1.3; strong { font-weight: 700; } }
-.dq-marca {
-  flex: 0 0 auto;
-  align-self: center;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--eq);
-  box-shadow: inset 0 0 0 1px var(--eq-bordo);
-}
-.dq .dq-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--sm-ink-2); i { width: 1em; text-align: center; } }
-.dq .dq-forte { color: var(--sm-ink); font-weight: 600; }
-.dq.is-cancelado .dq-ini, .dq.is-cancelado .dq-titulo { text-decoration: line-through; }
 
 // --- Indicador de estado (texto + ícone; a cor só reforça) -----------------------------------------------------
 .ia-ind {
@@ -113,7 +96,8 @@ button.ln-cab { cursor: pointer; }
 .ia-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .875rem; color: var(--sm-ink-2); }
 .ia-linha i { width: 1em; text-align: center; }
 .ia-forte { color: var(--sm-ink); font-weight: 600; }
-.ln-det .ia-obs { margin-top: 4px; padding-left: 10px; border-left: 3px solid var(--sm-line); font-size: .9375rem; color: var(--sm-ink); white-space: pre-line; }
+// As observações do treino, na linha (sem abrir), com o filete à esquerda
+.ln-obs { margin-top: 2px; padding-left: 8px; border-left: 3px solid var(--sm-line); font-size: .875rem; line-height: 1.35; color: var(--sm-ink); white-space: pre-line; }
 .ia-aviso { color: var(--sm-warning-ink); font-weight: 600; }
 .ia-simbolo { width: 20px; height: 20px; object-fit: contain; }
 .ia-tag {
@@ -136,12 +120,12 @@ button.ln-cab { cursor: pointer; }
 .ia-resp--info { color: var(--sm-info-ink); }
 .ia-sub { margin: -4px 0 8px; font-size: .875rem; color: var(--sm-ink-2); }
 .ia-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.ia-acoes .ia-btn, .dq .ia-btn, .ln-painel .ia-btn { margin: 0; min-height: 44px; font-size: .9375rem; }
+.ia-acoes .ia-btn, .ln-painel .ia-btn { margin: 0; min-height: 44px; font-size: .9375rem; }
 .ia-acoes .ia-btn:not(.ia-link) { flex: 1 1 8rem; }
 .ia-acoes .ia-btn--principal { flex-grow: 2; }
 .ia-acoes .ia-link { padding-left: 4px; padding-right: 4px; }
-.dq .ia-abrir, .ln-painel .ia-abrir { margin-top: 12px; }
-.dq .ia-erro, .ln-painel .ia-erro {
+.ln-painel .ia-abrir { margin-top: 12px; }
+.ln-painel .ia-erro {
   margin: 10px 0 0;
   padding: 8px 10px;
   border-radius: var(--sm-r-ctrl);
@@ -151,28 +135,22 @@ button.ln-cab { cursor: pointer; }
   font-weight: 600;
 }
 
-// --- Compacto (grelha): um botão com hora, tipo e equipa, e o indicador ------------------------------------------------
-.iac {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 1px solid var(--sm-line);
-  border-radius: var(--sm-r-ctrl);
-  background: var(--sm-surface);
-  color: var(--sm-ink);
+
+// --- Q7/Q8: "✓ Vais · Alterar" (o retirar é discreto, mas é um botão real, tocável e com foco visível) --------------
+.ia-estado .ia-vais {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 4px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--sm-success-ink);
   font: inherit;
-  text-align: left;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  font-weight: 600;
   cursor: pointer;
-  scroll-margin-top: calc(var(--sm-header-h) + 12px);
-  &.is-outro { background: var(--sm-surface-2); color: var(--sm-ink-2); }
-  &.is-meu { border-color: var(--sm-ink-2); }
   &:focus-visible { outline: 3px solid var(--sm-primary); outline-offset: 2px; }
 }
-.iac-corpo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 7px 8px; font-size: .8125rem; line-height: 1.3; }
-.iac-hora { font-size: 1rem; font-weight: 800; }
-.iac .ia-ind { white-space: normal; font-size: .75rem; padding: 1px 7px; }
-.iac-erro { color: var(--sm-danger-ink); font-weight: 700; font-size: .75rem; }
+.ia-vais__alt { margin-left: 4px; font-size: .8125rem; font-weight: 400; color: var(--sm-ink-2); text-decoration: underline; }

@@ -144,14 +144,6 @@ export function agoraDoAtleta(semanas: DiaSemanaAtleta[][], agora: Date): AgoraA
   return { item, modo, emRevisaoAntes };
 }
 
-/** D2: "daqui a 40 min" / "daqui a 2 h", só no próprio dia. */
-export function contagemRelativa(a: AgoraAtleta, agora: Date): string | null {
-  if (a.modo !== 'HOJE' || !a.item.inicio) { return null; }
-  const falta = minutos(a.item.inicio) - (agora.getHours() * 60 + agora.getMinutes());
-  if (falta < 1) { return 'a começar'; }
-  return falta < 60 ? `daqui a ${falta} min` : `daqui a ${Math.floor(falta / 60)} h`;
-}
-
 // --- Estados de um treino do atleta (R13) ------------------------------------------------------------------
 export type EstadoTreinoAtleta = 'EM_REVISAO' | 'CANCELADO' | 'REALIZADO' | 'INDISPONIVEL' | 'PRAZO' | 'NAO_VOU_RECONFIRMAR' | 'NAO_VOU'
   | 'MUDOU' | 'CONFIRMADO' | 'POR_CONFIRMAR';
@@ -178,7 +170,7 @@ export function porResponder(i: ItemSemanaAtleta): boolean {
 }
 
 /**
- * Os treinos por confirmar das duas semanas, com a regra de porConfirmarAtleta do backend (MicroCicloHelper):
+ * Os treinos por confirmar de uma lista de treinos (a página passa os da semana mostrada), com a regra de porConfirmarAtleta do backend (MicroCicloHelper):
  * podeResponder && (sem resposta || caducada), por data, hora de início e id.
  * Contrato implícito: se o backend mudar essa regra, esta função tem de acompanhar.
  */

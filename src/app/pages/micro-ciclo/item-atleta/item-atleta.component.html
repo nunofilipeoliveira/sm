@@ -1,47 +1,7 @@
 <!-- Reformulação v2. O texto completo do item vai para o leitor de ecrã (F24, `rotulo`); os blocos visuais ficam escondidos dele,
-     os botões e o link não. A cor da equipa só aparece na faixa (linha) ou na marca (destaque), sem texto por cima (R18). -->
-<ng-container [ngSwitch]="modo">
-
-    <!-- Destaque ("Agora"): hora grande, o essencial e as ações. A página dá a superfície. -->
-    <div *ngSwitchCase="'destaque'" class="dq" [class.is-cancelado]="item.cancelado" [style.--eq]="fundo" [style.--eq-bordo]="bordo">
-        <span class="visually-hidden">{{ rotulo }}</span>
-        <div aria-hidden="true">
-            <p class="dq-hora">
-                <span class="sm-hora dq-ini">{{ horaIni }}</span>
-                <span *ngIf="horaFim" class="sm-hora dq-fim">até {{ horaFim }}</span>
-            </p>
-            <p class="dq-titulo"><span class="dq-marca"></span><strong>{{ titulo }}</strong> {{ tituloResto }}</p>
-            <p *ngIf="subLinha || balneariosCurto" class="dq-linha">
-                <ng-container *ngIf="subLinha">
-                    <i class="fa-solid" [class.fa-location-dot]="!item.jogo" [class.fa-person-skating]="!!item.jogo"></i>
-                    <span>{{ subLinha }}</span>
-                </ng-container>
-                <img *ngIf="item.jogo" class="ia-simbolo" [src]="simbolo" (error)="semSimbolo($event)" alt="" width="20" height="20">
-                <ng-container *ngTemplateOutlet="balAtleta"></ng-container>
-            </p>
-            <p *ngIf="concentracao" class="dq-linha dq-forte"><i class="fa-solid fa-clock"></i><span>Concentração <span class="sm-hora">{{ concentracao }}</span></span></p>
-            <p *ngFor="let f of meusFisicos" class="dq-linha"><i class="fa-solid fa-dumbbell"></i><span>Físico <span class="sm-hora">{{ horaFis(f) }}</span>{{ restoFis(f) }}</span></p>
-        </div>
-        <ng-container *ngTemplateOutlet="estadoAcoes"></ng-container>
-        <a *ngIf="podeAbrir" class="btn btn-secondary ia-btn ia-abrir" [routerLink]="['/jogo', item.jogo!.id]">Ver o jogo</a>
-        <p *ngIf="erro" class="ia-erro">{{ erro }}</p>
-    </div>
-
-    <!-- Compacto (grelha ≥ 1200px): abre o detalhe num diálogo (R23) -->
-    <button *ngSwitchCase="'compacto'" type="button" class="iac" [class.is-meu]="item.doAtleta" [class.is-outro]="!item.doAtleta"
-        [class.is-jogo]="!!item.jogo" [class.is-cancelado]="item.cancelado" [style.--eq]="fundo" [style.--eq-bordo]="bordo"
-        [attr.aria-label]="rotulo" [attr.id]="idAncora" (click)="abrir.emit(item)">
-        <span class="ia-faixa" aria-hidden="true"></span>
-        <span class="iac-corpo" aria-hidden="true">
-            <span class="sm-hora iac-hora">{{ horaIni }}</span>
-            <span class="iac-eq"><strong>{{ titulo }}</strong> {{ tituloResto }}</span>
-            <span *ngIf="indicador as e" class="ia-ind" [ngClass]="'ia-ind--' + e.tom"><i class="fa-solid {{ e.icone }}"></i>{{ e.texto }}</span>
-            <span *ngIf="erro" class="iac-erro">Não foi gravado</span>
-        </span>
-    </button>
-
-    <!-- Linha da agenda ('linha') e detalhe da grelha ('completo') -->
-    <article *ngSwitchDefault class="ln" [class.is-outro]="!item.doAtleta" [class.is-jogo]="!!item.jogo" [class.is-cancelado]="item.cancelado"
+     os botões e o link não. A cor da equipa só aparece na faixa, sem texto por cima (R18).
+     Vista simples: o item é sempre uma linha da agenda, que abre para os detalhes e as ações. -->
+    <article class="ln" [class.is-outro]="!item.doAtleta || jogoSoDaEquipa" [class.is-jogo]="!!item.jogo" [class.is-convocado]="!!item.jogo && item.doAtleta && convocado" [class.is-cancelado]="item.cancelado"
         [class.is-aberto]="aberto" [style.--eq]="fundo" [style.--eq-bordo]="bordo" [attr.id]="idAncora" [attr.tabindex]="ancora ? -1 : null">
         <span class="ia-faixa" aria-hidden="true"></span>
         <div class="ln-corpo">
@@ -54,16 +14,17 @@
                 <span class="ln-txt" aria-hidden="true">
                     <span class="ln-titulo"><strong>{{ titulo }}</strong> {{ tituloResto }}</span>
                     <span *ngIf="subLinha || balneariosCurto" class="ln-sub">{{ subLinha }}<ng-container *ngTemplateOutlet="balAtleta"></ng-container></span>
+                    <span *ngIf="observacoes" class="ln-obs">{{ observacoes }}</span>
                     <span *ngIf="indicador as e" class="ia-ind" [ngClass]="'ia-ind--' + e.tom"><i class="fa-solid {{ e.icone }}"></i>{{ e.texto }}</span>
                 </span>
             </ng-template>
 
-            <button *ngIf="modo === 'linha' && temDetalhe" type="button" class="ln-cab" [attr.aria-expanded]="aberto"
+            <button *ngIf="temDetalhe" type="button" class="ln-cab" [attr.aria-expanded]="aberto"
                 [attr.aria-controls]="idPainel" (click)="alternar()">
                 <ng-container *ngTemplateOutlet="cabeca"></ng-container>
                 <i class="fa-solid fa-chevron-down ln-seta" aria-hidden="true"></i>
             </button>
-            <div *ngIf="modo !== 'linha' || !temDetalhe" class="ln-cab ln-cab--fixa">
+            <div *ngIf="!temDetalhe" class="ln-cab ln-cab--fixa">
                 <ng-container *ngTemplateOutlet="cabeca"></ng-container>
             </div>
 
@@ -84,7 +45,6 @@
                         <p *ngIf="item.jogo.competicao" class="ia-linha"><i class="fa-solid fa-trophy"></i><span>{{ item.jogo.competicao }}</span></p>
                         <p *ngIf="resultado" class="ia-linha ia-forte">Resultado {{ resultado }}</p>
                     </ng-container>
-                    <p *ngIf="observacoes" class="ia-obs">{{ observacoes }}</p>
                     <p *ngIf="item.meu?.sobreposto" class="ia-linha ia-aviso"><i class="fa-solid fa-triangle-exclamation"></i><span>À mesma hora de outro treino teu</span></p>
                     <p *ngIf="item.meu?.convocatoriaAlterada" class="ia-linha ia-aviso"><i class="fa-solid fa-user-pen"></i><span>Convocatória alterada</span></p>
                     <p *ngIf="item.meu?.estado === 'REALIZADO'" class="ia-linha"><i class="fa-solid fa-check"></i><span>Realizado</span></p>
@@ -96,7 +56,6 @@
             </div>
         </div>
     </article>
-</ng-container>
 
 <!-- v2 (R60): o balneário do atleta, à parte e discreto (dentro de blocos aria-hidden: o rótulo diz "Balneário 2") -->
 <ng-template #balAtleta>
@@ -116,14 +75,20 @@
             </div>
         </ng-container>
         <ng-container *ngSwitchCase="'CONFIRMADO'">
-            <p class="ia-resp ia-resp--vou" aria-hidden="true">
-                <i class="fa-solid fa-check"></i><span>Confirmaste que vais<ng-container *ngIf="item.meu.dataConfirmacao"> em {{ formataTimestamp(item.meu.dataConfirmacao, true) }}</ng-container></span>
-            </p>
-            <div class="ia-acoes">
+            <!-- Q7/Q8: retirar é discreto; só "✓ Alterar" mostra as duas opções -->
+            <button *ngIf="item.meu.podeResponder; else soVais" type="button" class="ia-vais" [attr.aria-expanded]="alterar"
+                [attr.aria-label]="rotuloAlterar" (click)="alterar = !alterar">
+                <span aria-hidden="true">✓</span><span class="ia-vais__alt">Alterar</span>
+            </button>
+            <ng-template #soVais>
+                <p class="ia-resp ia-resp--vou" aria-hidden="true">✓</p>
+            </ng-template>
+            <p *ngIf="item.meu.dataConfirmacao" class="ia-sub" aria-hidden="true">Confirmaste em {{ formataTimestamp(item.meu.dataConfirmacao, true) }}</p>
+            <div *ngIf="alterar && item.meu.podeResponder" class="ia-acoes">
                 <button type="button" class="btn btn-outline-danger ia-btn" [disabled]="!!aGravar"
-                    (click)="emitir('NAO_VOU', $event)">{{ aGravar === 'NAO_VOU' ? 'A gravar…' : 'Não vou' }}</button>
-                <button type="button" class="btn btn-link ia-btn ia-link" [disabled]="!item.meu.podeResponder || !!aGravar"
-                    (click)="emitir('ANULAR', $event)">{{ aGravar === 'ANULAR' ? 'A gravar…' : 'Anular a confirmação' }}</button>
+                    (click)="emitir('NAO_VOU', $event)">{{ aGravar === 'NAO_VOU' ? 'A gravar…' : 'Afinal não vou' }}</button>
+                <button type="button" class="btn btn-link ia-btn ia-link" [disabled]="!!aGravar"
+                    (click)="emitir('ANULAR', $event)">{{ aGravar === 'ANULAR' ? 'A gravar…' : 'Retirar a confirmação' }}</button>
             </div>
         </ng-container>
         <ng-container *ngSwitchCase="'MUDOU'">

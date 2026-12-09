@@ -8,12 +8,12 @@ import {
 import { deYyyymmdd, formataDiaMes, formataTimestamp, intervalo, nomeDia, paraYyyymmdd, hoje } from '../micro-ciclo-datas';
 import { AcaoItem, EstadoTreinoAtleta, ItemSemanaAtleta, estadoDoTreino, fisicosDoAtleta, hhmm } from '../semana-atleta/semana-atleta-modelo';
 
-/** O indicador de estado (texto curto + ícone + tom). O texto basta sem o ícone (sem rede não há Font Awesome). */
+/** O indicador de estado (texto curto + ícone + tom). O texto basta sem o ícone (sem rede não há Font Awesome); no confirmado é só o visto (✓), em texto pelo mesmo motivo. */
 export interface IndicadorEstado { texto: string; icone: string; tom: 'ok' | 'nao' | 'aviso' | 'info' | 'neutro'; }
 
 const INDICADOR: Record<EstadoTreinoAtleta, IndicadorEstado> = {
   POR_CONFIRMAR: { texto: 'Por responder', icone: 'fa-question', tom: 'aviso' },
-  CONFIRMADO: { texto: 'Vais', icone: 'fa-check', tom: 'ok' },
+  CONFIRMADO: { texto: '✓', icone: '', tom: 'ok' },
   MUDOU: { texto: 'Mudou: confirma', icone: 'fa-rotate-right', tom: 'aviso' },
   NAO_VOU: { texto: 'Não vais', icone: 'fa-circle-minus', tom: 'nao' },
   NAO_VOU_RECONFIRMAR: { texto: 'Mudou: confirma', icone: 'fa-rotate-right', tom: 'aviso' },
@@ -27,13 +27,9 @@ const INDICADOR: Record<EstadoTreinoAtleta, IndicadorEstado> = {
 /** Estados em que o atleta tem de fazer alguma coisa: a linha abre-se sozinha e mostra as ações. */
 const PEDE_RESPOSTA: ReadonlySet<EstadoTreinoAtleta> = new Set<EstadoTreinoAtleta>(['POR_CONFIRMAR', 'MUDOU', 'NAO_VOU_RECONFIRMAR']);
 
-// Um item da semana do atleta (treino ou jogo), em quatro formas (reformulação v2):
-// - 'destaque': o "Agora" (hora grande, o essencial e as ações; sem caixa própria, a página dá a superfície);
-// - 'linha': uma linha da agenda (hora, tipo, local e o indicador de estado); abre para os detalhes e as ações,
-//   e abre-se sozinha quando o atleta tem de responder;
-// - 'completo': a linha já aberta e sem botão de abrir (detalhe da grelha);
-// - 'compacto': um botão na grelha (≥ 1200px) que abre o detalhe.
-// Só apresenta: as ações sobem para a página. A cor da equipa só na faixa ou na marca, nunca sob texto (R18).
+// Um item da semana do atleta (treino ou jogo), sempre como uma linha da agenda (hora, tipo, local e o indicador de
+// estado); abre para os detalhes e as ações, e abre-se sozinha quando o atleta tem de responder (vista simples).
+// Só apresenta: as ações sobem para a página. A cor da equipa só na faixa, nunca sob texto (R18).
 @Component({
   selector: 'app-item-atleta',
   standalone: true,
@@ -44,7 +40,6 @@ const PEDE_RESPOSTA: ReadonlySet<EstadoTreinoAtleta> = new Set<EstadoTreinoAtlet
 export class ItemAtletaComponent implements OnChanges {
   @Input({ required: true }) item!: ItemSemanaAtleta;
   @Input() clube: SemanaClubeAtletaData | null = null;
-  @Input() modo: 'destaque' | 'linha' | 'completo' | 'compacto' = 'linha';
   /** Na agenda com o filtro "Clube": mostra a etiqueta "Convocado" nos treinos do atleta (R17). */
   @Input() comEtiqueta = false;
   /** A ação em curso neste item ("A gravar…" no botão premido; todos desativados). */
@@ -53,15 +48,21 @@ export class ItemAtletaComponent implements OnChanges {
   /** Só na agenda: id e tabindex para o foco de "Ver" (o "Agora" não repete o id, R9). */
   @Input() ancora = false;
   @Output() acao = new EventEmitter<{ acao: AcaoItem; item: ItemSemanaAtleta; origem: HTMLElement }>();
-  @Output() abrir = new EventEmitter<ItemSemanaAtleta>();
 
   readonly formataTimestamp = formataTimestamp;
   readonly textoCategoria = textoCategoria;
 
+  /** Q7/Q8: as opções "Afinal não vou" e "Retirar a confirmação" só aparecem depois de tocar em "✓ Vais · Alterar". */
+  alterar = false;
+
   /** Um erro novo (409, rede) volta a abrir a linha, para a mensagem não ficar escondida (P4). */
   ngOnChanges(ch: SimpleChanges): void {
     if (ch['erro'] && this.erro) { this.abertoEscolhido = null; }
+    // o gesto fecha quando o treino deixa de estar confirmado (retirado, "Não vou", prazo)
+    if (ch['item'] && !(this.estado === 'CONFIRMADO' && this.item.meu?.podeResponder)) { this.alterar = false; }
   }
+
+  get rotuloAlterar(): string { return `Vais. Alterar a resposta ao treino ${this.nome}, ${this.nomeDoDia} ${this.horaIni}`; }
 
   emitir(acao: AcaoItem, ev: Event): void {
     this.acao.emit({ acao, item: this.item, origem: ev.currentTarget as HTMLElement });
@@ -80,7 +81,7 @@ export class ItemAtletaComponent implements OnChanges {
     if (i.cancelado) { return INDICADOR.CANCELADO; }
     if (this.estado === 'PRAZO') {
       // Depois do início, o que interessa na agenda é a última resposta; "prazo terminado" fica no detalhe
-      return this.confirmou ? { texto: 'Confirmado', icone: 'fa-check', tom: 'ok' }
+      return this.confirmou ? INDICADOR.CONFIRMADO
         : i.meu?.ausencia ? { texto: 'Avisaste que não', icone: 'fa-circle-minus', tom: 'nao' } : INDICADOR.PRAZO;
     }
     if (this.estado) { return INDICADOR[this.estado]; }
@@ -99,7 +100,6 @@ export class ItemAtletaComponent implements OnChanges {
     return !!i.meu || !!i.jogo || this.fisAntes.length + this.fisDepois.length > 0;
   }
   get aberto(): boolean {
-    if (this.modo === 'completo' || this.modo === 'destaque') { return true; }
     if (!this.temDetalhe) { return false; }
     return this.abertoEscolhido ?? (this.pedeResposta || !!this.erro);
   }
@@ -155,8 +155,6 @@ export class ItemAtletaComponent implements OnChanges {
     if (i.jogo) { return textoBalnearios((i.detalheJogo ?? i.jogo).balnearios?.map(b => b.nome)); }
     return i.emRevisao || i.cancelado ? null : textoBalnearios(i.meu?.balnearios);
   }
-  /** Os físicos que o atleta faz (no destaque só se mostram estes). */
-  get meusFisicos(): FisicoData[] { return [...this.fisAntes, ...this.fisDepois].filter(f => this.fazFisico(f)); }
 
   get horas(): string {
     const i = this.item;
@@ -195,6 +193,8 @@ export class ItemAtletaComponent implements OnChanges {
   get simbolo(): string { return simboloClube(this.item.jogo?.idAdversario); }
   semSimbolo(ev: Event): void { const img = ev.target as HTMLImageElement; if (!img.src.endsWith(SIMBOLO_CLUBE_OMISSAO)) { img.src = SIMBOLO_CLUBE_OMISSAO; } }
   get convocado(): boolean { return !!(this.item.jogo?.convocado || this.item.detalheJogo?.convocado); }
+  /** Jogo da equipa do atleta em que não está convocado: aparece atenuado, para se distinguir do jogo em que está convocado. */
+  get jogoSoDaEquipa(): boolean { return !!this.item.jogo && this.item.doAtleta && !this.convocado; }
   get podeAbrir(): boolean { const j = this.item.jogo; return !!j && !!(j.podeAbrir ?? this.convocado); }
   get etiqueta(): string | null {
     if (!this.item.doAtleta) { return null; }
@@ -257,7 +257,7 @@ export class ItemAtletaComponent implements OnChanges {
     }
   }
 
-  private get nomeDoDia(): string {
+  get nomeDoDia(): string {
     return this.item.data === paraYyyymmdd(hoje()) ? 'hoje' : nomeDia(deYyyymmdd(this.item.data));
   }
 

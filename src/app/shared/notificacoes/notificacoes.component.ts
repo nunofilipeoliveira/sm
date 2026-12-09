@@ -15,7 +15,7 @@ const ICONES: Record<string, string> = {
   MICRO_CICLO_PUBLICADO: 'fa-bullhorn', MICRO_CICLO_CANCELADO: 'fa-ban', PRONTO_A_PUBLICAR: 'fa-circle-check',
   TREINO_MUDOU: 'fa-rotate-right', TREINO_NOVO_ATLETA: 'fa-calendar-plus', TREINO_CANCELADO: 'fa-ban',
   CONFIRMACAO_CADUCOU: 'fa-rotate-right', FISICO_ENTROU: 'fa-dumbbell', FISICO_SAIU: 'fa-dumbbell',
-  CONVOCATORIA_ENTROU: 'fa-user-plus', CONVOCATORIA_SAIU: 'fa-user-minus', TREINOS_PENDENTES: 'fa-hourglass-half',
+  CONVOCATORIA_ENTROU: 'fa-user-plus', CONVOCATORIA_SAIU: 'fa-user-minus', TREINOS_PENDENTES: 'fa-hourglass-half', CONVOCATORIA_JOGO: 'fa-person-skating',
   // Indisponibilidades (Z13): o texto vem do servidor, sem o motivo
   INDISPONIBILIDADE_INDICADA: 'fa-user-clock', INDISPONIBILIDADE_ALTERADA: 'fa-user-clock', INDISPONIBILIDADE_CANCELADA: 'fa-user-check'
 };

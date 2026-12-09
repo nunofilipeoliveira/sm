@@ -17,6 +17,8 @@ export interface TreinoPdf {
   equipa: string;         // com o sub-grupo
   tipoTexto: string | null;
   local: string | null;
+  /** As observações do treino (as mesmas que o atleta vê); null sem observações. */
+  observacoes?: string | null;
   /** v6: físicos ligados (faixa própria dentro do bloco). */
   fisicos: FisicoPdf[];
   /** v6: treino físico sem treino de pista (contorno tracejado e marcador). */
@@ -590,6 +592,7 @@ export class MicroCicloPdfService {
       ...linhas(t.equipa, !t.horas),
       ...linhas(t.tipoTexto, false, t.fisicoAvulso),
       ...linhas(t.local, false),
+      ...linhas(t.observacoes ? 'Obs.: ' + t.observacoes.replace(/\s+/g, ' ').trim() : null, false),
       ...t.fisicos.filter(f => !f.antes).map(fisico)
     ];
     pdf.setFont('helvetica', 'normal');

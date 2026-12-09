@@ -60,6 +60,7 @@ export function modeloPdf(origem: DiaOrigemPdf[], todos: TreinoData[],
           equipa: nome + (t.subGrupo ? ` (${t.subGrupo})` : ''),
           tipoTexto: evento ? 'Evento do clube' : fisicoAvulso ? 'Treino físico avulso' : t.tipo === 'ESCALAO' ? null : textoTipo(t),
           local: incluirBalnearios ? comBalnearios(t.local, textoBalnearios(t.balnearios?.map(b => b.nome))) : t.local,
+          observacoes: t.observacoes,
           fisicos, fisicoAvulso, ini: hora(t.horaInicio), fim: hora(t.horaFim)
         });
         numTreinos++;
@@ -148,6 +149,8 @@ export function modeloPdfAtleta(dias: DiaSemanaAtleta[], ambito: 'minha' | 'club
         tipoTexto: evento ? 'Evento do clube' : avulso ? ['Treino físico avulso', i.emRevisao ? null : duracao(base.horaInicio, base.horaFim)].filter(v => !!v).join(', ')
           : base.tipo === 'ESCALAO' ? null : textoTipo(base),
         local: i.emRevisao ? null : bal ? comBalnearios(base.local, textoBalnearios(t?.balnearios)) : base.local,
+        // MC-Q76: só as observações do próprio treino, nunca as do item do clube
+        observacoes: i.emRevisao ? null : (t?.observacoes ?? null),
         fisicos: [],
         fisicoAvulso: avulso,
         ini: i.emRevisao ? null : hora(base.horaInicio), fim: i.emRevisao ? null : hora(base.horaFim)
