@@ -87,7 +87,7 @@
                     Editar
                   </button>
 
-                  <button *ngIf="podeEditarJogos && !isStaff" ngbDropdownItem (click)="apagarJogo(jogo)">
+                  <button *ngIf="podeEditarJogos" ngbDropdownItem (click)="apagarJogo(jogo)">
                     Apagar
                   </button>
                 </div>
@@ -101,11 +101,11 @@
     <!-- Empty State -->
     <div *ngIf="jogos.length === 0" class="empty-state-modern">
       <h5>Nenhum jogo encontrado</h5>
-      <p class="text-muted" *ngIf="podeEditarJogos && !isStaff">Clique em "Adicionar Novo Jogo" para começar a adicionar jogos.</p>
+      <p class="text-muted" *ngIf="podeEditarJogos">Clique em "Adicionar Novo Jogo" para começar a adicionar jogos.</p>
     </div>
 
     <!-- Add Game Button -->
-    <div class="text-center mt-4" *ngIf="podeEditarJogos && !isStaff">
+    <div class="text-center mt-4" *ngIf="podeEditarJogos">
       <button class="btn-add-modern" (click)="adicionarJjogo(content)">
         Adicionar Novo Jogo
       </button>

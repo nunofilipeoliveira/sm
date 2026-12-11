@@ -65,7 +65,6 @@ export class ListaJogosComponent implements OnInit {
   isEquipaB_adv: boolean = false;
   selectedClube: ClubeData | undefined;
   isAdmin: boolean = false;
-  isStaff: boolean = false; // o STAFF edita jogos, mas não os cria nem apaga (o backend recusa)
 
   /** Criar, editar, apagar e convocatória: só com a permissão "Editar jogos". */
   get podeEditarJogos(): boolean {
@@ -107,7 +106,6 @@ export class ListaJogosComponent implements OnInit {
     }
 
     this.loginService.getLoginData().perfil === 'ADMIN' ? this.isAdmin = true : this.isAdmin = false;
-    this.isStaff = this.loginService.isStaff();
     console.log('ListaJogosComponent | ngOnInit | isAdmin:', this.isAdmin);
   }
 
@@ -116,7 +114,7 @@ export class ListaJogosComponent implements OnInit {
     if (this.route.snapshot.queryParamMap.get('novo') !== '1') { return; }
     // fora do ciclo de deteção de alterações do ngOnInit
     setTimeout(() => {
-      if (this.podeEditarJogos && !this.loginService.isStaff()) { this.adicionarJjogo(this.modalNovo); }
+      if (this.podeEditarJogos) { this.adicionarJjogo(this.modalNovo); }
     });
   }
 
