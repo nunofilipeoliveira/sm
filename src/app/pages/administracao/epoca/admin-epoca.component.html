@@ -90,10 +90,18 @@
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let equipa of listaEquipas">
+                <tr *ngFor="let equipa of listaEquipas; let i = index; let primeira = first; let ultima = last">
                     <td class="nome-linha">{{ equipa.escalao }}</td>
                     <td>
                         <div class="acoes-linha">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="moverEquipa(i, -1)"
+                                [disabled]="primeira || aOrdenar" title="Subir" [attr.aria-label]="'Subir equipa ' + equipa.escalao">
+                                <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="moverEquipa(i, 1)"
+                                [disabled]="ultima || aOrdenar" title="Descer" [attr.aria-label]="'Descer equipa ' + equipa.escalao">
+                                <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+                            </button>
                             <button (click)="gestaoEquipa(equipa.id)" class="btn btn-info btn-sm" title="Gerir equipa"
                                 [attr.aria-label]="'Gerir equipa ' + equipa.escalao">
                                 <span class="d-none d-md-inline"> Gerir equipa</span>

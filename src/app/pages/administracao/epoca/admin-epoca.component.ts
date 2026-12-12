@@ -30,6 +30,7 @@ export class AdminEpocaComponent implements OnInit {
   todasEpocas: EpocaData[] = [];
   epocaSelecionadaId: number | null = null;
   listaEquipas: EquipaLista[] = [];
+  aOrdenar = false;
   escaloes: EscalaoData[] = [];
 
   loadingEpoca = true;
@@ -102,6 +103,28 @@ export class AdminEpocaComponent implements OnInit {
         console.error('Erro ao carregar lista de equipas:', err);
         this.erroEquipas = 'Não foi possível carregar a lista de equipas.';
         this.loadingEquipas = false;
+      }
+    });
+  }
+
+  /** Sobe (-1) ou desce (+1) uma equipa e grava logo a nova ordem; em erro volta à ordem anterior. */
+  moverEquipa(indice: number, sentido: -1 | 1): void {
+    const destino = indice + sentido;
+    if (this.aOrdenar || destino < 0 || destino >= this.listaEquipas.length) { return; }
+    const anterior = [...this.listaEquipas];
+    const nova = [...this.listaEquipas];
+    [nova[indice], nova[destino]] = [nova[destino], nova[indice]];
+    this.listaEquipas = nova;
+    this.aOrdenar = true;
+    this.equipaService.ordenarEquipas(nova.map(e => e.id)).subscribe({
+      next: () => { this.aOrdenar = false; },
+      error: (err) => {
+        console.error('Erro ao ordenar equipas:', err);
+        this.aOrdenar = false;
+        this.listaEquipas = anterior;
+        this.toastr.error(err?.status === 409
+          ? 'A lista de equipas mudou entretanto. Atualize a página e tente de novo.'
+          : 'Não foi possível gravar a nova ordem.');
       }
     });
   }

@@ -337,6 +337,11 @@ addJogador(jogador: jogadorData, idUtilizador: number): Observable<any> {
     return this.http.put<any>(urltmp, this.body_json, { headers });
   }
 
+  /** Grava a ordem das equipas da época atual (ids pela nova ordem); usada na lista e no login. */
+  ordenarEquipas(ids: number[]): Observable<boolean> {
+    return this.http.put<boolean>(environment.apiUrl + '/sm/ordenarEquipas/' + environment.tenant_id, ids);
+  }
+
   getAllEscaloes(): Observable<any> {
     const headers = { 'Content-Type': 'application/json' };
     const urltmp = this.URLGetAllEscaloes
