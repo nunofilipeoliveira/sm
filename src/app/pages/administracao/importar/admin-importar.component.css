@@ -389,3 +389,42 @@
   min-width: 140px;
   word-break: break-word;
 }
+
+/* Associação manual a um registo existente */
+.ai-associar {
+  margin-top: 6px;
+}
+
+.ai-manual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ai-associar-caixa {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--sm-line, #e1e5ec);
+  border-radius: 8px;
+}
+
+.ai-sugestoes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.ai-sugestoes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+  word-break: break-word;
+}
+
+.ai-sugestoes li:last-child {
+  border-bottom: 0;
+}

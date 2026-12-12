@@ -16,6 +16,8 @@ export interface LinhaPedido {
   idExistente?: number;
   idsVistos?: number[];
   atualizar?: string[];
+  /** Associação manual: idExistente escolhido pelo admin (também na validação). */
+  manual?: boolean;
 }
 
 export interface PedidoImportacao {

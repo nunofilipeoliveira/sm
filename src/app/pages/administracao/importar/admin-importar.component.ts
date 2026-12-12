@@ -7,7 +7,7 @@ import { EquipaService } from '../../../services/equipa.service';
 import { ImportacaoService } from '../../../services/importacao.service';
 import { ConfirmacaoService } from '../../../services/confirmacao.service';
 import { LoginServiceService } from '../../../services/login-service.service';
-import { mensagemErroLista } from '../convite-link';
+import { mensagemErroLista, normalizar } from '../convite-link';
 import { EncodingCsv, LeituraCsv, LinhaCsv, SeparadorCsv, descarregaCsv, descodifica, detetaSeparador, leCsv } from './csv-leitor';
 import { CampoImportacao, FUNCOES_STAFF, TipoImportacao, camposDe, sugereMapeamento } from './importacao-campos';
 import { EstadoImportacao, LinhaPedido, LinhaResultado, PedidoImportacao } from './importacaoData';
@@ -29,6 +29,20 @@ interface LinhaVista {
   avisoLeitura: string;
   escolha: Escolha;
   marcados: { [campo: string]: boolean };
+  /** Associada à mão a um registo existente (o resultado original fica para "Desfazer"). */
+  manual: boolean;
+  original: LinhaResultado | null;
+  aAssociar: boolean;
+  pesquisa: string;
+  erroAssociar: string;
+}
+
+/** Registo existente que se pode escolher na associação manual. */
+interface PessoaEscolha {
+  id: number;
+  nome: string;
+  detalhe: string;
+  pesquisa: string;
 }
 
 /** Linha do relatório final (R44): sem valores das células. */
@@ -106,6 +120,11 @@ export class AdminImportarComponent implements OnInit {
   /** Pedido da última validação (tipo, equipa, função, campos e colunas): a gravação usa o mesmo. */
   private validado: { pedido: PedidoImportacao; colunas: number[] } | null = null;
   avisoGravar = '';
+  /** Associações manuais por linha do ficheiro: sobrevivem a "Voltar a validar". */
+  private manuais = new Map<number, number>();
+  /** Registos do clube para a associação manual, carregados na primeira vez (por tipo). */
+  private pessoas: { tipo: TipoImportacao; lista: PessoaEscolha[] } | null = null;
+  aCarregarPessoas = false;
 
   // Passo 5
   aGravar = false;
@@ -119,7 +138,7 @@ export class AdminImportarComponent implements OnInit {
   readonly superUtilizador: boolean;
 
   constructor(private equipaService: EquipaService, private importacaoService: ImportacaoService,
-    private confirmacao: ConfirmacaoService, loginService: LoginServiceService) {
+    private confirmacao: ConfirmacaoService, private loginService: LoginServiceService) {
     this.superUtilizador = loginService.isSuperUtilizador();
   }
 
@@ -149,6 +168,7 @@ export class AdminImportarComponent implements OnInit {
   irParaColunas(): void {
     if (this.mapaTipo !== this.tipo || this.mapa.length !== this.cabecalhos.length) {
       this.mapa = sugereMapeamento(this.cabecalhos, this.tipo);
+      if (this.mapaTipo !== this.tipo) { this.manuais.clear(); }
       this.mapaTipo = this.tipo;
       this.tambemNomeCompleto = false;
     }
@@ -162,6 +182,7 @@ export class AdminImportarComponent implements OnInit {
     this.erroFicheiro = '';
     this.mapa = [];
     this.mapaTipo = null;
+    this.manuais.clear();
     this.limparValidacao();
     this.finais = [];
     this.erroGravar = '';
@@ -212,6 +233,7 @@ export class AdminImportarComponent implements OnInit {
   }
 
   private ler(texto: string): void {
+    this.manuais.clear();
     this.mapa = [];
     this.mapaTipo = null;
     this.limparValidacao();
@@ -323,7 +345,7 @@ export class AdminImportarComponent implements OnInit {
       idEquipa: this.idEquipa,
       funcao: this.tipo === 'STAFF' && this.idEquipa > 0 ? this.funcaoFixa : '',
       campos,
-      linhas: this.leitura.linhas.map(l => ({ linha: l.linha, valores: colunas.map(c => l.celulas[c]) }))
+      linhas: this.leitura.linhas.map(l => ({ linha: l.linha, valores: colunas.map(c => l.celulas[c]), ...this.manualDe(l.linha) }))
     };
     this.limparValidacao();
     this.finais = [];
@@ -346,15 +368,14 @@ export class AdminImportarComponent implements OnInit {
         const iNome = colunas[campos.indexOf('nome')];
         this.vistas = r.linhas.map(res => {
           const local = porLinha.get(res.linha);
-          const marcados: { [campo: string]: boolean } = {};
-          // Q15/R34: marcada só quando a ficha está vazia
-          for (const d of res.diferencas ?? []) { if (d.editavel) { marcados[d.campo] = this.vazio(d.atual); } }
           return {
-            r: { ...res, erros: res.erros ?? [], avisos: res.avisos ?? [], candidatos: res.candidatos ?? [], diferencas: res.diferencas ?? [] },
+            r: this.normalizaResultado(res),
             nome: local ? local.celulas[iNome] : '',
             avisoLeitura: local ? local.aviso : '',
             escolha: '' as Escolha,
-            marcados
+            marcados: this.marcadosDe(res),
+            manual: this.manuais.has(res.linha) && res.estado !== 'ERRO',
+            original: null, aAssociar: false, pesquisa: '', erroAssociar: ''
           };
         });
       },
@@ -363,6 +384,108 @@ export class AdminImportarComponent implements OnInit {
         this.erroValidar = this.mensagemHttp(err, 'Não foi possível validar o ficheiro. Tente de novo.');
       }
     });
+  }
+
+  private normalizaResultado(res: LinhaResultado): LinhaResultado {
+    return { ...res, erros: res.erros ?? [], avisos: res.avisos ?? [], candidatos: res.candidatos ?? [], diferencas: res.diferencas ?? [] };
+  }
+
+  /** Q15/R34: marcada só quando a ficha está vazia. */
+  private marcadosDe(res: LinhaResultado): { [campo: string]: boolean } {
+    const marcados: { [campo: string]: boolean } = {};
+    for (const d of res.diferencas ?? []) { if (d.editavel) { marcados[d.campo] = this.vazio(d.atual); } }
+    return marcados;
+  }
+
+  private manualDe(linha: number): { idExistente?: number; manual?: boolean } {
+    const id = this.manuais.get(linha);
+    return id ? { idExistente: id, manual: true } : {};
+  }
+
+  // ===== Associação manual a um registo existente =====
+  /** Linhas sem registo certo (Criar ou possível duplicado) podem ser associadas à mão. */
+  podeAssociar(v: LinhaVista): boolean {
+    return !v.manual && (v.r.estado === 'CRIAR' || v.r.estado === 'POSSIVEL_DUPLICADO');
+  }
+
+  get textoRegisto(): string {
+    return (this.validado ? this.validado.pedido.tipo : this.tipo) === 'STAFF' ? 'elemento do staff' : 'atleta';
+  }
+
+  abrirAssociar(v: LinhaVista): void {
+    v.aAssociar = true;
+    v.pesquisa = v.nome ?? '';
+    v.erroAssociar = '';
+    const tipo = this.validado ? this.validado.pedido.tipo : this.tipo;
+    if (this.pessoas?.tipo === tipo || this.aCarregarPessoas) { return; }
+    this.aCarregarPessoas = true;
+    const pedido = tipo === 'STAFF' ? this.equipaService.getAllStaff() : this.loginService.getAtletasAdmin();
+    pedido.subscribe({
+      next: (lista: any) => {
+        this.aCarregarPessoas = false;
+        const itens: any[] = Array.isArray(lista) ? lista : [];
+        // getAllStaff devolve ElementoSeleccao (id em id_Jogador, nome em nome_Jogador); getAtletasAdmin, FichaAtletaAdmin
+        const listaPessoas = tipo === 'STAFF'
+          ? itens.map(s => this.pessoaEscolha(Number(s.id_Jogador), s.nome_Jogador ?? '', '', 0, false))
+          : itens.filter(a => !a.idUnificadoEm)
+            .map(a => this.pessoaEscolha(Number(a.idJogador), a.nome ?? '', a.nomeCompleto ?? '', Number(a.dataNascimento) || 0, a.estadoFicha === '0'));
+        this.pessoas = { tipo, lista: listaPessoas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' })) };
+      },
+      error: (err: any) => {
+        this.aCarregarPessoas = false;
+        v.erroAssociar = this.mensagemHttp(err, 'Não foi possível carregar a lista. Tente de novo.');
+      }
+    });
+  }
+
+  private pessoaEscolha(id: number, nome: string, nomeCompleto: string, data: number, inativo: boolean): PessoaEscolha {
+    const partes = [nomeCompleto && nomeCompleto !== nome ? nomeCompleto : '', this.dataTexto(data), inativo ? 'inativo' : '', `id ${id}`];
+    return { id, nome, detalhe: partes.filter(p => p).join(' · '), pesquisa: normalizar(`${nome} ${nomeCompleto} ${this.dataTexto(data)} ${id}`) };
+  }
+
+  /** Até 8 registos que contêm todas as palavras pesquisadas; fora os já usados noutra linha. */
+  sugestoes(v: LinhaVista): PessoaEscolha[] {
+    if (!this.pessoas) { return []; }
+    const termos = normalizar(v.pesquisa).split(/\s+/).filter(t => t);
+    const usados = new Set(this.vistas.filter(o => o !== v && o.r.idExistente > 0 && o.r.estado !== 'CRIAR').map(o => o.r.idExistente));
+    return this.pessoas.lista.filter(p => !usados.has(p.id) && termos.every(t => p.pesquisa.includes(t))).slice(0, 8);
+  }
+
+  /** Revalida só esta linha com o registo escolhido; o servidor devolve as diferenças a atualizar. */
+  associar(v: LinhaVista, p: PessoaEscolha): void {
+    if (!this.validado || !this.leitura) { return; }
+    const csv = this.linhasPorNumero().get(v.r.linha);
+    const valores = this.validado.colunas.map(c => (csv ? csv.celulas[c] : ''));
+    v.erroAssociar = '';
+    this.importacaoService.validar({ ...this.validado.pedido, linhas: [{ linha: v.r.linha, valores, idExistente: p.id, manual: true }] }).subscribe({
+      next: (r) => {
+        const res = r && Array.isArray(r.linhas) ? r.linhas[0] : null;
+        if (!res) { v.erroAssociar = 'O servidor devolveu uma resposta inesperada. Tente de novo.'; return; }
+        if (res.estado === 'ERRO') { v.erroAssociar = this.motivo(this.normalizaResultado(res)) || 'Não foi possível associar.'; return; }
+        v.original = v.original ?? v.r;
+        v.r = this.normalizaResultado(res);
+        v.marcados = this.marcadosDe(res);
+        v.manual = true;
+        v.aAssociar = false;
+        v.escolha = '';
+        this.manuais.set(v.r.linha, p.id);
+      },
+      error: (err) => { v.erroAssociar = this.mensagemHttp(err, 'Não foi possível associar. Tente de novo.'); }
+    });
+  }
+
+  /** Volta ao resultado da validação (Criar ou possível duplicado). */
+  desfazerAssociar(v: LinhaVista): void {
+    this.manuais.delete(v.r.linha);
+    v.manual = false;
+    if (v.original) {
+      v.r = v.original;
+      v.marcados = this.marcadosDe(v.original);
+      v.original = null;
+    } else {
+      // associação vinda de "Voltar a validar": sem o resultado original, valida outra vez
+      this.validar();
+    }
   }
 
   private linhasPorNumero(): Map<number, LinhaCsv> {
@@ -486,7 +609,10 @@ export class AdminImportarComponent implements OnInit {
         else { local(v, 'ignorado', 'Ignorado', 'Nenhum campo marcado para atualizar.'); }
         return;
       }
-      envios.push({ l: { linha: v.r.linha, valores: [], acao: 'ATUALIZAR', idExistente, idsVistos: [], atualizar: marcados }, jaNaEquipa: v.r.jaNaEquipa });
+      envios.push({
+        l: { linha: v.r.linha, valores: [], acao: 'ATUALIZAR', idExistente, idsVistos: [], atualizar: marcados, manual: v.manual },
+        jaNaEquipa: v.r.jaNaEquipa
+      });
     };
     for (const v of this.vistas) {
       switch (v.r.estado) {

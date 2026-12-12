@@ -226,6 +226,31 @@
                             <button *ngIf="v.escolha" type="button" class="btn btn-link btn-sm p-0" (click)="v.escolha = ''">Não importar</button>
                         </fieldset>
 
+                        <!-- Associação manual a um registo existente, mesmo sem nenhum parecido encontrado -->
+                        <div *ngIf="v.manual" class="ai-manual">
+                            <span class="badge-estado badge-soft-info">Associado à mão</span>
+                            <button type="button" class="btn btn-link btn-sm p-0" (click)="desfazerAssociar(v)">Desfazer</button>
+                        </div>
+                        <button *ngIf="podeAssociar(v) && !v.aAssociar" type="button" class="btn btn-link btn-sm p-0 ai-associar"
+                            (click)="abrirAssociar(v)">Associar a um {{ textoRegisto }} existente</button>
+                        <div *ngIf="podeAssociar(v) && v.aAssociar" class="ai-associar-caixa">
+                            <label class="form-label small mb-1" [for]="'ai-pesq-' + v.r.linha">Procurar {{ textoRegisto }} (nome, data de nascimento ou id)</label>
+                            <div class="d-flex gap-2">
+                                <input type="search" class="form-control form-control-sm" [id]="'ai-pesq-' + v.r.linha"
+                                    [(ngModel)]="v.pesquisa" autocomplete="off">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="v.aAssociar = false; v.erroAssociar = ''">Cancelar</button>
+                            </div>
+                            <p *ngIf="aCarregarPessoas" class="small text-muted mb-0 mt-1">A carregar…</p>
+                            <ul *ngIf="!aCarregarPessoas" class="ai-sugestoes">
+                                <li *ngFor="let p of sugestoes(v)">
+                                    <span><b>{{ p.nome }}</b> <span class="text-muted small">{{ p.detalhe }}</span></span>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" (click)="associar(v, p)">Escolher</button>
+                                </li>
+                                <li *ngIf="sugestoes(v).length === 0" class="text-muted small">Nenhum registo com este texto.</li>
+                            </ul>
+                            <p *ngIf="v.erroAssociar" class="ai-erro small mb-0" role="alert">{{ v.erroAssociar }}</p>
+                        </div>
+
                         <ul *ngIf="mostraDiferencas(v) && v.r.diferencas.length > 0" class="ai-difs">
                             <li *ngFor="let d of v.r.diferencas" class="ai-dif" [class.ai-dif-fixa]="!d.editavel">
                                 <div class="form-check">
