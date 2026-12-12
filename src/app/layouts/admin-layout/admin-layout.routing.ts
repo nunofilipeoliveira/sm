@@ -28,7 +28,7 @@ import { PermissaoGuard } from '../../guard/permissao.guard';
 import { VER_FICHAS, EDITAR_FICHAS, VER_PERFORMANCE, GERIR_PRESENCAS, VER_JOGOS, EDITAR_JOGOS } from '../../services/permissao.service';
 
 export const AdminLayoutRoutes: Routes = [
-  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard, PerfilGuard] }, // Nova rota para o dashboard
+  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard, PerfilGuard], data: { staff: true } }, // Nova rota para o dashboard
   { path: 'equipa', component: EquipaComponent, canActivate: [AuthGuard, PerfilGuard], data: { staff: true } },
   { path: 'fichaJogador/:id', component: FichaJogadorComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { atleta: true, staff: true, permissao: VER_FICHAS } },
   { path: 'fichaStaff/:id', component: FichaStaffComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { staff: true, permissao: VER_FICHAS } },

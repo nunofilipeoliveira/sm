@@ -80,7 +80,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.logoPath = clubConfigStaff.logoPath;
       this.titleText = clubConfigStaff.name;
       const montar = () => {
-        const base = ROUTES.filter(item => ['/equipa', '/mpresenca', '/presencas', '/listajogos'].includes(item.path) && this.permitido(item.path));
+        const base = ROUTES.filter(item => ['/dashboard', '/equipa', '/mpresenca', '/presencas', '/listajogos'].includes(item.path) && this.permitido(item.path));
         const micro = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU] : [];
         const perf = this.permissaoService.tem(VER_PERFORMANCE) && this.perfConfigService.performanceAtiva ? [this.performanceMenu] : [];
         this.menuItems = [...base, ...micro, ...perf, this.gestaoClubesMenu, this.sairMenu];
