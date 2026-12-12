@@ -580,3 +580,51 @@ a.alerta-nome { color: var(--sm-primary); }
   opacity: .85;
   font-variant-numeric: tabular-nums;
 }
+
+// Aniversários nos próximos 7 dias (no bloco dos alertas)
+.aniversarios {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sm-line);
+}
+
+.aniv-titulo {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--sm-ink-2);
+
+  i { color: var(--sm-accent, #b52732); margin-right: 4px; }
+}
+
+.aniv-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--sm-line);
+  }
+
+  > li:last-child { border-bottom: 0; }
+}
+
+.aniv-hoje .aniv-quando { color: var(--sm-primary); font-weight: 700; }
+
+.aniv-quando {
+  font-size: 0.85rem;
+  color: var(--sm-ink-2);
+  white-space: nowrap;
+}
+
+.aniv-staff {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  color: var(--sm-ink-2);
+}

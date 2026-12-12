@@ -334,7 +334,7 @@
     <div class="dash-coluna dash-coluna--lateral">
 
       <!-- Atletas em alerta (P4) -->
-      <section class="card dash-bloco b-alertas" *ngIf="podePresencas" aria-labelledby="t-alertas">
+      <section class="card dash-bloco b-alertas" *ngIf="podePresencas || aniversarios.length > 0" aria-labelledby="t-alertas">
         <div class="card-body">
           <div class="bloco-topo">
             <h6 class="bloco-titulo" id="t-alertas">Atletas em alerta</h6>
@@ -361,6 +361,21 @@
             <button type="button" class="btn btn-link btn-sm ver-todos" *ngIf="alertasEscondidos"
               aria-controls="lista-alertas" (click)="verTodosAlertas = true">Ver todos ({{ alertas.length }})</button>
           </ng-container>
+
+          <!-- Aniversários de jogadores e staff nos próximos 7 dias -->
+          <div class="aniversarios" *ngIf="aniversarios.length > 0">
+            <h6 class="aniv-titulo"><i class="fa-solid fa-cake-candles" aria-hidden="true"></i> Aniversários nos próximos 7 dias</h6>
+            <ul class="aniv-lista">
+              <li *ngFor="let a of aniversarios" [class.aniv-hoje]="a.hoje">
+                <span>
+                  <a *ngIf="podeFichas && !a.staff; else anivNome" class="alerta-nome" [routerLink]="['/fichaJogador', a.id]">{{ a.nome }}</a>
+                  <ng-template #anivNome><span class="alerta-nome">{{ a.nome }}</span></ng-template>
+                  <span *ngIf="a.staff" class="aniv-staff">staff</span>
+                </span>
+                <span class="aniv-quando">{{ a.quando }} · {{ a.idade }} anos</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 

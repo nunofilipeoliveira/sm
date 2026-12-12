@@ -226,6 +226,32 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  // --- Aniversários nos próximos 7 dias (dados da equipa já carregada) ---
+  /** Jogadores e staff da equipa que fazem anos hoje ou nos 6 dias seguintes, por ordem de data. */
+  get aniversarios(): { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean }[] {
+    const e = this.equipaData;
+    if (!e) { return []; }
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const pessoas = [
+      ...(e.jogadores ?? []).map(j => ({ id: j.id, nome: j.nome, data: j.data_nascimento, staff: false })),
+      ...(e.staff ?? []).map(s => ({ id: s.id, nome: s.nome, data: s.data_nascimento, staff: true }))
+    ];
+    const lista: { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean; dias: number }[] = [];
+    const vistos = new Set<string>();
+    for (const p of pessoas) {
+      const d = aniversarioDe(p.data, hoje);
+      if (!d || vistos.has(`${p.staff}-${p.id}`)) { continue; }
+      const dias = Math.round((d.getTime() - hoje.getTime()) / 86400000);
+      if (dias > 6) { continue; }
+      vistos.add(`${p.staff}-${p.id}`);
+      const quando = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã'
+        : d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'numeric' });
+      lista.push({ id: p.id, nome: p.nome, staff: p.staff, quando, idade: d.getFullYear() - Math.floor(p.data / 10000), hoje: dias === 0, dias });
+    }
+    return lista.sort((a, b) => a.dias - b.dias || a.nome.localeCompare(b.nome, 'pt'));
+  }
+
   get alertasVisiveis(): { a: AlertaAtleta; razoes: string[] }[] {
     return this.verTodosAlertas ? this.alertas : this.alertas.slice(0, MAX_ALERTAS);
   }
@@ -523,4 +549,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   }
+}
+
+/**
+ * Próximo aniversário (hoje incluído) de uma data AAAAMMDD; null se a data não for válida.
+ * Quem nasceu a 29/02 faz anos a 28/02 nos anos que não são bissextos.
+ */
+export function aniversarioDe(dataNascimento: number, hoje: Date): Date | null {
+  const n = Number(dataNascimento) || 0;
+  const ano = Math.floor(n / 10000), mes = Math.floor(n / 100) % 100, dia = n % 100;
+  if (ano < 1900 || mes < 1 || mes > 12 || dia < 1 || dia > 31) { return null; }
+  const em = (a: number) => {
+    const ultimo = new Date(a, mes, 0).getDate();
+    return new Date(a, mes - 1, Math.min(dia, ultimo));
+  };
+  const d = em(hoje.getFullYear());
+  return d < hoje ? em(hoje.getFullYear() + 1) : d;
 }
