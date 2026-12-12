@@ -47,7 +47,7 @@ export const AdminLayoutRoutes: Routes = [
   { path: 'staffSeleccao/:id/:nomeStaff', component: StaffSeleccaoComponent, canActivate: [AuthGuard, PerfilGuard] },
   { path: 'administracao', component: AdministracaoComponent, canActivate: [AuthGuard, PerfilGuard], data: { perfis: ['ADMIN'] } }, // Nova rota para administração
   { path: 'gestao-utilizador/:idUtilizador', component: GestaoutilizadorComponent, canActivate: [AuthGuard, PerfilGuard], data: { perfis: ['ADMIN'] } },
-  { path: 'gestao-clubes', component: GestaoClubesComponent, canActivate: [AuthGuard, PerfilGuard] },
+  { path: 'gestao-clubes', component: GestaoClubesComponent, canActivate: [AuthGuard, PerfilGuard], data: { atleta: true, staff: true } },
   { path: 'convocatoria/:id', component: ConvocatoriaComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { staff: true, permissao: EDITAR_JOGOS } },
   { path: 'estatisticas', component: EstatisticasComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { permissao: VER_JOGOS } },
   { path: 'performance', component: PerformanceComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { staff: true, permissao: VER_PERFORMANCE } },

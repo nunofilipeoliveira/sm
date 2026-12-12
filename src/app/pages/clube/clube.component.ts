@@ -21,6 +21,7 @@ export class ClubeComponent {
     isUploadLogo: boolean = false;
     isNovoClube: boolean = false;
 
+ @Input() podeEditar = true;
  @Input() clube!: ClubeData; // <-- Recebe os dados do clube via Input (passado do componente principal)
   constructor(private toastr: ToastrService, public activeModal: NgbActiveModal, private clubeService: ClubeService, private ficheirosService: FicheirosService) { 
 

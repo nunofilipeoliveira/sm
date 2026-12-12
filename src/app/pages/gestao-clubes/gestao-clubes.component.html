@@ -10,7 +10,7 @@
           </span>
         </div>
         <div class="seccao-acoes">
-          <button *ngIf="!formAberto" type="button" class="btn btn-primary btn-sm" (click)="abrirFormulario()"
+          <button *ngIf="!formAberto && podeEditar" type="button" class="btn btn-primary btn-sm" (click)="abrirFormulario()"
             aria-controls="form-novo-clube" [attr.aria-expanded]="formAberto">
             <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Adicionar clube
           </button>

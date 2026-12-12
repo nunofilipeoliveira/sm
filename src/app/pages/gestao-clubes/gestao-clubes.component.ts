@@ -8,6 +8,7 @@ import { ClubeData } from './clubesData';
 import { ClubeService } from '../../services/clube.service';
 import { ClubeComponent } from '../clube/clube.component';
 import { mensagemErroGravar, normalizar } from '../administracao/convite-link';
+import { LoginServiceService } from '../../services/login-service.service';
 
 // Nome comparável: sem acentos, minúsculas, sem pontuação nem espaços ("H.C. Maia" == "hc maia")
 export function chaveClube(nome: string | null | undefined): string {
@@ -56,7 +57,13 @@ export class GestaoClubesComponent implements OnInit {
   parecidos: ClubeData[] = [];
   confirmarParecido = false;
 
-  constructor(private toastr: ToastrService, private modalService: NgbModal, private clubeService: ClubeService) { }
+  /** O atleta só consulta (o backend não o deixa gravar). */
+  readonly podeEditar: boolean;
+
+  constructor(private toastr: ToastrService, private modalService: NgbModal, private clubeService: ClubeService,
+    loginService: LoginServiceService) {
+    this.podeEditar = !loginService.isAtleta();
+  }
 
   ngOnInit(): void {
     this.carregarClubes();
@@ -95,6 +102,7 @@ export class GestaoClubesComponent implements OnInit {
   verDetalhesClube(clube: ClubeData): void {
     const modalRef = this.modalService.open(ClubeComponent);
     modalRef.componentInstance.clube = clube;
+    modalRef.componentInstance.podeEditar = this.podeEditar;
     // Reordena e refiltra se o nome tiver mudado
     modalRef.result.finally(() => { this.clubes.sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt')); this.aplicarPesquisa(); }).catch(() => {});
   }

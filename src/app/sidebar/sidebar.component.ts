@@ -65,9 +65,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.logoPath = clubConfigAtleta.logoPath;
       this.titleText = clubConfigAtleta.name;
       const ficha: RouteInfo = { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'fa-id-card', class: '' };
-      this.menuItems = [ficha, this.sairMenu];
+      this.menuItems = [ficha, this.gestaoClubesMenu, this.sairMenu];
       this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => {
-        this.menuItems = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU, ficha, this.sairMenu] : [ficha, this.sairMenu];
+        this.menuItems = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU, ficha, this.gestaoClubesMenu, this.sairMenu] : [ficha, this.gestaoClubesMenu, this.sairMenu];
       });
       this.funcionalidadeService.garantir().subscribe();
       return;
@@ -83,7 +83,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         const base = ROUTES.filter(item => ['/equipa', '/mpresenca', '/presencas', '/listajogos'].includes(item.path) && this.permitido(item.path));
         const micro = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU] : [];
         const perf = this.permissaoService.tem(VER_PERFORMANCE) && this.perfConfigService.performanceAtiva ? [this.performanceMenu] : [];
-        this.menuItems = [...base, ...micro, ...perf, this.sairMenu];
+        this.menuItems = [...base, ...micro, ...perf, this.gestaoClubesMenu, this.sairMenu];
       };
       montar();
       this.funcionalidadesSub = merge(this.funcionalidadeService.estado$, this.permissaoService.estado$, this.perfConfigService.config$).subscribe(montar);
