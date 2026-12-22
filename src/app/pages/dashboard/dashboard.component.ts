@@ -179,6 +179,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private carregarBlocos(): void {
+    this.carregarAniversarios();
     if (this.semBlocos) { return; }
     if (this.podePresencas) { this.carregarTreinos(); }
     if (this.podeJogos) { this.carregarJogos(); }
@@ -228,28 +229,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   // --- Aniversários nos próximos 7 dias (dados da equipa já carregada) ---
   /** Jogadores e staff da equipa que fazem anos hoje ou nos 6 dias seguintes, por ordem de data. */
-  get aniversarios(): { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean }[] {
-    const e = this.equipaData;
-    if (!e) { return []; }
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    const pessoas = [
-      ...(e.jogadores ?? []).map(j => ({ id: j.id, nome: j.nome, data: j.data_nascimento, staff: false })),
-      ...(e.staff ?? []).map(s => ({ id: s.id, nome: s.nome, data: s.data_nascimento, staff: true }))
-    ];
-    const lista: { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean; dias: number }[] = [];
-    const vistos = new Set<string>();
-    for (const p of pessoas) {
-      const d = aniversarioDe(p.data, hoje);
-      if (!d || vistos.has(`${p.staff}-${p.id}`)) { continue; }
-      const dias = Math.round((d.getTime() - hoje.getTime()) / 86400000);
-      if (dias > 6) { continue; }
-      vistos.add(`${p.staff}-${p.id}`);
-      const quando = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã'
-        : d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'numeric' });
-      lista.push({ id: p.id, nome: p.nome, staff: p.staff, quando, idade: d.getFullYear() - Math.floor(p.data / 10000), hoje: dias === 0, dias });
-    }
-    return lista.sort((a, b) => a.dias - b.dias || a.nome.localeCompare(b.nome, 'pt'));
+  aniversarios: { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean }[] = [];
+
+  /** A equipa "light" traz jogadores e staff com a data de nascimento (a completa não traz o staff). */
+  private carregarAniversarios(): void {
+    if (!this.equipaData?.id) { return; }
+    this.equipaService.getEquipabyIDLight(String(this.equipaData.id)).subscribe({
+      next: (e: EquipaData) => { this.aniversarios = e ? calculaAniversarios(e, new Date()) : []; },
+      error: () => { this.aniversarios = []; } // bloco opcional: sem aniversários em erro
+    });
   }
 
   get alertasVisiveis(): { a: AlertaAtleta; razoes: string[] }[] {
@@ -565,4 +553,27 @@ export function aniversarioDe(dataNascimento: number, hoje: Date): Date | null {
   };
   const d = em(hoje.getFullYear());
   return d < hoje ? em(hoje.getFullYear() + 1) : d;
+}
+
+/** Jogadores e staff que fazem anos hoje ou nos 6 dias seguintes, por ordem de data. */
+export function calculaAniversarios(e: EquipaData, agora: Date): { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean }[] {
+  const hoje = new Date(agora);
+  hoje.setHours(0, 0, 0, 0);
+  const pessoas = [
+    ...(e.jogadores ?? []).map(j => ({ id: j.id, nome: j.nome, data: j.data_nascimento, staff: false })),
+    ...(e.staff ?? []).map(s => ({ id: s.id, nome: s.nome, data: s.data_nascimento, staff: true }))
+  ];
+  const lista: { id: number; nome: string; staff: boolean; quando: string; idade: number; hoje: boolean; dias: number }[] = [];
+  const vistos = new Set<string>();
+  for (const p of pessoas) {
+    const d = aniversarioDe(p.data, hoje);
+    if (!d || vistos.has(`${p.staff}-${p.id}`)) { continue; }
+    const dias = Math.round((d.getTime() - hoje.getTime()) / 86400000);
+    if (dias > 6) { continue; }
+    vistos.add(`${p.staff}-${p.id}`);
+    const quando = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã'
+      : d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'numeric' });
+    lista.push({ id: p.id, nome: p.nome, staff: p.staff, quando, idade: d.getFullYear() - Math.floor(p.data / 10000), hoje: dias === 0, dias });
+  }
+  return lista.sort((a, b) => a.dias - b.dias || a.nome.localeCompare(b.nome, 'pt'));
 }
