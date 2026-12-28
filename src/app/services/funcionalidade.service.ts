@@ -7,6 +7,9 @@ import { environment } from '../../environments/environment';
 /** Código da funcionalidade Micro Ciclo (funcionalidade.codigo). */
 export const MICRO_CICLO = 'MICRO_CICLO';
 
+/** Entrada com impressão digital (passkeys); só o super-utilizador liga ou desliga (o backend decide). */
+export const LOGIN_PASSKEY = 'LOGIN_PASSKEY';
+
 /** Item de getFuncionalidadesAdmin / setFuncionalidade (FuncionalidadeData do backend). */
 export interface FuncionalidadeAdminData {
   codigo: string;

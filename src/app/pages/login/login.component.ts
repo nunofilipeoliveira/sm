@@ -10,6 +10,8 @@ import { ActivatedRoute } from '@angular/router';
 import { ClubConfigService } from '../../services/club-config.service';
 import { FuncionalidadeService, MICRO_CICLO } from '../../services/funcionalidade.service';
 import { PermissaoService } from '../../services/permissao.service';
+import { PasskeyService } from '../../services/passkey.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 
 @Component({
@@ -27,6 +29,10 @@ export class LoginComponent implements OnInit{
   srvIndisponivel: boolean = false;
   spinner: boolean = false;
   showSessionExpiredMessage = false;
+  // Entrada com impressão digital (passkey): o botão só aparece com browser, aparelho e servidor a permitir
+  passkeyDisponivel = false;
+  erroPasskey = false;
+  passkeyCancelada = false;
   // Propriedades para as cores do login
   loginBackgroundColor: string = '#f3f3f3';
   loginGradient: string = '';
@@ -36,7 +42,7 @@ export class LoginComponent implements OnInit{
   // Imagem de fundo do login
   loginBackgroundImage: string = '';
 
-  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService, private funcionalidadeService: FuncionalidadeService, private permissaoService: PermissaoService) { }
+  constructor(private router: Router, private dialog: MatDialog, private loginws: LoginServiceService, private equipaservice:EquipaService, private route: ActivatedRoute, public clubConfigService: ClubConfigService, private funcionalidadeService: FuncionalidadeService, private permissaoService: PermissaoService, private passkeyService: PasskeyService) { }
 
   ngOnInit(){
 
@@ -50,6 +56,8 @@ export class LoginComponent implements OnInit{
     this.loginInputPlaceholderColor = this.clubConfigService.getCurrentLoginInputPlaceholderColor();
     // Carrega a imagem de fundo do clube atual
     this.loginBackgroundImage = this.clubConfigService.getCurrentLoginBackgroundImage();
+
+    this.passkeyService.disponivel().subscribe(v => this.passkeyDisponivel = v);
     
 
     //Apaga elementos da equipa da sessão anterior
@@ -77,6 +85,8 @@ this.route.queryParams.subscribe(params => {
 
   doLogin() {
     this.spinner = true;
+    this.erroPasskey = false;
+    this.passkeyCancelada = false;
    
 
     this.loginws.login(this.loginObj.user, this.loginObj.password).subscribe(
@@ -86,27 +96,8 @@ this.route.queryParams.subscribe(params => {
           this.loginwsdata = data;
           
           if (data != null && data.token) { // Verifica se data e data.token existem
-            this.spinner = false;
-            this.erroLogin = false;
-            delete (this.loginwsdata as any).password; // Nunca guardar a password no localStorage
-
-
-            // Armazena o token no localStorage
-            this.loginws.setAuthToken(data.token);
-
-            // Armazena os dados de login (incluindo o token, se a interface loginData foi atualizada)
-            this.loginws.setLogin(this.loginwsdata);
-            this.funcionalidadeService.limpar(); // a sessão nova lê a configuração atual do clube
-            this.permissaoService.limpar(); // e as permissões atuais do perfil
-
-            localStorage.removeItem('token');
-            localStorage.setItem('token', JSON.stringify(this.loginwsdata));
-
-            // Opcional: Manter UserLogin se ainda for usado para algo específico
-            localStorage.removeItem('UserLogin');
-            localStorage.setItem('UserLogin', this.loginObj.user);
-
-            this.redirect(this.loginwsdata);
+            // Depois do redirect, oferece a entrada com impressão digital neste aparelho (só no login por palavra-passe)
+            this.concluirEntrada(data, this.loginObj.user, () => this.passkeyService.oferecer(data.id));
 
           } else {
             this.spinner = false;
@@ -131,7 +122,61 @@ this.route.queryParams.subscribe(params => {
 
   }
 
-redirect(longids: loginData) {
+  // Fim comum do login por palavra-passe e por impressão digital (R8): o mesmo estado e o mesmo redirect
+  private concluirEntrada(data: loginData, userLogin: string, depois?: () => void) {
+    this.loginwsdata = data;
+    this.spinner = false;
+    this.erroLogin = false;
+    delete (this.loginwsdata as any).password; // Nunca guardar a password no localStorage
+
+    // Armazena o token no localStorage
+    this.loginws.setAuthToken(data.token!);
+
+    // Armazena os dados de login (incluindo o token, se a interface loginData foi atualizada)
+    this.loginws.setLogin(this.loginwsdata);
+    this.funcionalidadeService.limpar(); // a sessão nova lê a configuração atual do clube
+    this.permissaoService.limpar(); // e as permissões atuais do perfil
+
+    localStorage.removeItem('token');
+    localStorage.setItem('token', JSON.stringify(this.loginwsdata));
+
+    // Opcional: Manter UserLogin se ainda for usado para algo específico
+    localStorage.removeItem('UserLogin');
+    localStorage.setItem('UserLogin', userLogin);
+
+    this.redirect(this.loginwsdata, depois);
+  }
+
+  // Só ao toque no botão (R7). Cancelar no aparelho não é um erro: volta ao formulário com um aviso curto.
+  entrarPasskey() {
+    this.spinner = true;
+    this.erroLogin = false;
+    this.srvIndisponivel = false;
+    this.erroPasskey = false;
+    this.passkeyCancelada = false;
+    this.passkeyService.entrar().subscribe({
+      next: data => {
+        if (data != null && data.token) {
+          this.concluirEntrada(data, data.user);
+        } else {
+          this.spinner = false;
+          this.erroPasskey = true;
+        }
+      },
+      error: err => {
+        this.spinner = false;
+        if (err instanceof HttpErrorResponse) {
+          this.srvIndisponivel = true;
+        } else if (err?.name === 'NotAllowedError' || err?.name === 'AbortError') {
+          this.passkeyCancelada = true;
+        } else {
+          this.erroPasskey = true;
+        }
+      }
+    });
+  }
+
+redirect(longids: loginData, depois?: () => void) {
     // O atleta só tem acesso à própria ficha, sem escolha de escalão
     if ((longids.perfil ?? '').toUpperCase() === 'ATLETA') {
       localStorage.removeItem('idequipa_escalao');
@@ -139,9 +184,9 @@ redirect(longids: loginData) {
       // v5 (R140, Q75): com o Micro Ciclo ligado, entra no Micro Ciclo; desligado (ou erro), na ficha
       this.funcionalidadeService.garantir().subscribe(() => {
         if (this.funcionalidadeService.ativa(MICRO_CICLO)) {
-          this.router.navigate(['/microciclo']);
+          this.router.navigate(['/microciclo']).then(() => depois?.());
         } else {
-          this.router.navigate(['/fichaJogador', longids.idJogador]);
+          this.router.navigate(['/fichaJogador', longids.idJogador]).then(() => depois?.());
         }
       });
     } else if (longids.escalaoEpoca && longids.escalaoEpoca.length > 1) {
@@ -159,7 +204,7 @@ redirect(longids: loginData) {
         const idequipa = localStorage.getItem('idequipa_escalao');
         if (idequipa) {
           this.router.navigate(['/', { skipLocationChange: true }]).then(() => {
-            this.router.navigate([this.loginws.paginaEntrada()]);
+            this.router.navigate([this.loginws.paginaEntrada()]).then(() => depois?.());
           });
         }
         // Caso contrário, o modal permanece aberto (não faz nada)
@@ -167,7 +212,7 @@ redirect(longids: loginData) {
     } else if (longids.escalaoEpoca && longids.escalaoEpoca.length === 1) {
       localStorage.setItem('descritivo_escalao', longids.escalaoEpoca[0].descritivo_escalao);
       localStorage.setItem('idequipa_escalao', longids.escalaoEpoca[0].id_escalao_epoca.toString());
-      this.router.navigate([this.loginws.paginaEntrada()]);
+      this.router.navigate([this.loginws.paginaEntrada()]).then(() => depois?.());
     } else {
       console.warn("Nenhum escalão encontrado para redirecionamento.");
       this.erroLogin = true; // Ou outra mensagem de erro

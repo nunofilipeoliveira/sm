@@ -1,0 +1,62 @@
+/* Os meus aparelhos: complementa ../administracao/admin-seccao.css */
+.ma-pagina {
+  max-width: 760px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ma-msg {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+  font-size: .875rem;
+}
+
+.ma-msg--erro {
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+}
+
+.ma-vazio {
+  margin: 8px 0 16px;
+  color: var(--sm-ink-2);
+}
+
+.ma-lista {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  border-top: 1px solid var(--sm-line);
+}
+
+.ma-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sm-line);
+}
+
+.ma-dados {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ma-item .btn {
+  margin: 0;
+  min-height: 36px;
+}
+
+.ma-notas {
+  font-size: .8125rem;
+  color: var(--sm-ink-2);
+}
+
+.ma-notas p {
+  margin: 0 0 4px;
+  max-width: 70ch;
+}

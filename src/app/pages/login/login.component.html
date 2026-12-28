@@ -32,6 +32,14 @@
             <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
             O serviço está indisponível. Tente novamente dentro de momentos.
           </p>
+          <p *ngIf="erroPasskey" class="login-msg login-msg--erro">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            Não foi possível entrar com a impressão digital. Entre com a palavra-passe.
+          </p>
+          <p *ngIf="passkeyCancelada" class="login-msg login-msg--info">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            Entrada com impressão digital cancelada.
+          </p>
           <p *ngIf="showSessionExpiredMessage" class="login-msg login-msg--aviso">
             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             A sessão expirou. Entre novamente.
@@ -41,6 +49,12 @@
         <button type="submit" class="login-entrar" [disabled]="spinner">
           <span *ngIf="spinner" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
           {{ spinner ? 'A entrar…' : 'Entrar' }}
+        </button>
+
+        <!-- Só com browser, aparelho e servidor a permitir; a palavra-passe continua sempre disponível -->
+        <button *ngIf="passkeyDisponivel" type="button" class="login-passkey" [disabled]="spinner" (click)="entrarPasskey()">
+          <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+          Entrar com impressão digital
         </button>
       </form>
     </div>

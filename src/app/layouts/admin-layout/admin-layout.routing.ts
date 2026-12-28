@@ -25,6 +25,7 @@ import { FuncionalidadeGuard } from '../../guard/funcionalidade.guard';
 import { MicroCicloComponent } from '../../pages/micro-ciclo/micro-ciclo.component';
 import { MICRO_CICLO } from '../../services/funcionalidade.service';
 import { PermissaoGuard } from '../../guard/permissao.guard';
+import { MeusAparelhosComponent } from '../../pages/meus-aparelhos/meus-aparelhos.component';
 import { VER_FICHAS, EDITAR_FICHAS, VER_PERFORMANCE, GERIR_PRESENCAS, VER_JOGOS, EDITAR_JOGOS } from '../../services/permissao.service';
 
 export const AdminLayoutRoutes: Routes = [
@@ -48,6 +49,8 @@ export const AdminLayoutRoutes: Routes = [
   { path: 'administracao', component: AdministracaoComponent, canActivate: [AuthGuard, PerfilGuard], data: { perfis: ['ADMIN'] } }, // Nova rota para administração
   { path: 'gestao-utilizador/:idUtilizador', component: GestaoutilizadorComponent, canActivate: [AuthGuard, PerfilGuard], data: { perfis: ['ADMIN'] } },
   { path: 'gestao-clubes', component: GestaoClubesComponent, canActivate: [AuthGuard, PerfilGuard], data: { atleta: true, staff: true } },
+  // Entrada com impressão digital: as passkeys da própria conta, para todos os perfis
+  { path: 'meus-aparelhos', component: MeusAparelhosComponent, canActivate: [AuthGuard, PerfilGuard], data: { atleta: true, staff: true } },
   { path: 'convocatoria/:id', component: ConvocatoriaComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { staff: true, permissao: EDITAR_JOGOS } },
   { path: 'estatisticas', component: EstatisticasComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { permissao: VER_JOGOS } },
   { path: 'performance', component: PerformanceComponent, canActivate: [AuthGuard, PerfilGuard, PermissaoGuard], data: { staff: true, permissao: VER_PERFORMANCE } },

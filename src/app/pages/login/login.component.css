@@ -197,3 +197,51 @@
 @media (prefers-reduced-motion: reduce) {
   .login-entrar { transition: none; }
 }
+
+/* Entrada com impressão digital: secundária ao "Entrar", com a cor do clube no contorno */
+.login-msg--info {
+  background: var(--sm-surface-2);
+  color: var(--sm-ink-2);
+}
+
+.login-passkey {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--sm-primary);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface);
+  color: var(--sm-primary);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.login-passkey i {
+  font-size: 1.25rem;
+}
+
+.login-passkey:hover:not(:disabled) {
+  background: var(--sm-primary-soft);
+}
+
+.login-passkey:focus-visible {
+  outline: 2px solid var(--sm-primary);
+  outline-offset: 3px;
+}
+
+.login-passkey:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-passkey { transition: none; }
+}

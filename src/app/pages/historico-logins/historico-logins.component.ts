@@ -19,6 +19,11 @@ export function lerData(texto: string | null | undefined): Date | null {
   return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0)) : null;
 }
 
+// Vazio com o backend antigo (sem o método)
+function textoMetodo(metodo: string): string {
+  return metodo === 'PASSKEY' ? 'Impressão digital' : metodo === 'PALAVRA_PASSE' ? 'Palavra-passe' : '';
+}
+
 function inicioDia(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
@@ -33,6 +38,7 @@ interface Linha {
   clube: string;
   chave: string;     // nome + clube: o mesmo user pode existir em dois clubes
   data: Date;
+  metodo: string;
   pesquisa: string;
 }
 
@@ -130,7 +136,7 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
           const data = lerData(h.dataHistorico);
           const nome = h.nome ?? '';
           const clube = h.tenant_name ?? '';
-          return data ? { nome, clube, chave: `${nome}|${clube}`, data, pesquisa: normalizar(`${nome} ${clube}`) } : null;
+          return data ? { nome, clube, chave: `${nome}|${clube}`, data, metodo: h.metodo ?? '', pesquisa: normalizar(`${nome} ${clube}`) } : null;
         }).filter((l): l is Linha => l !== null);
         this.maisAntigo = this.linhas.reduce<Date | null>((m, l) => !m || l.data < m ? l.data : m, null);
         this.clubes = [...new Set(this.linhas.map(l => l.clube))].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -371,9 +377,9 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
   exportarCsv() {
     const p = (n: number) => String(n).padStart(2, '0');
     descarregaCsv(`historico-logins-${isoDia(new Date())}.csv`, [
-      ['Utilizador', 'Clube', 'Data', 'Hora'],
+      ['Utilizador', 'Clube', 'Data', 'Hora', 'Método'],
       ...this.filtrados.map(l => [l.nome, l.clube, `${p(l.data.getDate())}/${p(l.data.getMonth() + 1)}/${l.data.getFullYear()}`,
-        `${p(l.data.getHours())}:${p(l.data.getMinutes())}`])
+        `${p(l.data.getHours())}:${p(l.data.getMinutes())}`, textoMetodo(l.metodo)])
     ]);
   }
 

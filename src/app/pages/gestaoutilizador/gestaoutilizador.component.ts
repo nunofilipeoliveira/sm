@@ -12,6 +12,10 @@ import { mensagemErroGravar } from '../administracao/convite-link';
 import { FiltroJogadorPipe } from '../jogador-seleccao/filtroJogador.pipe';
 import { RouterLink } from '@angular/router';
 import { AssociarStaffComponent, desassociarTexto } from '../administracao/associar-staff/associar-staff.component';
+import { PasskeyService } from '../../services/passkey.service';
+import { ConfirmacaoService } from '../../services/confirmacao.service';
+import { PasskeyData } from '../meus-aparelhos/passkeyData';
+import { FuncionalidadeService, LOGIN_PASSKEY } from '../../services/funcionalidade.service';
 
 
 // Adicione esta interface se não existir em outro lugar
@@ -89,12 +93,21 @@ export class GestaoutilizadorComponent implements OnInit {
   get sucessoAcao(): string { return ''; }
   set sucessoAcao(m: string) { if (m) { this.toastr.success(m); } }
   associarAberto = false;
+  // Entrada com impressão digital da conta (R13): o ADMIN vê e remove, não cria
+  passkeys: PasskeyData[] | null = null;
+  erroPasskeys = '';
+  aRemoverPasskey = false;
+  // v1.1: a secção aparece com LOGIN_PASSKEY ligada no clube ou se a conta ainda tiver aparelhos (para os poder remover)
+  passkeyAtiva = false;
 
   constructor(private toastr: ToastrService, 
     private router: Router,
     private route: ActivatedRoute,
     private loginws: LoginServiceService,
-    private equipaService: EquipaService
+    private equipaService: EquipaService,
+    private passkeyService: PasskeyService,
+    private confirmacao: ConfirmacaoService,
+    private funcionalidadeService: FuncionalidadeService
   ) { }
 
   ngOnInit(): void {
@@ -105,6 +118,8 @@ export class GestaoutilizadorComponent implements OnInit {
 
     if (this.iduser && this.iduser > 0) {
       this.carregarUtilizador(this.iduser);
+      this.carregarPasskeys();
+      this.funcionalidadeService.garantir().subscribe(() => this.passkeyAtiva = this.funcionalidadeService.ativa(LOGIN_PASSKEY));
     } else {
       this.modoNovoUtilizador = true;
       this.mostrarModal = true;
@@ -407,6 +422,60 @@ resetPWD(): void {
         }
       });
     }
+  }
+
+  // ===== Entrada com impressão digital (passkeys) da conta =====
+  carregarPasskeys(): void {
+    this.erroPasskeys = '';
+    this.passkeyService.getDoUtilizador(this.iduser).subscribe({
+      next: lista => this.passkeys = lista ?? [],
+      error: () => this.erroPasskeys = 'Não foi possível carregar os aparelhos com impressão digital.'
+    });
+  }
+
+  async removerPasskey(p: PasskeyData): Promise<void> {
+    const ok = await this.confirmacao.confirmar({
+      titulo: `Remover ${p.nomeAparelho}?`,
+      texto: `${this.utilizador.nome} deixa de poder entrar com impressão digital neste aparelho. A palavra-passe continua a funcionar.`,
+      botaoConfirmar: 'Remover aparelho',
+      perigo: true
+    });
+    if (!ok) { return; }
+    this.aRemoverPasskey = true;
+    this.passkeyService.removerDoUtilizador(this.iduser, p.id).subscribe({
+      next: lista => {
+        this.aRemoverPasskey = false;
+        this.passkeys = lista ?? [];
+        this.sucessoAcao = `${p.nomeAparelho} removido.`;
+      },
+      error: err => {
+        this.aRemoverPasskey = false;
+        this.erroAcao = err?.error?.message || 'Não foi possível remover o aparelho.';
+      }
+    });
+  }
+
+  async removerTodasPasskeys(): Promise<void> {
+    const n = this.passkeys?.length ?? 0;
+    const ok = await this.confirmacao.confirmar({
+      titulo: 'Remover todos os aparelhos?',
+      texto: `${this.utilizador.nome} deixa de poder entrar com impressão digital em ${n === 1 ? '1 aparelho' : n + ' aparelhos'}. A palavra-passe continua a funcionar.`,
+      botaoConfirmar: 'Remover todos',
+      perigo: true
+    });
+    if (!ok) { return; }
+    this.aRemoverPasskey = true;
+    this.passkeyService.removerTodasDoUtilizador(this.iduser).subscribe({
+      next: lista => {
+        this.aRemoverPasskey = false;
+        this.passkeys = lista ?? [];
+        this.sucessoAcao = 'Aparelhos removidos.';
+      },
+      error: err => {
+        this.aRemoverPasskey = false;
+        this.erroAcao = err?.error?.message || 'Não foi possível remover os aparelhos.';
+      }
+    });
   }
 
   voltar(): void {

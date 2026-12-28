@@ -5,7 +5,7 @@ import { ClubConfigService } from '../services/club-config.service';
 import { EquipaService } from '../services/equipa.service';
 import { PerformanceConfigService } from '../services/performance-config.service';
 import { merge, Subscription } from 'rxjs';
-import { FuncionalidadeService, MICRO_CICLO } from '../services/funcionalidade.service';
+import { FuncionalidadeService, LOGIN_PASSKEY, MICRO_CICLO } from '../services/funcionalidade.service';
 import { GERIR_PRESENCAS, PermissaoService, VER_JOGOS, VER_PERFORMANCE } from '../services/permissao.service';
 
 export interface RouteInfo {
@@ -50,6 +50,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   adminMenu: RouteInfo = { path: '/administracao', title: 'Administração', icon: 'fa-gear', class: '' };
   gestaoClubesMenu: RouteInfo = { path: '/gestao-clubes', title: 'Clubes', icon: 'fa-shield', class: '' };
   performanceMenu: RouteInfo = { path: '/performance', title: 'Performance', icon: 'fa-chart-line', class: '' };
+  aparelhosMenu: RouteInfo = { path: '/meus-aparelhos', title: 'Os meus aparelhos', icon: 'fa-fingerprint', class: '' };
   sairMenu: RouteInfo = { path: '/', title: 'Sair', icon: 'fa-right-from-bracket', class: 'active-pro' };
 
 
@@ -67,7 +68,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       const ficha: RouteInfo = { path: '/fichaJogador/' + this.loginws.getLoginData().idJogador, title: 'Ficha do Atleta', icon: 'fa-id-card', class: '' };
       this.menuItems = [ficha, this.gestaoClubesMenu, this.sairMenu];
       this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => {
-        this.menuItems = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU, ficha, this.gestaoClubesMenu, this.sairMenu] : [ficha, this.gestaoClubesMenu, this.sairMenu];
+        const micro = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU] : [];
+        const aparelhos = this.funcionalidadeService.ativa(LOGIN_PASSKEY) ? [this.aparelhosMenu] : [];
+        this.menuItems = [...micro, ficha, this.gestaoClubesMenu, ...aparelhos, this.sairMenu];
       });
       this.funcionalidadeService.garantir().subscribe();
       return;
@@ -83,7 +86,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
         const base = ROUTES.filter(item => ['/dashboard', '/equipa', '/mpresenca', '/presencas', '/listajogos'].includes(item.path) && this.permitido(item.path));
         const micro = this.funcionalidadeService.ativa(MICRO_CICLO) ? [MICRO_CICLO_MENU] : [];
         const perf = this.permissaoService.tem(VER_PERFORMANCE) && this.perfConfigService.performanceAtiva ? [this.performanceMenu] : [];
-        this.menuItems = [...base, ...micro, ...perf, this.gestaoClubesMenu, this.sairMenu];
+        const aparelhos = this.funcionalidadeService.ativa(LOGIN_PASSKEY) ? [this.aparelhosMenu] : [];
+        this.menuItems = [...base, ...micro, ...perf, this.gestaoClubesMenu, ...aparelhos, this.sairMenu];
       };
       montar();
       this.funcionalidadesSub = merge(this.funcionalidadeService.estado$, this.permissaoService.estado$, this.perfConfigService.config$).subscribe(montar);
@@ -110,7 +114,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.menuItems.push(this.adminMenu)
     }
 
-
     this.menuItems.push(this.sairMenu);
 
     // Obtém a configuração do clube atual
@@ -126,8 +129,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.perfConfigService.carregarConfig(idEquipaAtual);
     }
 
-    // Item "Micro Ciclo" só com a funcionalidade ligada no clube
-    this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => this.syncMicroCicloMenu());
+    // Itens "Micro Ciclo" e "Os meus aparelhos" só com a funcionalidade ligada no clube
+    this.funcionalidadesSub = this.funcionalidadeService.estado$.subscribe(() => { this.syncMicroCicloMenu(); this.syncAparelhosMenu(); });
     this.funcionalidadeService.garantir().subscribe();
 
     // Permissões do perfil: retira os itens sem permissão quando chegam (o ADMIN tem sempre tudo)
@@ -166,6 +169,19 @@ export class SidebarComponent implements OnInit, OnDestroy {
       if (idx === -1) {
         const iDashboard = this.menuItems.findIndex(item => item.path === '/dashboard');
         this.menuItems.splice(iDashboard + 1, 0, MICRO_CICLO_MENU);
+      }
+    } else if (idx !== -1) {
+      this.menuItems.splice(idx, 1);
+    }
+  }
+
+  /** Insere "Os meus aparelhos" antes de "Sair" com LOGIN_PASSKEY ligada; retira-o se desligada. */
+  private syncAparelhosMenu(): void {
+    const idx = this.menuItems.findIndex(item => item.path === this.aparelhosMenu.path);
+    if (this.funcionalidadeService.ativa(LOGIN_PASSKEY)) {
+      if (idx === -1) {
+        const iSair = this.menuItems.indexOf(this.sairMenu);
+        this.menuItems.splice(iSair === -1 ? this.menuItems.length : iSair, 0, this.aparelhosMenu);
       }
     } else if (idx !== -1) {
       this.menuItems.splice(idx, 1);

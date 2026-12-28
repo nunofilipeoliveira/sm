@@ -1,0 +1,36 @@
+/* Oferta de ativação: tokens do tema, como o modal de confirmação */
+.op-icone { color: var(--sm-primary); margin-right: 6px; }
+
+.op-texto { margin: 0 0 12px; color: var(--sm-ink); max-width: 60ch; }
+
+.op-aviso {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-warning-soft);
+  color: var(--sm-warning-ink);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.op-aviso i { flex: 0 0 auto; margin-top: 2px; }
+
+.op-erro {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-danger-soft);
+  color: var(--sm-danger-ink);
+  font-size: .875rem;
+}
+
+.op-acoes { gap: 8px; }
+.op-acoes .btn { margin: 0; min-height: 44px; }
+.op-nunca { margin-right: auto !important; padding-left: 0; }
+
+@media (max-width: 575.98px) {
+  .op-acoes .btn { flex: 1 1 100%; }
+  .op-acoes .op-nunca { order: 3; }
+}

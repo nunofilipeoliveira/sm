@@ -1,0 +1,25 @@
+<div class="modal-header">
+  <h2 class="modal-title h5" id="oferta-passkey-titulo">
+    <i class="fa-solid fa-fingerprint op-icone" aria-hidden="true"></i>
+    Ativar entrada com impressão digital neste aparelho
+  </h2>
+  <button type="button" class="btn-close" aria-label="Fechar" [disabled]="aAtivar" (click)="modal.dismiss()"></button>
+</div>
+<div class="modal-body">
+  <p class="op-texto">Da próxima vez entra com a impressão digital, o rosto ou o PIN deste aparelho, sem escrever a palavra-passe.</p>
+  <p class="op-aviso">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <span>Quem conseguir desbloquear este aparelho com a impressão digital, o rosto ou o PIN poderá entrar na sua conta. Não ative em aparelhos partilhados.</span>
+  </p>
+  <div role="alert" aria-live="assertive">
+    <p *ngIf="erro" class="op-erro">{{ erro }}</p>
+  </div>
+</div>
+<div class="modal-footer op-acoes">
+  <button type="button" class="btn btn-link op-nunca" [disabled]="aAtivar" (click)="naoPerguntar()">Não voltar a perguntar neste aparelho</button>
+  <button type="button" class="btn btn-outline-secondary" [disabled]="aAtivar" (click)="modal.dismiss()">Agora não</button>
+  <button type="button" class="btn btn-primary" ngbAutofocus [disabled]="aAtivar" (click)="ativar()">
+    <span *ngIf="aAtivar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+    {{ aAtivar ? 'A ativar…' : 'Ativar' }}
+  </button>
+</div>

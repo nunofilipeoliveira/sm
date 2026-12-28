@@ -123,3 +123,44 @@
   border: 1px solid transparent;
   border-radius: 0.25rem;
 }
+
+/* Entrada com impressão digital (passkeys) da conta */
+.gu-passkeys-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gu-passkeys-titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.gu-passkeys {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.gu-passkeys li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #dee2e6;
+}
+
+.gu-passkeys-dados {
+  flex: 1 1 200px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.gu-passkeys .btn,
+.gu-passkeys-topo .btn {
+  margin: 0;
+}

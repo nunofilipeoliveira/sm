@@ -1,0 +1,60 @@
+<div class="container-fluid ma-pagina">
+  <div class="card">
+    <div class="card-body">
+      <div class="seccao-topo">
+        <div>
+          <h5 id="titulo-aparelhos">Os meus aparelhos</h5>
+          <span class="sub-linha">Aparelhos onde pode entrar com impressão digital, sem escrever a palavra-passe.</span>
+        </div>
+        <div class="seccao-acoes" *ngIf="podeAtivar">
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="aAtivar" (click)="ativar()">
+            <span *ngIf="aAtivar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            <i *ngIf="!aAtivar" class="fa-solid fa-fingerprint me-1" aria-hidden="true"></i>{{ aAtivar ? 'A ativar…' : 'Ativar este aparelho' }}
+          </button>
+        </div>
+      </div>
+
+      <div role="alert" aria-live="assertive">
+        <p *ngIf="erroAtivar" class="ma-msg ma-msg--erro">{{ erroAtivar }}</p>
+        <p *ngIf="erro" class="ma-msg ma-msg--erro">{{ erro }}</p>
+      </div>
+
+      <p *ngIf="!telemovel" class="ma-msg">
+        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+        A entrada com impressão digital ativa-se no telemóvel ou tablet: entre na aplicação nesse aparelho e use "Ativar este aparelho". Aqui pode ver e remover os aparelhos ativados.
+      </p>
+      <p *ngIf="telemovel && !disponivel" class="ma-msg">
+        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
+        Este browser ou aparelho não permite entrar com impressão digital.
+      </p>
+
+      <div *ngIf="!carregado" class="text-center py-3">
+        <span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">A carregar…</span></span>
+      </div>
+
+      <p *ngIf="carregado && !erro && lista.length === 0" class="ma-vazio">
+        Ainda não ativou nenhum aparelho.<span *ngIf="disponivel"> Use "Ativar este aparelho" para entrar da próxima vez com a impressão digital.</span>
+      </p>
+
+      <ul *ngIf="lista.length > 0" class="ma-lista" aria-labelledby="titulo-aparelhos">
+        <li *ngFor="let p of lista" class="ma-item">
+          <div class="ma-dados">
+            <span class="nome-linha">{{ p.nomeAparelho }}</span>
+            <span *ngIf="p.id === idLocal" class="badge-estado badge-soft-success ms-1">este aparelho</span>
+            <span class="sub-linha">Ativado em {{ p.dataCriacao | date:'dd/MM/yyyy' }}</span>
+            <span class="sub-linha">Último uso: {{ p.dataUltimoUso ? (p.dataUltimoUso | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}</span>
+          </div>
+          <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="aRemover === p.id" (click)="remover(p)"
+            [attr.aria-label]="'Remover ' + p.nomeAparelho">
+            Remover
+          </button>
+        </li>
+      </ul>
+
+      <div class="ma-notas">
+        <p>Conforme o aparelho, a entrada pode pedir a impressão digital, o rosto ou o PIN.</p>
+        <p>Algumas passkeys sincronizam entre os aparelhos da mesma conta Google ou Apple, por isso uma entrada da lista pode funcionar em mais de um aparelho.</p>
+      </div>
+    </div>
+  </div>
+</div>

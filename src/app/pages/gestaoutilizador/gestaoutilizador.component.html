@@ -132,6 +132,44 @@
             </div>
         </div>
 
+        <!-- Entrada com impressão digital: o ADMIN vê e remove os aparelhos da conta, não os cria -->
+        <div class="row" *ngIf="utilizador.id !== 0 && !modoNovoUtilizador && (passkeyAtiva || (passkeys?.length ?? 0) > 0)">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="gu-passkeys-topo">
+                            <div>
+                                <h5 class="gu-passkeys-titulo" id="gu-passkeys-titulo">Entrada com impressão digital</h5>
+                                <small *ngIf="passkeys" class="text-muted">
+                                    {{ passkeys.length }} {{ passkeys.length === 1 ? 'aparelho ativado' : 'aparelhos ativados' }}
+                                </small>
+                            </div>
+                            <button *ngIf="passkeys && passkeys.length > 1" type="button" class="btn btn-outline-danger btn-sm"
+                                [disabled]="aRemoverPasskey" (click)="removerTodasPasskeys()">
+                                Remover todos
+                            </button>
+                        </div>
+                        <p *ngIf="erroPasskeys" class="text-danger mb-0" role="alert">{{ erroPasskeys }}</p>
+                        <ul *ngIf="passkeys && passkeys.length > 0" class="gu-passkeys" aria-labelledby="gu-passkeys-titulo">
+                            <li *ngFor="let p of passkeys">
+                                <div class="gu-passkeys-dados">
+                                    <strong>{{ p.nomeAparelho }}</strong>
+                                    <small class="text-muted d-block">
+                                        Ativado em {{ p.dataCriacao | date:'dd/MM/yyyy' }}.
+                                        Último uso: {{ p.dataUltimoUso ? (p.dataUltimoUso | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}
+                                    </small>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="aRemoverPasskey"
+                                    (click)="removerPasskey(p)" [attr.aria-label]="'Remover ' + p.nomeAparelho">
+                                    Remover
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal para editar utilizador (manter o mesmo do seu código original) -->
         <div class="modal-backdrop fade" [class.show]="mostrarModal" *ngIf="mostrarModal"></div>
 
