@@ -130,6 +130,7 @@
                     [attr.aria-label]="u.nome + ', ' + u.total + ' logins, último a ' + (u.ultimo | date:'dd/MM HH:mm') + '. Filtrar por este utilizador'">
                     <span class="hl-top-nome">
                       {{ u.nome }}
+                      <span class="sub-linha" *ngIf="u.nomePessoa">{{ u.nomePessoa }}</span>
                       <span class="sub-linha" *ngIf="muitosClubes">{{ u.clube }}</span>
                     </span>
                     <span class="hl-top-barra" aria-hidden="true">
@@ -163,6 +164,7 @@
                 <tr *ngFor="let l of paginaAtual">
                   <td>
                     <span class="nome-linha">{{ l.nome }}</span>
+                    <span class="sub-linha" *ngIf="l.nomePessoa">{{ l.nomePessoa }}</span>
                     <span class="sub-linha d-sm-none" *ngIf="muitosClubes">{{ l.clube }}</span>
                   </td>
                   <td class="d-none d-sm-table-cell" *ngIf="muitosClubes">{{ l.clube }}</td>

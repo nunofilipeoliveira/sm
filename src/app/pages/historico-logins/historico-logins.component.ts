@@ -35,6 +35,7 @@ function isoDia(d: Date): string {
 
 interface Linha {
   nome: string;
+  nomePessoa: string;
   clube: string;
   chave: string;     // nome + clube: o mesmo user pode existir em dois clubes
   data: Date;
@@ -98,7 +99,7 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
   mediaDia = '0';
   horaPico = '';
   graficos: Grafico[] = [];
-  topUtilizadores: { nome: string; clube: string; total: number; ultimo: Date; chave: string }[] = [];
+  topUtilizadores: { nome: string; nomePessoa: string; clube: string; total: number; ultimo: Date; chave: string }[] = [];
 
   // Tabela
   ordem: 'data' | 'nome' | 'clube' = 'data';
@@ -136,7 +137,8 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
           const data = lerData(h.dataHistorico);
           const nome = h.nome ?? '';
           const clube = h.tenant_name ?? '';
-          return data ? { nome, clube, chave: `${nome}|${clube}`, data, metodo: h.metodo ?? '', pesquisa: normalizar(`${nome} ${clube}`) } : null;
+          const nomePessoa = h.nomeUtilizador ?? '';
+          return data ? { nome, nomePessoa, clube, chave: `${nome}|${clube}`, data, metodo: h.metodo ?? '', pesquisa: normalizar(`${nome} ${nomePessoa} ${clube}`) } : null;
         }).filter((l): l is Linha => l !== null);
         this.maisAntigo = this.linhas.reduce<Date | null>((m, l) => !m || l.data < m ? l.data : m, null);
         this.clubes = [...new Set(this.linhas.map(l => l.clube))].sort((a, b) => a.localeCompare(b, 'pt'));
@@ -253,14 +255,14 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
 
   private analisar() {
     const f = this.filtrados;
-    const porUser = new Map<string, { nome: string; clube: string; total: number; ultimo: Date; chave: string }>();
+    const porUser = new Map<string, { nome: string; nomePessoa: string; clube: string; total: number; ultimo: Date; chave: string }>();
     const porHora = new Array(24).fill(0);
     const porSemana = new Array(7).fill(0);
     const porDia = new Map<string, number>();
     const porClube = new Map<string, number>();
 
     for (const l of f) {
-      const u = porUser.get(l.chave) ?? { nome: l.nome, clube: l.clube, total: 0, ultimo: l.data, chave: l.chave };
+      const u = porUser.get(l.chave) ?? { nome: l.nome, nomePessoa: l.nomePessoa, clube: l.clube, total: 0, ultimo: l.data, chave: l.chave };
       u.total++;
       if (l.data > u.ultimo) { u.ultimo = l.data; }
       porUser.set(l.chave, u);
@@ -377,8 +379,8 @@ export class HistoricoLoginsComponent implements OnInit, OnDestroy {
   exportarCsv() {
     const p = (n: number) => String(n).padStart(2, '0');
     descarregaCsv(`historico-logins-${isoDia(new Date())}.csv`, [
-      ['Utilizador', 'Clube', 'Data', 'Hora', 'Método'],
-      ...this.filtrados.map(l => [l.nome, l.clube, `${p(l.data.getDate())}/${p(l.data.getMonth() + 1)}/${l.data.getFullYear()}`,
+      ['Utilizador', 'Nome', 'Clube', 'Data', 'Hora', 'Método'],
+      ...this.filtrados.map(l => [l.nome, l.nomePessoa, l.clube, `${p(l.data.getDate())}/${p(l.data.getMonth() + 1)}/${l.data.getFullYear()}`,
         `${p(l.data.getHours())}:${p(l.data.getMinutes())}`, textoMetodo(l.metodo)])
     ]);
   }
