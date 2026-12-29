@@ -18,6 +18,12 @@
             <button *ngIf="conflito" type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="carregar()">Recarregar</button>
         </div>
 
+        <!-- treinador-ve-rascunho (R8): aviso curto e persistente; o ADMIN já sabe que é rascunho -->
+        <p *ngIf="t.estado === 'RASCUNHO' && !isAdmin" class="td-rascunho" role="note">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            <span><strong>Rascunho:</strong> pode mudar até ser submetido. Os atletas não veem este treino.</span>
+        </p>
+
         <!-- Resumo -->
         <section class="td-resumo" aria-label="Resumo do treino">
             <span class="td-estado td-estado--{{ t.estado | lowercase }}">
@@ -223,6 +229,11 @@
     <button *ngIf="podeMarcar" type="button" class="btn btn-primary" [disabled]="!comecou" (click)="marcarPresenca()">Marcar presença</button>
     <button *ngIf="t.estado === 'REALIZADO' && t.idPresenca" type="button" class="btn btn-outline-primary" (click)="verPresenca()">Ver presença</button>
     <button *ngIf="podeEditar" type="button" class="btn btn-outline-primary" (click)="editar()">Editar</button>
+    <button *ngIf="podeAlterarFisicos" type="button" class="btn btn-outline-primary" [disabled]="aGravar || temAjustes"
+        [attr.aria-describedby]="temAjustes ? 'td-fis-ajuda' : null" (click)="abrirFisicos()">
+        <i class="fa-solid fa-dumbbell me-1" aria-hidden="true"></i>{{ t.fisicos?.length ? 'Alterar treino físico' : 'Acrescentar treino físico' }}
+    </button>
+    <span *ngIf="podeAlterarFisicos && temAjustes" id="td-fis-ajuda" class="td-sub w-100 text-end">Grave ou descarte primeiro a convocatória.</span>
     <button *ngIf="isAdmin" type="button" class="btn btn-outline-primary" (click)="copiar()">Copiar para outros dias</button>
     <button *ngIf="podeCancelar" type="button" class="btn btn-outline-danger" [disabled]="aGravar" (click)="abrirMotivo('CANCELAR')">Cancelar treino</button>
     <button *ngIf="podeReativar" type="button" class="btn btn-outline-primary" [disabled]="aGravar" (click)="reativar()">Reativar treino</button>

@@ -67,6 +67,8 @@ export interface TreinoData {
   /** Só pedido (B3): ausente = não mexer; a lista que o utilizador viu vai em idsBalneariosAntes. */
   idsBalnearios?: number[];
   idsBalneariosAntes?: number[];
+  /** treinador-ve-rascunho (R13): nomes de quem ajustou (só ADMIN e micro ciclo em Rascunho; ausente no backend antigo). */
+  ajustadoPor?: string[] | null;
 }
 
 export type PosicaoFisico = 'ANTES' | 'DURANTE' | 'DEPOIS';
@@ -262,6 +264,8 @@ export interface TreinoDetalheData {
   decididoPor?: string | null;
   dataDecisao?: number | string | null;
   qualidadeDecisao?: QualidadeDecisao | null;
+  /** treinador-ve-rascunho (T13): o treinador pode gravar os físicos (ausente no backend antigo). */
+  podeAlterarFisicos?: boolean;
 }
 
 export interface AusenciaAtletaData {
@@ -347,6 +351,14 @@ export const TEXTO_QUALIDADE: Record<QualidadeDecisao, string> = {
 /** v3 (R69): aviso a mostrar antes de aprovar ou rejeitar quando o utilizador não é treinador da equipa. */
 export function avisoComoAdministrador(t: { qualidadeSeAprovar?: QualidadeDecisao | null }, acao: 'aprovar' | 'rejeitar'): string {
   return t.qualidadeSeAprovar === 'ADMINISTRADOR' ? `Vai ${acao} como administrador (não é treinador desta equipa).` : '';
+}
+
+/** treinador-ve-rascunho (R13): aviso ao ADMIN antes de desfazer ajustes de treinadores ('' sem ajustes). */
+export function textoAjustadoPor(t: { ajustadoPor?: string[] | null } | null | undefined): string {
+  const nomes = t?.ajustadoPor?.filter(n => !!n) ?? [];
+  if (!nomes.length) { return ''; }
+  const quem = nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
+  return `${quem} ajustou a convocatória ou o treino físico deste treino. Esta ação desfaz esses ajustes.`;
 }
 
 // Textos para o ecrã

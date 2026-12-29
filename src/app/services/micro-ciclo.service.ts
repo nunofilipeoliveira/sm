@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AcaoAusencia, AcaoEstadoTreino, CategoriaAusencia, GrupoEventoData, IndisponibilidadeData, JogoSemanaData, PedidoIndisponibilidadeData, PresencaTreinoData, ResultadoAprovacaoLoteData,
+  AcaoAusencia, AcaoEstadoTreino, CategoriaAusencia, FisicoData, GrupoEventoData, IndisponibilidadeData, JogoSemanaData, PedidoIndisponibilidadeData, PresencaTreinoData, ResultadoAprovacaoLoteData,
   PedidoPublicar, PorConfirmarAtletaData, ResultadoConfirmarTodosData, ResultadoCopiaData, SemanaAtletasData, SemanaClubeAtletaData, SemanaMicroCicloData, TreinoAtletaData,
   TreinoData, TreinoDetalheData, TreinosEquipaDiaData
 } from '../pages/micro-ciclo/microCicloData';
@@ -77,6 +77,11 @@ export class MicroCicloService {
   ajustarConvocatoria(idTreino: number, adicionar: number[], retirar: number[], repor: boolean,
     fisicos?: { idFisico: number; excluidos: number[] }[]): Observable<TreinoDetalheData> {
     return this.put(`ajustarConvocatoria/${this.t}/${idTreino}`, fisicos ? { adicionar, retirar, repor, fisicos } : { adicionar, retirar, repor });
+  }
+
+  /** treinador-ve-rascunho (T1): lista completa dos físicos do treino (id 0 = novo; ausente = removido); o principal não muda. */
+  gravarFisicosTreino(idTreino: number, versao: number, fisicos: FisicoData[]): Observable<TreinoDetalheData> {
+    return this.put(`gravarFisicosTreino/${this.t}/${idTreino}`, { versao, fisicos });
   }
 
   /** v7 (X8): "Os meus atletas"; equipas vazio = as do utilizador. */

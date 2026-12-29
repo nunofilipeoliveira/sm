@@ -157,3 +157,16 @@
 .td-resp-est--vou { color: var(--sm-success-ink); }
 .td-resp-est--nao_vou { color: var(--sm-danger-ink); }
 .td-resp-est--caducada { color: var(--sm-warning-ink); }
+
+// treinador-ve-rascunho (R8): o mesmo sinal "a lápis" dos cartões de rascunho (tracejado + ícone + texto)
+.td-rascunho {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px dashed var(--sm-ink-3);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+  color: var(--sm-ink);
+}

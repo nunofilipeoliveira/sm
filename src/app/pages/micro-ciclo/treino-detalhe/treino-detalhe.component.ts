@@ -9,12 +9,13 @@ import { Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
 import { AvatarAtletaComponent } from '../avatar-atleta/avatar-atleta.component';
+import { TreinoEditorComponent } from '../treino-editor/treino-editor.component';
 import {
   AcaoEstadoTreino, ICONE_ESTADO, TEXTO_ESTADO, TEXTO_QUALIDADE, TreinoConvocadoData, TreinoData, TreinoDetalheData,
   avisoComoAdministrador, ehEvento, textoCategoria, textoTipo, restoFisico, intervaloFisico, v7Fisico, FisicoData,
-  TEXTO_RESPOSTA, ICONE_RESPOSTA, EstadoResposta, estadoRespostaConvocado, TreinoAusenciaData, ContagemRespostas
+  TEXTO_RESPOSTA, ICONE_RESPOSTA, EstadoResposta, estadoRespostaConvocado, TreinoAusenciaData, ContagemRespostas, textoAjustadoPor
 } from '../microCicloData';
-import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia } from '../micro-ciclo-datas';
+import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia, paraYyyymmdd, segundaDe } from '../micro-ciclo-datas';
 import { mensagemErro, mensagemErroGravar } from '../../administracao/convite-link';
 
 /** Resultado do modal para o contentor (micro-ciclo.component). */
@@ -201,6 +202,8 @@ export class TreinoDetalheComponent implements OnInit {
   get podeEliminar(): boolean { return this.isAdmin && this.t.estado === 'RASCUNHO'; }
   /** v4 [O] (Q50, FR-v4-10): reativar um treino cancelado, antes da hora de início. O backend valida o resto. */
   get podeReativar(): boolean { return this.isAdmin && this.t.estado === 'CANCELADO' && !this.comecou; }
+  /** treinador-ve-rascunho (T13): o servidor diz se o treinador pode gravar os físicos (ausente no backend antigo = não). */
+  get podeAlterarFisicos(): boolean { return !!this.det?.podeAlterarFisicos && !this.isAdmin; }
   get podeMarcar(): boolean { return !!this.det?.podeMarcarPresenca && !this.evento && this.t.estado === 'APROVADO' && !this.t.idPresenca; }
 
   // --- Convocatória ------------------------------------------------------------
@@ -240,10 +243,14 @@ export class TreinoDetalheComponent implements OnInit {
 
   retirarAcrescentado(id: number): void { this.adicionar.delete(id); this.excluidos.forEach(s => s.delete(id)); }
 
+  /** treinador-ve-rascunho (R13): só o ADMIN recebe ajustadoPor; vazio nos outros casos. */
+  private get detalhesAjustes(): string[] | undefined { const a = textoAjustadoPor(this.t); return a ? [a] : undefined; }
+
   async marcarRepor(): Promise<void> {
     if (!(await this.confirmacao.confirmar({
       titulo: 'Repor a convocatória por omissão?',
       texto: 'Todos os jogadores ativos da equipa ficam convocados e saem os acrescentados.',
+      detalhes: this.detalhesAjustes,
       botaoConfirmar: 'Repor convocatória'
     }))) { return; }
     this.retirar.clear();
@@ -375,7 +382,7 @@ export class TreinoDetalheComponent implements OnInit {
 
   async eliminar(): Promise<void> {
     if (!(await this.confirmacao.confirmar({
-      titulo: 'Apagar o treino?', texto: `${this.titulo}, ${this.quando}.`, botaoConfirmar: 'Apagar treino', perigo: true
+      titulo: 'Apagar o treino?', texto: `${this.titulo}, ${this.quando}.`, detalhes: this.detalhesAjustes, botaoConfirmar: 'Apagar treino', perigo: true
     }))) { return; }
     this.aGravar = true;
     this.microCicloService.eliminarTreino(this.idTreino).subscribe({
@@ -386,6 +393,24 @@ export class TreinoDetalheComponent implements OnInit {
       },
       error: (err) => this.falhou(err, 'Não foi possível apagar o treino.')
     });
+  }
+
+  /** treinador-ve-rascunho (T1): o editor só com os físicos, por cima do detalhe; fecha com o detalhe gravado. */
+  abrirFisicos(): void {
+    if (this.temAjustes) { return; }
+    const ref = this.modalService.open(TreinoEditorComponent, {
+      size: 'lg', modalDialogClass: 'modal-fullscreen-md-down', ariaLabelledBy: 'treino-editor-titulo'
+    });
+    Object.assign(ref.componentInstance, {
+      treino: this.t, soFisicos: true, backendV6: true, locais: [],
+      segunda: paraYyyymmdd(segundaDe(deYyyymmdd(this.t.data)))
+    });
+    ref.result.then((d: TreinoDetalheData) => {
+      if (!d?.treino) { return; }
+      this.alterou = true;
+      this.toastr.success('Treino físico gravado.');
+      this.aplicar(d);
+    }, () => { });
   }
 
   private executar<T>(pedido: Observable<T>, ok: string, depois: (r: T) => void): void {

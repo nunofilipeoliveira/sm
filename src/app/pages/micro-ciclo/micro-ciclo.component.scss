@@ -616,3 +616,22 @@
   .mc-barra > .mc-vista, .mc-barra > .mc-filtros, .mc-barra__fim { flex: 1 1 100%; }
   .mc-barra .mc-filtros > div { max-width: none; }
 }
+
+// treinador-ve-rascunho (R6): aviso persistente com o sinal "a lápis" dos cartões de rascunho
+// (tracejado + ícone + texto), distinto dos alertas Bootstrap que se fecham
+.mc-aviso-rascunho {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 1rem;
+  padding: 12px 14px;
+  border: 2px dashed var(--sm-ink-3);
+  border-radius: var(--sm-r-ctrl);
+  background: var(--sm-surface-2);
+  color: var(--sm-ink);
+  overflow-wrap: anywhere;
+
+  p { margin: 0; }
+  p + p { margin-top: 4px; }
+}
+.mc-aviso-rascunho__ic { margin-top: 3px; color: var(--sm-ink-2); }

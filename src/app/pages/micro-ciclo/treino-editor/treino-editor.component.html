@@ -5,6 +5,13 @@
     </div>
 
     <div class="modal-body">
+        <!-- treinador-ve-rascunho (T1): só os físicos; o treino principal fica como está -->
+        <p *ngIf="soFisicos" class="te-resumo">
+            <span class="te-resumo__rot">Treino principal</span>
+            {{ resumoPrincipal }}
+        </p>
+
+        <ng-container *ngIf="!soFisicos">
         <div *ngIf="aprovado && !principal && !mudouEssencial && !mudouInformativo" class="alert alert-warning" role="note">
             Mudar a data, as horas, a equipa{{ mostraFisicos ? ', o tipo ou as horas do físico' : ' ou o tipo' }} volta a pedir aprovação ao treinador.
         </div>
@@ -169,6 +176,7 @@
                 </label>
             </div>
         </fieldset>
+        </ng-container>
 
         <!-- v6 (R163, R182): físicos deste treino de escalão; gravam-se com ele -->
         <fieldset *ngIf="mostraFisicos" class="te-fis mb-3" aria-describedby="te-fis-ajuda">
@@ -218,7 +226,7 @@
             <small class="text-danger d-block" *ngIf="erros['fisicos']">{{ erros['fisicos'] }}</small>
         </fieldset>
 
-        <div class="mb-1" *ngIf="!principal">
+        <div class="mb-1" *ngIf="!principal && !soFisicos">
             <label for="te-obs" class="form-label">Observações</label>
             <textarea id="te-obs" name="observacoes" class="form-control" rows="3" maxlength="500"
                 [(ngModel)]="observacoes"></textarea>
@@ -232,7 +240,7 @@
         <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Cancelar</button>
         <button type="submit" class="btn btn-primary" [disabled]="!valido || aGravar">
             <span *ngIf="aGravar" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-            {{ aGravar ? 'A gravar…' : 'Gravar treino' }}
+            {{ aGravar ? 'A gravar…' : soFisicos ? 'Gravar treino físico' : 'Gravar treino' }}
         </button>
     </div>
 </form>

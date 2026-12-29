@@ -5,9 +5,9 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { MicroCicloService } from '../../../services/micro-ciclo.service';
 import {
   BalnearioData, FisicoData, GrupoEventoData, MAX_FISICOS, PosicaoFisico, TEXTO_POSICAO, TipoTreino, TreinoData, ehEvento, ehLigado,
-  posicaoFisico
+  posicaoFisico, textoAjustadoPor
 } from '../microCicloData';
-import { HORA_VALIDA, deYyyymmdd, inicioPassou, minutos, paraYyyymmdd, somaDias } from '../micro-ciclo-datas';
+import { HORA_VALIDA, deYyyymmdd, inicioPassou, intervalo, minutos, nomeDia, paraYyyymmdd, somaDias } from '../micro-ciclo-datas';
 import { mensagemErroGravar } from '../../administracao/convite-link';
 import { ConfirmacaoService } from '../../../services/confirmacao.service';
 
@@ -41,6 +41,8 @@ export class TreinoEditorComponent implements OnInit {
   @Input() backendV6 = false;
   /** Balneários: catálogo do clube (semana.balnearios, só ADMIN); null = sem o campo (backend antigo ou sem micro ciclo). */
   @Input() balnearios: BalnearioData[] | null = null;
+  /** treinador-ve-rascunho (T1): só a secção "Treino físico"; o resto do treino fica como está gravado (gravarFisicosTreino). */
+  @Input() soFisicos = false;
   /** Ids escolhidos no campo "Balneários". */
   escolhidos: number[] = [];
 
@@ -106,9 +108,15 @@ export class TreinoEditorComponent implements OnInit {
 
   get novo(): boolean { return !this.treino.id; }
   get titulo(): string {
+    if (this.soFisicos) { return `Treino físico – ${this.treino.nomeEquipa ?? ''}`; }
     return this.evento ? (this.novo ? 'Novo evento do clube' : 'Alterar evento') : (this.novo ? 'Novo treino' : 'Alterar treino');
   }
   /** O backend não converte um treino num evento nem o contrário (400): a troca só existe ao criar. */
+  /** Modo soFisicos: o treino principal, só para leitura (dia e horas). */
+  get resumoPrincipal(): string {
+    const t = this.treino;
+    return t.data ? `${nomeDia(deYyyymmdd(t.data))}, ${intervalo(t.horaInicio ?? '', t.horaFim)}${t.local ? ', ' + t.local : ''}` : '';
+  }
   get podeEscolherEvento(): boolean { return this.isAdmin && this.novo; }
   get gruposAtivos(): GrupoEventoData[] { return this.grupos.filter(g => g.ativo || g.idGrupo === this.treino.idGrupo); }
   get aprovado(): boolean { return this.treino.estado === 'APROVADO'; }
@@ -270,6 +278,8 @@ export class TreinoEditorComponent implements OnInit {
         if (msg) { e['fis' + i] = msg; }
       });
     }
+    // soFisicos: os campos do principal não se mudam aqui; só contam os erros dos físicos
+    if (this.soFisicos) { Object.keys(e).filter(k => !k.startsWith('fis')).forEach(k => delete e[k]); }
     return e;
   }
 
@@ -279,9 +289,15 @@ export class TreinoEditorComponent implements OnInit {
 
   async gravar(): Promise<void> {
     if (!this.valido || this.aGravar) { return; }
+    if (this.soFisicos) { this.gravarFisicos(); return; }
     const n = this.evento ? 0 : this.ausenciasADescartar;
-    if (n > 0 && !(await this.confirmacao.confirmar({
-      titulo: 'Mudar a equipa?', texto: `A convocatória passa a ser a da nova equipa e ${n === 1 ? 'descarta 1 ausência avisada' : 'descarta ' + n + ' ausências avisadas'}.`,
+    // treinador-ve-rascunho (R13): mudar a equipa desfaz os ajustes dos treinadores; uma só confirmação
+    const ajustes = !this.evento && !this.novo && this.idEquipa !== this.treino.idEquipa ? textoAjustadoPor(this.treino) : '';
+    if ((n > 0 || ajustes) && !(await this.confirmacao.confirmar({
+      titulo: 'Mudar a equipa?',
+      texto: n > 0 ? `A convocatória passa a ser a da nova equipa e ${n === 1 ? 'descarta 1 ausência avisada' : 'descarta ' + n + ' ausências avisadas'}.`
+        : 'A convocatória passa a ser a da nova equipa.',
+      detalhes: ajustes ? [ajustes] : undefined,
       botaoConfirmar: 'Mudar a equipa', perigo: true
     }))) { return; }
     const t = this.treino;
@@ -311,11 +327,7 @@ export class TreinoEditorComponent implements OnInit {
       observacoes: principal ? null : this.vazioNulo(this.observacoes)
     };
     // v6 (X4): a lista só vai com o backend v6 (lista = sincronizar; sem o campo = não mexer)
-    if (this.mostraFisicos) {
-      pedido.fisicos = this.fisicos.map((f): FisicoData => ({
-        id: f.id, horaInicio: f.horaInicio, horaFim: this.vazioNulo(f.horaFim), local: this.vazioNulo(f.local), subGrupo: this.vazioNulo(f.subGrupo)
-      }));
-    }
+    if (this.mostraFisicos) { pedido.fisicos = this.pedidoFisicos(); }
     // Balneários (B3): só com o campo visível; nunca se devolve o `balnearios` da resposta
     if (this.mostraBalnearios) {
       pedido.idsBalnearios = this.opcoesBalnearios.map(b => b.id).filter(id => this.escolhidos.includes(id));
@@ -339,6 +351,31 @@ export class TreinoEditorComponent implements OnInit {
         this.erro = err?.status === 409 && /não há micro ciclo/i.test(err?.error?.message ?? '')
           ? 'Esta semana ainda não tem micro ciclo. Crie primeiro o micro ciclo e depois adicione o treino.'
           : mensagemErroGravar(err, 'Não foi possível gravar o treino.');
+      }
+    });
+  }
+
+  private pedidoFisicos(): FisicoData[] {
+    return this.fisicos.map((f): FisicoData => ({
+      id: f.id, horaInicio: f.horaInicio, horaFim: this.vazioNulo(f.horaFim), local: this.vazioNulo(f.local), subGrupo: this.vazioNulo(f.subGrupo)
+    }));
+  }
+
+  /** treinador-ve-rascunho (T1): grava só a lista de físicos; fecha com o TreinoDetalheData. */
+  private gravarFisicos(): void {
+    this.aGravar = true;
+    this.erro = '';
+    this.microCicloService.gravarFisicosTreino(this.treino.id ?? 0, this.treino.versao ?? 0, this.pedidoFisicos()).subscribe({
+      next: (detalhe) => {
+        this.aGravar = false;
+        this.modal.close(detalhe);
+      },
+      error: (err) => {
+        console.error('TreinoEditor | gravarFisicos | erro', err);
+        this.aGravar = false;
+        this.erro = err?.status === 409 && /alterado entretanto/i.test(err?.error?.message ?? '')
+          ? 'O treino foi alterado entretanto. Recarregue.'
+          : mensagemErroGravar(err, 'Não foi possível gravar o treino físico.');
       }
     });
   }

@@ -409,7 +409,9 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
   get podeVerAtletas(): boolean { return this.isAdmin || this.isTreinador; }
   /** v8: no filtro Equipa da vista "Os meus atletas", o TREINADOR só vê as suas equipas. */
   get equipasFiltro(): EquipaOpcao[] {
-    return this.isTreinador && this.vistaEfetiva === 'atletas' ? this.equipas.filter(e => this.minhasEquipas.includes(e.id)) : this.equipas;
+    // treinador-ve-rascunho (R2): em Rascunho o treinador só recebe as suas equipas
+    const soMinhas = (this.isTreinador && this.vistaEfetiva === 'atletas') || (!this.isAdmin && this.mc?.estado === 'RASCUNHO');
+    return soMinhas ? this.equipas.filter(e => this.minhasEquipas.includes(e.id)) : this.equipas;
   }
   semanaAtletas: SemanaAtletasData | null = null;
   aCarregarAtletas = false;
@@ -656,9 +658,16 @@ export class MicroCicloComponent implements OnInit, OnDestroy {
       () => { });
   }
 
+  /** treinador-ve-rascunho (R13): quantos treinos têm ajustes de treinadores (só o ADMIN recebe ajustadoPor). */
+  private get detalhesAjustesRascunho(): string[] | undefined {
+    const n = this.todosTreinos.filter(t => t.ajustadoPor?.length).length;
+    return n > 0 ? [`${n === 1 ? '1 treino tem' : n + ' treinos têm'} ajustes de treinadores, que se perdem.`] : undefined;
+  }
+
   async eliminar(): Promise<void> {
     if (!(await this.confirmacao.confirmar({
       titulo: 'Apagar o rascunho?', texto: `O micro ciclo de ${this.tituloSemana} e todos os seus treinos são apagados.`,
+      detalhes: this.detalhesAjustesRascunho,
       botaoConfirmar: 'Apagar rascunho', perigo: true
     }))) { return; }
     this.aGravar = true;

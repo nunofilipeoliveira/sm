@@ -57,6 +57,15 @@
         <div *ngIf="semana.somenteLeitura" class="alert alert-info" role="note">
             Só de leitura: esta semana já terminou ou é de outra época.
         </div>
+        <!-- treinador-ve-rascunho (R6, R3): persistente (sem fechar); o ADMIN já trabalha no rascunho -->
+        <div *ngIf="mc?.estado === 'RASCUNHO' && !isAdmin" class="mc-aviso-rascunho" role="status">
+            <i class="fa-solid fa-pen mc-aviso-rascunho__ic" aria-hidden="true"></i>
+            <div>
+                <p><strong>Rascunho</strong> – o administrador ainda está a preparar esta semana. O plano pode mudar (dias, horas, treinos) e os atletas ainda não a veem.</p>
+                <p>Já pode ajustar a convocatória e o treino físico. A aprovação só fica disponível quando o administrador submeter a semana.</p>
+                <p *ngIf="todosTreinos.length === 0">O micro ciclo desta semana está em preparação e ainda não tem treinos das suas equipas.</p>
+            </div>
+        </div>
         <div *ngIf="mc?.estado === 'CANCELADO'" class="alert alert-danger" role="note">
             Micro ciclo cancelado<ng-container *ngIf="mc?.motivoCancelamento">: {{ mc?.motivoCancelamento }}</ng-container>
         </div>
