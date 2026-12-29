@@ -314,6 +314,16 @@ a { color: var(--sm-primary); }
   }
 }
 
+// Desktop: com muitos itens (ADMIN) o menu passa a 2 linhas em vez de esconder itens sem barra de deslocamento
+@media (min-width: 992px) {
+  .sm-menu .nav { flex-wrap: wrap; overflow-x: visible; }
+}
+// Portáteis: itens mais compactos, para caberem numa linha sempre que possível
+@media (min-width: 992px) and (max-width: 1599.98px) {
+  .sm-menu .nav li > a { height: 42px; padding: 0 9px; gap: 6px; font-size: .8125rem; }
+  .sm-menu .nav li.active > a::after { left: 9px; right: 9px; }
+}
+
 .sm-main {
   flex: 1 0 auto;
   width: 100%;
@@ -917,3 +927,10 @@ html:root .spinner-border.text-danger { color: var(--sm-primary) !important; } /
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+// --- Modais em ecrã inteiro (modal-fullscreen-*-down) -----------------------------------------------
+// O Bootstrap fixa o .modal-content a 100% da altura e só dá scroll ao .modal-body. Com NgbModal.open(Componente),
+// o .modal-body fica dentro do elemento do componente e transborda do .modal-content branco: ao fazer scroll via-se o
+// backdrop e a página por trás. O scroll passa a ser do próprio .modal-content (nos modais de template não muda nada).
+@media (max-width: 575.98px) { .modal-fullscreen-sm-down .modal-content { overflow-y: auto; } }
+@media (max-width: 767.98px) { .modal-fullscreen-md-down .modal-content { overflow-y: auto; } }

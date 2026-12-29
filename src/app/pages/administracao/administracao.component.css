@@ -19,6 +19,11 @@
   margin-bottom: 16px;
 }
 
+/* Tablet e computador: os separadores passam a 2 linhas em vez de ficarem cortados; no telemóvel mantém o deslize */
+@media (min-width: 576px) {
+  .admin-tabs { flex-wrap: wrap; overflow-x: visible; }
+}
+
 .admin-tabs .nav-link {
   white-space: nowrap;
   color: #495057;
