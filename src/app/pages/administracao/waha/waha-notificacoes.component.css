@@ -1,0 +1,488 @@
+/* Notificações pela WAHA: tipos, silêncio e reenvio, registo. O resto vem de ../admin-seccao.css */
+.card + .card {
+  margin-top: 16px;
+}
+
+.aw-aviso {
+  max-width: 70ch;
+  font-size: 0.9rem;
+}
+
+.aw-nota,
+.aw-nota-aviso {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.aw-nota-aviso {
+  color: var(--sm-warning-ink, #7a5200);
+}
+
+.aw-erro {
+  max-width: 40ch;
+  word-break: break-word;
+}
+
+.aw-data {
+  white-space: nowrap;
+}
+
+.aw-contador {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O Paper Dashboard dá margin: 10px 1px a todos os .btn */
+.wn-publicacao .btn,
+.wn-tipo .btn,
+.wn-config .btn,
+.wn-envios .btn {
+  margin: 0;
+}
+
+/* Canal da publicação: faixa com barra à esquerda, verde quando já sai pela WAHA */
+.wn-publicacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--sm-line, #e1e5ec);
+  border-left: 4px solid var(--sm-info, #0b6aa2);
+  border-radius: var(--sm-r-ctrl, 6px);
+}
+
+.wn-publicacao--waha {
+  border-left-color: var(--sm-success, #1e7e45);
+}
+
+.wn-publicacao > p {
+  flex: 1 1 100%;
+  max-width: 70ch;
+}
+
+.wn-publicacao .sub-linha {
+  word-break: normal;
+}
+
+/* Grupos: atletas e pais / treinadores e ADMIN */
+.wn-grupo {
+  margin: 20px 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #343a40;
+}
+
+.wn-tipos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wn-tipo {
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+}
+
+.wn-tipo:first-child {
+  border-top: 1px solid var(--sm-line, #e1e5ec);
+}
+
+.wn-tipo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 0;
+}
+
+.wn-tipo-texto {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.wn-de {
+  margin-left: 6px;
+  font-size: 0.85rem;
+  color: #495057;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editor aberto: recuado por baixo do tipo, com a barra da marca */
+.wn-tipo--aberto {
+  background: var(--sm-surface-2, #f6f8fb);
+}
+
+.wn-tipo--aberto > .wn-tipo-linha {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.wn-editor {
+  padding: 4px 12px 16px;
+  border-left: 3px solid var(--sm-primary, #273890);
+}
+
+.wn-legenda {
+  float: none;
+  width: auto;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #343a40;
+}
+
+.wn-canal,
+.wn-grupos {
+  margin: 0 0 12px;
+}
+
+.wn-canais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Opções (rádio e caixas): o rótulo inteiro é o alvo de toque */
+.wn-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 6px 6px 0;
+  padding: 4px 12px;
+  border: 1px solid var(--sm-line, #e1e5ec);
+  border-radius: var(--sm-r-ctrl, 6px);
+  background: #fff;
+  cursor: pointer;
+}
+
+.wn-canais .wn-opcao {
+  margin: 0;
+}
+
+.wn-opcao--sel {
+  border-color: var(--sm-primary, #273890);
+  box-shadow: inset 0 0 0 1px var(--sm-primary, #273890);
+}
+
+/* O tema Paper Dashboard esconde as caixas dentro de .form-check: aqui usam-se as do Bootstrap */
+.wn-opcao .wn-radio,
+.wn-switch input[type="checkbox"] {
+  opacity: 1;
+  visibility: visible;
+  position: static;
+}
+
+.wn-radio {
+  float: none;
+  flex-shrink: 0;
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  cursor: pointer;
+}
+
+.wn-radio:focus-visible {
+  outline: 2px solid var(--sm-primary, #273890);
+  outline-offset: 2px;
+}
+
+.wn-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.wn-campo {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.wn-aviso-campo {
+  color: var(--sm-warning-ink, #7a5200);
+}
+
+/* Modelo à esquerda, pré-visualização à direita; empilhados abaixo de 992px */
+.wn-modelo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.wn-modelo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+
+.wn-modelo-topo .btn {
+  padding: 0;
+}
+
+.wn-area {
+  white-space: pre-wrap;
+  min-height: 9em;
+}
+
+.wn-vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.wn-vars-titulo {
+  margin-right: 4px;
+  font-size: 0.8rem;
+  color: #495057;
+}
+
+.wn-var {
+  margin: 0;
+  padding: 2px 8px;
+  min-height: 28px;
+  font-size: 0.8rem;
+  color: var(--sm-primary, #273890);
+  background: var(--sm-primary-soft, rgba(39, 56, 144, .08));
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.wn-var:hover,
+.wn-var:focus-visible {
+  border-color: var(--sm-primary, #273890);
+  color: var(--sm-primary, #273890);
+}
+
+/* Pré-visualização: a mensagem como aparece no WhatsApp de quem recebe */
+.wn-previa-titulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #343a40;
+}
+
+.wn-conversa {
+  padding: 14px 14px 14px 22px;
+  background: #e9edef;
+  border-radius: var(--sm-r-ctrl, 6px);
+}
+
+.wn-balao {
+  position: relative;
+  max-width: 34em;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #111b21;
+  background: #fff;
+  border-radius: 0 8px 8px 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Bico do balão (mensagem recebida) */
+.wn-balao::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  border-top: 8px solid #fff;
+  border-left: 8px solid transparent;
+}
+
+.wn-balao--vazio {
+  color: #667781;
+  font-style: italic;
+}
+
+.wn-testar {
+  margin-top: 14px;
+}
+
+.wn-testar-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.wn-testar-linha .form-control {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.wn-testar-linha .btn {
+  margin: 0;
+  min-height: 38px;
+}
+
+.wn-editor-fim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.wn-erro {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.wn-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Silêncio e reenvio */
+.wn-config {
+  max-width: 640px;
+}
+
+.wn-interruptor {
+  margin-bottom: 12px;
+}
+
+.wn-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-left: 0;
+  min-height: 44px; /* alvo de toque */
+}
+
+.wn-switch .form-check-input {
+  float: none;
+  margin: 0;
+  width: 2.75em;
+  height: 1.5em;
+  cursor: pointer;
+}
+
+.wn-switch .form-check-label {
+  padding-left: 0; /* o tema dá 35px para o .form-check-sign, que aqui não existe */
+  font-weight: 500;
+  color: #343a40;
+  cursor: pointer;
+}
+
+.wn-horas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-left: calc(2.75em + 10px);
+}
+
+.wn-campo-hora {
+  flex: 0 1 140px;
+  min-width: 0;
+}
+
+#wn-horas-erro {
+  margin: 4px 0 8px calc(2.75em + 10px);
+  min-height: 1em;
+}
+
+/* Registo: a seleção do filtro cabe no topo */
+.wn-filtro {
+  width: auto;
+  max-width: 100%;
+}
+
+.wn-envios > tbody > tr > td {
+  vertical-align: top;
+}
+
+@media (max-width: 991.98px) {
+  .wn-modelo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .wn-tipo .acoes-linha {
+    justify-content: flex-start;
+  }
+
+  .wn-editor {
+    padding-left: 10px;
+    padding-right: 8px;
+  }
+
+  .wn-tipo--aberto > .wn-tipo-linha {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .wn-campo,
+  .wn-testar-linha .form-control {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wn-testar-linha .btn,
+  .wn-botoes .btn {
+    flex: 1 1 auto;
+  }
+
+  .wn-horas,
+  #wn-horas-erro {
+    margin-left: 0;
+  }
+
+  .wn-conversa {
+    padding-left: 18px;
+    padding-right: 8px;
+  }
+
+  /* Cada envio passa a um bloco, como nos destinatários */
+  .wn-envios thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .wn-envios tr {
+    display: block;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--sm-line, #e1e5ec);
+  }
+
+  .wn-envios td {
+    display: block;
+    border: 0;
+    padding: 2px 0.35rem;
+  }
+
+  .wn-envios .acoes-linha {
+    justify-content: flex-start;
+  }
+}
+
+@media (pointer: coarse) {
+  .wn-opcao,
+  .wn-var,
+  .wn-tipo .btn,
+  .wn-envios .btn {
+    min-height: 44px;
+  }
+}

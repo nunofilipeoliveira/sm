@@ -1,7 +1,15 @@
 /* Secções empilhadas em cartões, como o separador WhatsApp (Meta); o resto vem de ../admin-seccao.css */
 .card + .card,
-.aw-aviso + .card {
+.aw-aviso + .card,
+.card + app-waha-notificacoes,
+app-waha-notificacoes + .aw-bloco,
+.aw-bloco + .card {
   margin-top: 16px;
+}
+
+app-waha-notificacoes,
+.aw-bloco {
+  display: block;
 }
 
 .aw-aviso {

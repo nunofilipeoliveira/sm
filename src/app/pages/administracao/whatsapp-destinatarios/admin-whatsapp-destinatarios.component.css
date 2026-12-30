@@ -1,0 +1,345 @@
+/* Destinatários (extraído do separador WhatsApp (Meta)); o resto vem de ../admin-seccao.css */
+.aw-adicionar {
+  margin-bottom: 8px;
+}
+
+.aw-legenda {
+  float: none;
+  width: auto;
+  margin-bottom: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.aw-sugestoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+}
+
+.aw-sugestoes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+  word-break: break-word;
+}
+
+.aw-sugestoes li:last-child {
+  border-bottom: 0;
+}
+
+/* Destinatários: opções Atleta/Pai/Mãe, números e membros das equipas */
+.aw-contactos {
+  min-width: 0;
+}
+
+.aw-alterado,
+.aw-resumo {
+  margin-bottom: 4px;
+}
+
+.aw-resumo {
+  display: block;
+}
+
+/* O Paper Dashboard dá margin: 10px 1px a todos os .btn e o tema (html:root .btn, 0,2,1) 32px de altura:
+   nas linhas de números isso triplicava a altura de cada linha */
+.aw-dest .btn,
+.aw-sugestoes .btn {
+  margin: 0;
+}
+
+.aw-dest .aw-ver,
+.aw-dest .aw-editar,
+.aw-dest .aw-seguir {
+  min-height: 28px;
+  padding: 2px 6px;
+}
+
+/* Linhas com várias linhas de números: tudo alinhado em cima */
+.aw-dest > tbody > tr > td {
+  vertical-align: top;
+}
+
+.aw-numeros + .sub-linha {
+  margin-top: 2px;
+}
+
+.aw-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 2px 0;
+}
+
+.aw-num-rotulo {
+  flex: 0 0 9em;
+  min-width: 0;
+  color: #6c757d;
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+
+.aw-num-valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aw-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.aw-editor .form-control {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.aw-editor-botoes {
+  display: flex;
+  gap: 4px;
+}
+
+.aw-editor-ajuda,
+.aw-editor > .small {
+  flex-basis: 100%;
+}
+
+.aw-membros-linha > td {
+  padding: 8px 12px 12px;
+  background: #f8f9fb;
+}
+
+.aw-membros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Membro: quem à esquerda, números à direita (em ecrãs estreitos, empilhados) */
+.aw-membro {
+  display: grid;
+  grid-template-columns: minmax(10em, 16em) minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+}
+
+.aw-membro:last-child {
+  border-bottom: 0;
+}
+
+.aw-membro-quem {
+  min-width: 0;
+}
+
+/* "segue a equipa"/"escolha própria" e "Seguir a equipa" por baixo do nome */
+.aw-membro-quem .badge-estado {
+  display: inline-block;
+  margin: 2px 6px 0 0;
+}
+
+.aw-dest .aw-seguir {
+  padding-left: 0;
+}
+
+.aw-membros[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+@media (max-width: 575.98px) {
+  /* Cada destinatário passa a um bloco: nome, contactos e ações empilhados */
+  .aw-dest thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .aw-dest tr {
+    display: block;
+    border-bottom: 1px solid var(--sm-line, #e1e5ec);
+  }
+
+  .aw-dest td {
+    display: block;
+    border: 0;
+  }
+
+  .aw-dest tr[hidden] {
+    display: none;
+  }
+
+  .aw-num-rotulo,
+  .aw-escolha {
+    flex-basis: 100%;
+  }
+
+  .aw-membro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Número, estado e Editar por baixo do nome, alinhados com o texto da caixa */
+  .aw-numeros--escolha .aw-escolha + * {
+    margin-left: calc(1.2em + 8px);
+  }
+
+  .aw-editor {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .acoes-linha {
+    justify-content: flex-start;
+  }
+
+}
+
+/* O tema Paper Dashboard esconde os checkbox dentro de .form-check (0,2,1; espera um .form-check-sign): aqui usam-se
+   os do Bootstrap. Seletores com duas classes para vencer mesmo que a caixa venha a ficar dentro de um .form-check. */
+.aw-escolha .aw-caixa {
+  opacity: 1;
+  visibility: visible;
+  position: static;
+}
+
+/* Escolha a quem enviar (Atleta/Pai/Mãe): uma caixa por contacto, a linha marcada com barra à esquerda */
+.aw-numeros--escolha {
+  margin: 0;
+  min-width: 0;
+}
+
+.aw-num-ajuda {
+  float: none;
+  width: auto;
+  display: block;
+  margin: 0 0 2px;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #495057;
+}
+
+.aw-numeros--escolha .aw-num {
+  align-items: center;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid transparent;
+  border-radius: 2px;
+}
+
+.aw-numeros--escolha .aw-num--sel {
+  border-left-color: var(--sm-success, #3f8a4b);
+  background: rgba(63, 138, 75, 0.06);
+}
+
+.aw-numeros--escolha .aw-num + .aw-num {
+  margin-top: 2px;
+}
+
+/* Equipa: as três opções lado a lado (partem em ecrãs estreitos) */
+.aw-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.aw-opcoes .aw-num {
+  padding-right: 10px;
+}
+
+.aw-opcoes .aw-num + .aw-num {
+  margin-top: 0;
+}
+
+/* O rótulo inteiro é o alvo de toque da caixa */
+.aw-escolha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 11em;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.aw-opcoes .aw-escolha {
+  flex-basis: auto;
+}
+
+.aw-escolha .aw-num-rotulo {
+  flex: 1 1 auto;
+  color: #343a40;
+  font-size: 0.875rem;
+}
+
+.aw-caixa {
+  float: none;
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0;
+  cursor: pointer;
+}
+
+.aw-caixa:focus-visible {
+  outline: 2px solid var(--sm-primary, #0d6efd);
+  outline-offset: 2px;
+}
+
+.aw-caixa:disabled {
+  cursor: not-allowed;
+}
+
+/* A última marcada não se desmarca: fica com aspeto de marcada, não de desativada */
+.aw-num--sel .aw-caixa:disabled {
+  opacity: 0.75;
+}
+
+.aw-escolha:has(.aw-caixa:disabled) {
+  cursor: not-allowed;
+}
+
+.aw-num--off .aw-escolha .aw-num-rotulo,
+.aw-num--off .aw-num-valor {
+  color: #8a9096;
+}
+
+.aw-num-aviso {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: #8a5a00;
+}
+
+/* Com caixa, o aviso alinha com o texto da caixa */
+.aw-escolha ~ .aw-num-aviso {
+  margin-left: calc(1.2em + 8px);
+}
+
+.aw-nota,
+.aw-gravar {
+  display: block;
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 2px;
+}
+
+@media (pointer: coarse) {
+  .aw-escolha,
+  .aw-dest .aw-ver,
+  .aw-dest .aw-editar,
+  .aw-dest .aw-seguir {
+    min-height: 44px;
+  }
+}

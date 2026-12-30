@@ -1,11 +1,13 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, merge, switchMap, takeUntil, timer } from 'rxjs';
+import { Subject, catchError, firstValueFrom, merge, of, switchMap, takeUntil, timer } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { WahaService } from '../../../services/waha.service';
 import { ConfirmacaoService } from '../../../services/confirmacao.service';
 import { mensagemErroGravar, mensagemErroLista } from '../convite-link';
+import { AdminWhatsappDestinatariosComponent } from '../whatsapp-destinatarios/admin-whatsapp-destinatarios.component';
+import { WahaNotificacoesComponent } from './waha-notificacoes.component';
 import {
   AcaoWaha, ESTADO_TESTE_TEXTO, EstadoTeste, SERVIDOR_TEXTO, WahaEstado, WahaSessao, WahaTeste, estadoSessaoTexto
 } from './wahaData';
@@ -43,16 +45,19 @@ function numeroLocal(valor: string): string | null {
   return /^9\d{8}$/.test(d) ? d : null;
 }
 
-// Ligação ao WhatsApp pela WAHA (WhatsApp Web): servidor, sessões, emparelhamento, testes e registo.
+// Ligação ao WhatsApp pela WAHA (WhatsApp Web): servidor, sessões, emparelhamento, tipos de mensagem, destinatários,
+// testes e registo.
 // Só o super-utilizador vê o separador; o backend recusa os outros (403).
 @Component({
   selector: 'app-admin-waha',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, WahaNotificacoesComponent, AdminWhatsappDestinatariosComponent],
   templateUrl: './admin-waha.component.html',
   styleUrls: ['../admin-seccao.css', './admin-waha.component.css']
 })
 export class AdminWahaComponent implements OnInit, OnDestroy {
+  @ViewChild(WahaNotificacoesComponent) private notificacoes?: WahaNotificacoesComponent;
+
   readonly maxTexto = MAX_TEXTO;
   readonly servidorTexto = SERVIDOR_TEXTO;
   readonly estadoSessaoTexto = estadoSessaoTexto;
@@ -170,9 +175,14 @@ export class AdminWahaComponent implements OnInit, OnDestroy {
 
   async executar(s: WahaSessao, acao: AcaoWaha): Promise<void> {
     if (acao === 'REMOVER') {
+      // tipos de mensagem em WAHA com origem nesta sessão (R7); se T1 falhar, confirma sem o número
+      const n = await firstValueFrom(this.wahaService.getNotificacoes().pipe(catchError(() => of(null))))
+        .then(d => d?.tipos?.filter(t => t.canal === 'WAHA' && t.idSessao === s.id).length ?? 0);
       const ok = await this.confirmacao.confirmar({
         titulo: `Remover a sessão de ${this.formataNumero(s.numero)}?`,
         texto: 'O telemóvel deixa de estar ligado e será preciso emparelhar de novo.',
+        detalhes: n > 0 ? [n === 1 ? 'Esta sessão é a origem de 1 tipo de mensagem, que deixa de ser enviado.'
+          : `Esta sessão é a origem de ${n} tipos de mensagem, que deixam de ser enviados.`] : [],
         botaoConfirmar: 'Remover', perigo: true
       });
       if (!ok) { return; }
@@ -187,6 +197,7 @@ export class AdminWahaComponent implements OnInit, OnDestroy {
           RECRIAR: 'Sessão recriada.', REMOVER: 'Sessão removida.'
         };
         this.toastr.success(feito[acao]);
+        if (acao === 'REMOVER') { this.notificacoes?.carregar(); } // os tipos dessa sessão passam a "Sem sessão"
         // sem ligação ao telemóvel, volta ao passo de emparelhamento
         if (acao === 'RECRIAR' || (acao !== 'REMOVER' && acao !== 'PARAR' && (r?.estado === 'STARTING' || r?.estado === 'SCAN_QR_CODE'))) {
           this.abrirPar(r ?? s, 'QR');

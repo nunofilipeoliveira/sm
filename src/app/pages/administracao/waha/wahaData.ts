@@ -78,3 +78,112 @@ export const SERVIDOR_TEXTO: Record<ServidorWaha, string> = {
 export function estadoSessaoTexto(e: string | null): string {
   return e ? ESTADO_SESSAO_TEXTO[e] ?? e : '';
 }
+
+// ===== Notificações pela WAHA (T1–T5). O texto das mensagens e os números completos nunca vêm da API. =====
+
+export type CanalWaha = 'WAHA' | 'META' | 'NENHUM';
+
+/** ATLETAS: usam a lista de destinatários Atleta/Pai/Mãe; STAFF: contas TREINADOR/ADMIN. */
+export type PublicoWaha = 'ATLETAS' | 'STAFF';
+
+export type EstadoEnvioWaha = 'EM_FILA' | 'EM_ESPERA' | 'EM_ENVIO' | 'A_ENVIAR' | 'ENVIADO' | 'ENTREGUE' | 'LIDO' | 'FALHOU'
+  | 'SEM_WHATSAPP' | 'SEM_NUMERO' | 'NUMERO_INVALIDO' | 'DUPLICADO' | 'INATIVO' | 'SEM_SESSAO' | 'SESSAO_NAO_LIGADA'
+  | 'NAO_ENVIADA_REINICIO';
+
+export type ContactoWaha = 'ATLETA' | 'PAI' | 'MAE' | 'STAFF' | 'TREINADOR' | 'ADMIN';
+
+export interface WahaConfig {
+  silencio: boolean;
+  silencioInicio: string;          // "HH:MM", hora de Lisboa
+  silencioFim: string;
+  reenvioManual: boolean;
+  emSilencioAgora?: boolean;       // só na resposta
+  alteradoPor?: string | null;
+  dataAlteracao?: string | null;   // "yyyy-MM-dd HH:mm"
+}
+
+export interface WahaTipo {
+  tipo: string;
+  rotulo: string;
+  publico: PublicoWaha;
+  canal: CanalWaha;
+  permiteMeta: boolean;
+  modelo: string | null;
+  modeloSugerido: string;
+  variaveis: string[];
+  exemplos: Record<string, string>;
+  staffTreinadores?: boolean;      // só com publico STAFF
+  staffAdmins?: boolean;          // ADMIN do clube (todas as contas ADMIN ativas)
+  idSessao: number | null;
+  sessaoNumero: string | null;
+  sessaoEstado: string | null;
+  sessaoRemovida: boolean;
+  alteradoPor: string | null;
+  dataAlteracao: string | null;
+}
+
+export interface WahaNotificacoes {
+  config: WahaConfig;
+  tipos: WahaTipo[];               // os 12, pela ordem do catálogo
+  semDestinatarios: boolean;
+  treinadoresSemNumero: number;     // contas TREINADOR ativas com equipa na época ativa sem número válido
+  adminsSemNumero: number;         // contas ADMIN ativas do clube sem número válido
+  clube: string | null;
+  link: string | null;
+}
+
+/** staffTreinadores/staffAdmins só nos tipos de staff; ausentes = mantêm-se. */
+export interface PedidoWahaTipo {
+  tipo: string;
+  canal: CanalWaha;
+  modelo: string | null;
+  idSessao: number | null;
+  staffTreinadores?: boolean;
+  staffAdmins?: boolean;
+}
+
+export interface WahaEnvio {
+  id: number;
+  idEvento: number;
+  dataCriacao: string;
+  tipo: string;
+  evento: string | null;
+  nome: string | null;
+  contacto: ContactoWaha | null;
+  numeroMascarado: string | null;
+  sessao: string | null;
+  estado: EstadoEnvioWaha;
+  erro: string | null;
+  dataEnvio: string | null;
+  dataEnviado: string | null;
+  dataEntregue: string | null;
+  dataLido: string | null;
+  tamanhoTexto: number | null;
+  reenvios: number;
+  reenviavel: boolean;
+}
+
+export const CANAL_TEXTO: Record<CanalWaha, string> = { WAHA: 'WAHA', META: 'Meta', NENHUM: 'Não enviar' };
+
+export const ESTADO_ENVIO_TEXTO: Record<EstadoEnvioWaha, string> = {
+  EM_FILA: 'Em fila',
+  EM_ESPERA: 'Em espera (silêncio)',
+  EM_ENVIO: 'A enviar',
+  A_ENVIAR: 'A enviar',
+  ENVIADO: 'Enviado (um visto)',
+  ENTREGUE: 'Entregue (dois vistos)',
+  LIDO: 'Lido',
+  FALHOU: 'Falhou',
+  SEM_WHATSAPP: 'Sem WhatsApp',
+  SEM_NUMERO: 'Sem número',
+  NUMERO_INVALIDO: 'Número inválido',
+  DUPLICADO: 'Duplicado',
+  INATIVO: 'Inativo',
+  SEM_SESSAO: 'Sem sessão',
+  SESSAO_NAO_LIGADA: 'Sessão não ligada',
+  NAO_ENVIADA_REINICIO: 'Não enviada (reinício)'
+};
+
+export const CONTACTO_TEXTO: Record<ContactoWaha, string> = {
+  ATLETA: 'Atleta', PAI: 'Pai', MAE: 'Mãe', STAFF: 'Staff', TREINADOR: 'Treinador', ADMIN: 'ADMIN'
+};

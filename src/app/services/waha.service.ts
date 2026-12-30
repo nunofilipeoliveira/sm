@@ -2,7 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AcaoWaha, WahaEstado, WahaSessao, WahaTeste } from '../pages/administracao/waha/wahaData';
+import {
+  AcaoWaha, PedidoWahaTipo, WahaConfig, WahaEnvio, WahaEstado, WahaNotificacoes, WahaSessao, WahaTeste, WahaTipo
+} from '../pages/administracao/waha/wahaData';
 
 /**
  * WhatsApp pela WAHA: um método por endpoint de WahaWS. Todos PUT, com o tenant na rota.
@@ -52,5 +54,29 @@ export class WahaService {
   /** Últimos 50 testes do clube, mais recentes primeiro. */
   getTestes(): Observable<WahaTeste[]> {
     return this.http.put<WahaTeste[]>(this.url + `getWahaTestes/${this.t}`, {}, { headers: this.headers });
+  }
+
+  // ===== Notificações (T1–T5) =====
+  /** Configuração por tipo, silêncio e reenvio, e avisos (sem destinatários, staff sem número). */
+  getNotificacoes(): Observable<WahaNotificacoes> {
+    return this.http.put<WahaNotificacoes>(this.url + `getWahaNotificacoes/${this.t}`, {}, { headers: this.headers });
+  }
+
+  setTipo(pedido: PedidoWahaTipo): Observable<WahaTipo> {
+    return this.http.put<WahaTipo>(this.url + `setWahaTipo/${this.t}`, pedido, { headers: this.headers });
+  }
+
+  setConfig(config: WahaConfig): Observable<WahaConfig> {
+    return this.http.put<WahaConfig>(this.url + `setWahaConfig/${this.t}`, config, { headers: this.headers });
+  }
+
+  /** Últimos 200 envios; tipo = um dos 12 ou TODOS. */
+  getEnvios(tipo: string): Observable<WahaEnvio[]> {
+    return this.http.put<WahaEnvio[]>(this.url + `getWahaEnvios/${this.t}/${encodeURIComponent(tipo)}`, {}, { headers: this.headers });
+  }
+
+  /** Reenvia uma linha ({ idEnvio }) ou as não enviadas de um evento ({ idEvento }). */
+  reenviar(pedido: { idEnvio: number } | { idEvento: number }): Observable<{ reenviados: number }> {
+    return this.http.put<{ reenviados: number }>(this.url + `reenviarWahaEnvios/${this.t}`, pedido, { headers: this.headers });
   }
 }

@@ -1,0 +1,355 @@
+<!-- Tipos de mensagem -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Tipos de mensagem</h5>
+            <div class="seccao-acoes">
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregar" (click)="carregar()">Atualizar</button>
+            </div>
+        </div>
+        <p class="text-muted small mb-2">
+            Escolha que avisos da aplicação também saem por WhatsApp, com que texto e a partir de que número.
+            Cada aviso sai por um só canal. As mudanças valem para os avisos seguintes.
+        </p>
+        <div class="alert alert-warning aw-aviso" role="note">
+            Só ative tipos para pessoas que aceitaram receber mensagens. Envios automáticos a muitos números aumentam o
+            risco de o WhatsApp bloquear o número de origem.
+        </div>
+
+        <div *ngIf="aCarregar && !dados" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erro" class="alert alert-danger" role="alert">
+            {{ erro }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregar()">Tentar de novo</a>
+        </div>
+
+        <ng-container *ngIf="dados">
+            <!-- Publicação num clique (R3) -->
+            <div *ngIf="publicacao as p" class="wn-publicacao" [class.wn-publicacao--waha]="p.canal === 'WAHA'">
+                <p class="mb-0">
+                    <ng-container *ngIf="p.canal === 'WAHA'">O aviso de micro ciclo publicado sai pela WAHA.</ng-container>
+                    <ng-container *ngIf="p.canal === 'META'">O aviso de micro ciclo publicado sai pela Meta (se estiver ligada no separador WhatsApp (Meta)).</ng-container>
+                    <ng-container *ngIf="p.canal === 'NENHUM'">O aviso de micro ciclo publicado não é enviado por WhatsApp.</ng-container>
+                </p>
+                <ng-container *ngIf="p.canal !== 'WAHA'">
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="!sessaoPublicacao || aPassarPublicacao"
+                        aria-describedby="wn-publicacao-nota" (click)="passarPublicacao()">
+                        <span *ngIf="aPassarPublicacao" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        Enviar a publicação pela WAHA
+                    </button>
+                    <span id="wn-publicacao-nota" class="sub-linha">
+                        {{ sessaoPublicacao ? 'Usa a sessão ' + formataNumero(sessaoPublicacao.numero) + (p.modelo?.trim() ? ' e o modelo gravado.' : ' e o modelo sugerido.') : 'Precisa de uma sessão ligada.' }}
+                    </span>
+                </ng-container>
+            </div>
+
+            <h6 class="wn-grupo">Avisos a atletas e pais</h6>
+            <p class="text-muted small mb-2">Vão para os contactos da lista de destinatários (Atleta, Pai, Mãe), mais abaixo.</p>
+            <div *ngIf="dados.semDestinatarios" class="alert alert-warning aw-aviso" role="note">
+                Sem destinatários configurados: estes avisos não vão para ninguém até adicionar atletas ou equipas à lista.
+            </div>
+            <ng-container *ngTemplateOutlet="listaTipos; context: { $implicit: tiposAtletas }"></ng-container>
+
+            <h6 class="wn-grupo">Avisos a treinadores e ADMIN</h6>
+            <p class="text-muted small mb-2">
+                Quando um atleta avisa que falta ou indica uma indisponibilidade. Vão para o telemóvel da ficha de staff
+                associada a cada conta. O motivo da falta nunca é enviado.
+            </p>
+            <div *ngIf="dados.treinadoresSemNumero > 0" class="alert alert-warning aw-aviso" role="note">
+                {{ dados.treinadoresSemNumero }} {{ dados.treinadoresSemNumero === 1 ? 'treinador' : 'treinadores' }} sem telemóvel válido na ficha de staff.
+            </div>
+            <div *ngIf="dados.adminsSemNumero > 0" class="alert alert-warning aw-aviso" role="note">
+                {{ dados.adminsSemNumero }} ADMIN sem telemóvel (associe a conta a uma ficha de staff para {{ dados.adminsSemNumero === 1 ? 'receber' : 'receberem' }}).
+            </div>
+            <ng-container *ngTemplateOutlet="listaTipos; context: { $implicit: tiposStaff }"></ng-container>
+        </ng-container>
+    </div>
+</div>
+
+<!-- Lista de tipos de um grupo, com o editor aberto por baixo do tipo -->
+<ng-template #listaTipos let-lista>
+    <ul class="wn-tipos">
+        <li *ngFor="let t of lista; trackBy: trackTipo" class="wn-tipo" [class.wn-tipo--aberto]="edicao?.tipo?.tipo === t.tipo">
+            <div class="wn-tipo-linha">
+                <div class="wn-tipo-texto">
+                    <span class="nome-linha">{{ t.rotulo }}</span>
+                    <span class="d-block mt-1">
+                        <span class="badge-estado" [ngClass]="canalClasse(t.canal)">{{ canalNome(t.canal) }}</span>
+                        <span *ngIf="t.canal === 'WAHA' && t.sessaoNumero && !t.sessaoRemovida" class="wn-de">de {{ formataNumero(t.sessaoNumero) }}</span>
+                        <span *ngIf="t.publico === 'STAFF' && t.canal === 'WAHA'" class="wn-de">para {{ gruposTexto(t) }}</span>
+                    </span>
+                    <span *ngIf="avisoSessao(t) as a" class="aw-nota-aviso d-block">{{ a }}</span>
+                    <span *ngIf="t.dataAlteracao" class="sub-linha">Alterado<ng-container *ngIf="t.alteradoPor"> por {{ t.alteradoPor }}</ng-container> em {{ dataTexto(t.dataAlteracao) }}</span>
+                </div>
+                <div class="acoes-linha">
+                    <button type="button" class="btn btn-outline-primary btn-sm" [id]="idTipo(t) + '-botao'"
+                        [disabled]="edicao?.aGravar" (click)="abrir(t)"
+                        [attr.aria-expanded]="edicao?.tipo?.tipo === t.tipo" [attr.aria-controls]="idTipo(t) + '-editor'">
+                        {{ edicao?.tipo?.tipo === t.tipo ? 'Fechar' : 'Configurar' }}<span class="visually-hidden">: {{ t.rotulo }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <form *ngIf="edicao?.tipo?.tipo === t.tipo && edicao as e" class="wn-editor" [id]="idTipo(t) + '-editor'"
+                (ngSubmit)="gravar()" (keydown.escape)="fechar()" novalidate>
+                <h6 class="visually-hidden" [id]="idTipo(t) + '-titulo'" tabindex="-1">Configurar: {{ t.rotulo }}</h6>
+
+                <fieldset class="wn-canal">
+                    <legend class="wn-legenda">Enviar por</legend>
+                    <div class="wn-canais">
+                        <label *ngFor="let c of canais(t)" class="wn-opcao" [class.wn-opcao--sel]="e.canal === c">
+                            <input type="radio" class="form-check-input wn-radio" [name]="idTipo(t) + '-canal'" [value]="c"
+                                [(ngModel)]="e.canal" [disabled]="e.aGravar">
+                            <span>{{ canalNome(c) }}</span>
+                        </label>
+                    </div>
+                    <span *ngIf="e.canal === 'META'" class="aw-nota">Usa o modelo aprovado da Meta e a lista de destinatários. O texto abaixo só conta na WAHA.</span>
+                    <span *ngIf="t.tipo === 'MICRO_CICLO_PUBLICADO' && e.canal === 'NENHUM'" class="aw-nota">Também deixa de sair pela Meta.</span>
+                </fieldset>
+
+                <ng-container *ngIf="e.canal === 'WAHA'">
+                    <div class="wn-campos">
+                        <div class="wn-campo">
+                            <label class="form-label" [for]="idTipo(t) + '-sessao'">Enviar a partir de</label>
+                            <select class="form-select" [id]="idTipo(t) + '-sessao'" [name]="idTipo(t) + '-sessao'" [(ngModel)]="e.idSessao"
+                                [disabled]="e.aGravar" [attr.aria-describedby]="idTipo(t) + '-sessao-aviso'">
+                                <option [ngValue]="null" disabled>Escolha a sessão</option>
+                                <option *ngFor="let s of sessoes" [ngValue]="s.id">
+                                    {{ formataNumero(s.numero) }}<ng-container *ngIf="s.nomeLigado"> ({{ s.nomeLigado }})</ng-container><ng-container *ngIf="s.estado !== 'WORKING'"> – {{ estadoSessaoTexto(s.estado) || 'estado desconhecido' }}</ng-container>
+                                </option>
+                            </select>
+                            <small [id]="idTipo(t) + '-sessao-aviso'" class="form-text">
+                                <ng-container *ngIf="sessoes.length === 0">Ainda não há sessões. Adicione uma em Sessões.</ng-container>
+                                <ng-container *ngIf="sessaoEscolhida(e) as s">
+                                    <span *ngIf="s.estado !== 'WORKING'" class="wn-aviso-campo">
+                                        Esta sessão não está ligada: as mensagens ficam em "Sessão não ligada" até a ligar e reenviar.
+                                    </span>
+                                </ng-container>
+                            </small>
+                        </div>
+                    </div>
+
+                    <fieldset *ngIf="t.publico === 'STAFF'" class="wn-grupos">
+                        <legend class="wn-legenda">Quem recebe</legend>
+                        <label class="wn-opcao" [class.wn-opcao--sel]="e.staffTreinadores">
+                            <input type="checkbox" class="form-check-input wn-radio" [name]="idTipo(t) + '-tr'" [(ngModel)]="e.staffTreinadores" [disabled]="e.aGravar">
+                            <span>Treinadores da equipa</span>
+                        </label>
+                        <label class="wn-opcao" [class.wn-opcao--sel]="e.staffAdmins">
+                            <input type="checkbox" class="form-check-input wn-radio" [name]="idTipo(t) + '-ad'" [(ngModel)]="e.staffAdmins" [disabled]="e.aGravar">
+                            <span>ADMIN do clube</span>
+                        </label>
+                        <span class="aw-nota">
+                            Treinadores: as contas de treinador ligadas à equipa. ADMIN do clube: todas as contas ADMIN ativas.
+                            Recebem no telemóvel da ficha de staff associada à conta. O motivo da falta nunca é enviado.
+                        </span>
+                    </fieldset>
+
+                    <!-- Modelo e pré-visualização lado a lado em ecrãs largos -->
+                    <div class="wn-modelo">
+                        <div class="wn-escrever">
+                            <div class="wn-modelo-topo">
+                                <label class="form-label mb-0" [for]="idTipo(t) + '-modelo'">Texto da mensagem</label>
+                                <button type="button" class="btn btn-link btn-sm" [disabled]="e.aGravar || e.modelo === t.modeloSugerido"
+                                    (click)="usarSugerido(e)">Usar o modelo sugerido</button>
+                            </div>
+                            <textarea #area class="form-control wn-area" rows="6" [id]="idTipo(t) + '-modelo'" [name]="idTipo(t) + '-modelo'"
+                                [(ngModel)]="e.modelo" [readonly]="e.aGravar"
+                                [class.is-invalid]="tamanho(e.modelo) > maxModelo || variavelDesconhecida(e)"
+                                [attr.aria-invalid]="tamanho(e.modelo) > maxModelo || variavelDesconhecida(e) ? 'true' : null"
+                                [attr.aria-describedby]="idTipo(t) + '-contador ' + idTipo(t) + '-vars'"></textarea>
+                            <small [id]="idTipo(t) + '-contador'" class="form-text aw-contador" [class.text-danger]="tamanho(e.modelo) > maxModelo">
+                                {{ tamanho(e.modelo) }} / {{ maxModelo }}
+                            </small>
+                            <div class="wn-vars" role="group" [attr.aria-labelledby]="idTipo(t) + '-vars'">
+                                <span class="wn-vars-titulo" [id]="idTipo(t) + '-vars'">Inserir no texto:</span>
+                                <button *ngFor="let v of t.variaveis" type="button" class="btn btn-sm wn-var" [disabled]="e.aGravar"
+                                    (click)="inserir(area, e, v)" [attr.aria-label]="'Inserir {' + v + '}'">{{ '{' + v + '}' }}</button>
+                            </div>
+                            <span class="aw-nota">Pode usar *negrito*, _itálico_, quebras de linha e emojis. Uma variável sem valor fica vazia.</span>
+                        </div>
+
+                        <div class="wn-previa" aria-live="polite">
+                            <span class="wn-previa-titulo">Pré-visualização, com valores de exemplo</span>
+                            <div class="wn-conversa">
+                                <div class="wn-balao" *ngIf="previsao(e).trim(); else vazio">{{ previsao(e) }}</div>
+                                <ng-template #vazio><div class="wn-balao wn-balao--vazio">Escreva o texto da mensagem.</div></ng-template>
+                            </div>
+
+                            <div class="wn-testar">
+                                <label class="form-label" [for]="idTipo(t) + '-numero'">Testar o modelo em</label>
+                                <div class="wn-testar-linha">
+                                    <input type="text" class="form-control" inputmode="tel" autocomplete="off" maxlength="20" placeholder="912 345 678"
+                                        [id]="idTipo(t) + '-numero'" [name]="idTipo(t) + '-numero'" [(ngModel)]="e.numeroTeste"
+                                        [class.is-invalid]="numeroTesteInvalido(e)" [attr.aria-invalid]="numeroTesteInvalido(e) ? 'true' : null"
+                                        [attr.aria-describedby]="idTipo(t) + '-numero-ajuda'">
+                                    <button type="button" class="btn btn-outline-primary" [disabled]="!podeTestar(e)" (click)="testar()">
+                                        <span *ngIf="e.aTestar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                                        {{ e.aTestar ? 'A enviar…' : 'Enviar teste' }}
+                                    </button>
+                                </div>
+                                <small [id]="idTipo(t) + '-numero-ajuda'" class="form-text" [class.text-danger]="numeroTesteInvalido(e)">
+                                    Envia a pré-visualização pela sessão escolhida, que tem de estar ligada. Conta para o limite de 10 testes por hora.
+                                </small>
+                                <div role="status" aria-live="polite">
+                                    <div *ngIf="e.teste" class="small mt-1" [class.text-success]="e.teste.ok" [class.text-danger]="!e.teste.ok">{{ e.teste.texto }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </ng-container>
+
+                <div class="wn-editor-fim">
+                    <div role="status" aria-live="polite" class="wn-erro">
+                        <span *ngIf="erroLocal(e) as m" class="text-danger small">{{ m }}</span>
+                        <span *ngIf="!erroLocal(e) && e.erro" class="text-danger small">{{ e.erro }}</span>
+                    </div>
+                    <div class="wn-botoes">
+                        <button type="submit" class="btn btn-primary" [disabled]="e.aGravar || !!erroLocal(e)">
+                            <span *ngIf="e.aGravar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                            {{ e.aGravar ? 'A gravar…' : 'Gravar' }}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" [disabled]="e.aGravar" (click)="fechar()">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </li>
+    </ul>
+</ng-template>
+
+<!-- Horário de silêncio e reenvio -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Horário de silêncio e reenvio</h5>
+            <span *ngIf="dados?.config?.emSilencioAgora" class="badge-estado badge-soft-info" role="status">Em silêncio agora</span>
+        </div>
+
+        <form *ngIf="dados" class="wn-config" (ngSubmit)="gravarConfig()" novalidate>
+            <div class="wn-interruptor">
+                <div class="form-check form-switch wn-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="wn-silencio" name="silencio"
+                        [(ngModel)]="config.silencio" [disabled]="aGravarConfig" aria-describedby="wn-silencio-ajuda">
+                    <label class="form-check-label" for="wn-silencio">Horário de silêncio</label>
+                </div>
+                <small id="wn-silencio-ajuda" class="form-text d-block">
+                    As mensagens geradas neste horário ficam em espera e saem quando acaba. Hora de Portugal continental.
+                </small>
+            </div>
+            <div class="wn-horas">
+                <div class="wn-campo-hora">
+                    <label class="form-label" for="wn-inicio">Das</label>
+                    <input id="wn-inicio" name="silencioInicio" type="time" class="form-control" [(ngModel)]="config.silencioInicio"
+                        [disabled]="aGravarConfig || !config.silencio" [class.is-invalid]="config.silencio && erroHoras"
+                        aria-describedby="wn-horas-erro">
+                </div>
+                <div class="wn-campo-hora">
+                    <label class="form-label" for="wn-fim">às</label>
+                    <input id="wn-fim" name="silencioFim" type="time" class="form-control" [(ngModel)]="config.silencioFim"
+                        [disabled]="aGravarConfig || !config.silencio" [class.is-invalid]="config.silencio && erroHoras"
+                        aria-describedby="wn-horas-erro">
+                </div>
+            </div>
+            <div id="wn-horas-erro" class="small text-danger" role="status" aria-live="polite">{{ erroHoras }}</div>
+
+            <div class="wn-interruptor">
+                <div class="form-check form-switch wn-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="wn-reenvio" name="reenvioManual"
+                        [(ngModel)]="config.reenvioManual" [disabled]="aGravarConfig" aria-describedby="wn-reenvio-ajuda">
+                    <label class="form-check-label" for="wn-reenvio">Reenvio manual</label>
+                </div>
+                <small id="wn-reenvio-ajuda" class="form-text d-block">
+                    Permite reenviar, nos Últimos envios, as mensagens que não saíram, até 7 dias depois.
+                </small>
+            </div>
+
+            <div class="wn-botoes">
+                <button type="submit" class="btn btn-primary" [disabled]="aGravarConfig || !configAlterada || !!erroHoras">
+                    <span *ngIf="aGravarConfig" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    {{ aGravarConfig ? 'A gravar…' : 'Gravar' }}
+                </button>
+                <button *ngIf="configAlterada" type="button" class="btn btn-outline-secondary" [disabled]="aGravarConfig" (click)="reporConfig()">Cancelar</button>
+            </div>
+            <div role="status" aria-live="polite">
+                <div *ngIf="erroConfig" class="small text-danger mt-2">{{ erroConfig }}</div>
+            </div>
+            <span *ngIf="alteracaoConfig" class="sub-linha mt-2">{{ alteracaoConfig }}</span>
+        </form>
+        <p *ngIf="!dados && !aCarregar && erro" class="text-muted mb-0">Disponível depois de carregar os tipos de mensagem.</p>
+    </div>
+</div>
+
+<!-- Últimos envios -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Últimos envios</h5>
+            <div class="seccao-acoes">
+                <label class="visually-hidden" for="wn-filtro">Tipo de mensagem</label>
+                <select id="wn-filtro" class="form-select form-select-sm wn-filtro" [(ngModel)]="filtro" (ngModelChange)="mudarFiltro()">
+                    <option value="TODOS">Todos os tipos</option>
+                    <option *ngFor="let t of tipos" [value]="t.tipo">{{ t.rotulo }}</option>
+                </select>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregarEnvios" (click)="carregarEnvios()">Atualizar</button>
+            </div>
+        </div>
+        <p class="text-muted small mb-3">
+            As 200 mensagens mais recentes dos avisos automáticos. Os números aparecem mascarados e o texto não fica visível.
+        </p>
+
+        <div *ngIf="aCarregarEnvios && envios.length === 0" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroEnvios" class="alert alert-danger" role="alert">
+            {{ erroEnvios }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarEnvios()">Tentar de novo</a>
+        </div>
+        <p *ngIf="!aCarregarEnvios && !erroEnvios && envios.length === 0" class="text-muted">
+            {{ filtro === 'TODOS' ? 'Ainda não houve envios. Ponha um tipo de mensagem em WAHA para começar.' : 'Sem envios deste tipo.' }}
+        </p>
+
+        <div *ngIf="envios.length > 0" class="table-responsive">
+            <table class="table table-sm wn-envios">
+                <caption class="visually-hidden">Últimos envios dos avisos pela WAHA</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Data</th>
+                        <th scope="col">Aviso</th>
+                        <th scope="col">Para</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col"><span class="visually-hidden">Ações</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let e of envios; trackBy: trackEnvio">
+                        <td class="aw-data">{{ dataTexto(e.dataCriacao) }}</td>
+                        <td>
+                            <span class="nome-linha">{{ rotuloTipo(e.tipo) }}</span>
+                            <span *ngIf="e.evento" class="sub-linha">{{ e.evento }}</span>
+                        </td>
+                        <td>
+                            <span class="nome-linha">{{ e.nome || '—' }}<ng-container *ngIf="e.contacto"> – {{ contactoTexto[e.contacto] || e.contacto }}</ng-container></span>
+                            <span class="sub-linha">{{ e.numeroMascarado || 'sem número' }}<ng-container *ngIf="e.sessao">, de {{ formataNumero(e.sessao) }}</ng-container></span>
+                        </td>
+                        <td>
+                            <span class="badge-estado" [ngClass]="estadoEnvioClasse(e.estado)">{{ estadoEnvioTexto(e.estado) }}</span>
+                            <span *ngIf="e.dataEntregue" class="sub-linha">Entregue às {{ hora(e.dataEntregue) }}</span>
+                            <span *ngIf="e.dataLido" class="sub-linha">Lido às {{ hora(e.dataLido) }}</span>
+                            <span *ngIf="e.erro" class="sub-linha aw-erro">{{ e.erro }}</span>
+                            <span *ngIf="e.reenvios > 0" class="sub-linha">Reenviada {{ e.reenvios === 1 ? '1 vez' : e.reenvios + ' vezes' }}</span>
+                        </td>
+                        <td>
+                            <div *ngIf="e.reenviavel && reenvioLigado" class="acoes-linha">
+                                <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="aReenviar.has('l' + e.id) || aReenviar.has('e' + e.idEvento)"
+                                    (click)="reenviar(e, false)" [attr.aria-label]="'Reenviar a mensagem para ' + (e.nome || 'este destinatário')">Reenviar</button>
+                                <button *ngIf="reenviarEventoN(e) as n" type="button" class="btn btn-link btn-sm" [disabled]="aReenviar.has('e' + e.idEvento)"
+                                    (click)="reenviar(e, true)">Reenviar as {{ n }} do aviso</button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
