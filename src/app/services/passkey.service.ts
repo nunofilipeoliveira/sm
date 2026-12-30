@@ -135,6 +135,20 @@ export class PasskeyService {
   /** Mensagem para uma falha de ativação (browser ou servidor). */
   mensagemErroAtivar(err: any): string {
     if (err?.name === 'InvalidStateError') { return 'Este aparelho já está ativado.'; }
+    // Erros do próprio aparelho/browser (antes de chegar ao servidor)
+    if (err?.name === 'NotAllowedError' || err?.name === 'AbortError') {
+      return 'A ativação foi cancelada ou o tempo terminou. Tente de novo. Se o pedido de impressão digital não apareceu, '
+        + 'confirme que o telemóvel tem bloqueio de ecrã (PIN, padrão ou impressão digital) configurado.';
+    }
+    if (err?.name === 'ConstraintError') {
+      return 'Este aparelho não tem bloqueio de ecrã nem impressão digital configurados. Configure-os nas definições do telemóvel e tente de novo.';
+    }
+    if (err?.name === 'NotSupportedError' || err?.name === 'TypeError') {
+      return 'Este browser não permite ativar. Abra a aplicação no Chrome (Android) ou no Safari (iPhone), e não dentro de outra aplicação.';
+    }
+    if (err?.name === 'SecurityError') {
+      return 'Este endereço não permite ativar. Abra a aplicação pelo endereço habitual do clube.';
+    }
     if (err instanceof HttpErrorResponse && (err.status === 400 || err.status === 409) && err.error?.message) {
       return err.error.message;
     }

@@ -1,0 +1,232 @@
+/* Secções empilhadas em cartões, como o separador WhatsApp (Meta); o resto vem de ../admin-seccao.css */
+.card + .card,
+.aw-aviso + .card {
+  margin-top: 16px;
+}
+
+.aw-aviso {
+  max-width: 70ch;
+  font-size: 0.9rem;
+}
+
+/* Estado do servidor: barra à esquerda verde quando ligada */
+.aw-estado {
+  padding: 14px 16px;
+  border: 1px solid var(--sm-line, #e1e5ec);
+  border-left: 4px solid var(--sm-line, #e1e5ec);
+  border-radius: var(--sm-r-ctrl, 6px);
+}
+
+.aw-estado.aw-ligado {
+  border-left-color: var(--sm-success, #3f8a4b);
+}
+
+.aw-erro {
+  max-width: 40ch;
+  word-break: break-word;
+}
+
+/* Sessões: uma linha por sessão; em ecrãs estreitos as ações passam para baixo */
+.aw-sessoes {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.aw-sessao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sm-line, #e1e5ec);
+}
+
+.aw-sessao:first-child {
+  border-top: 1px solid var(--sm-line, #e1e5ec);
+}
+
+.aw-sessao-texto {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.aw-numero-sessao {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.aw-nota-aviso {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #8a5f00;
+}
+
+/* Formulários em linha: campos e botão lado a lado, empilhados em ecrãs estreitos */
+.aw-teste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.aw-teste-campo {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+/* O botão alinha com o campo (por baixo da etiqueta) */
+.aw-teste > .btn {
+  margin: 0;
+  margin-top: calc(1.5em + 0.5rem);
+  min-height: 38px;
+}
+
+.aw-texto {
+  max-width: 640px;
+  margin: 8px 0 12px;
+}
+
+.aw-texto textarea {
+  white-space: pre-wrap;
+}
+
+.aw-contador {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.aw-envio > .btn {
+  margin: 0;
+}
+
+/* Passo de emparelhamento: o QR (ou o código) ao lado da instrução */
+.aw-par {
+  border-left: 4px solid var(--sm-info, #1d7f9c);
+}
+
+.aw-par h5:focus {
+  outline: none;
+}
+
+.aw-par h5:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.aw-par-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+/* Margem branca à volta do QR: sem ela alguns telemóveis não o leem */
+.aw-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 264px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--sm-line, #e1e5ec);
+  border-radius: var(--sm-r-ctrl, 6px);
+}
+
+.aw-qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.aw-codigo {
+  min-width: 0;
+  padding: 12px 20px;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: #343a40;
+  background: #f1f3f5;
+  border-radius: var(--sm-r-ctrl, 6px);
+  word-break: break-all;
+  user-select: all;
+}
+
+.aw-par-instrucao {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 60ch;
+}
+
+.aw-par-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.aw-par-botoes .btn,
+.aw-par-fim .btn,
+.aw-resultado .btn {
+  margin: 0;
+}
+
+.aw-par-espera {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+}
+
+/* Resultado do último teste */
+.aw-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.aw-data {
+  white-space: nowrap;
+}
+
+.aw-inicio {
+  max-width: 28ch;
+  word-break: break-word;
+}
+
+@media (max-width: 575.98px) {
+  .aw-teste-campo {
+    flex-basis: 100%;
+  }
+
+  .aw-teste > .btn,
+  .aw-envio > .btn {
+    margin-top: 0;
+    width: 100%;
+  }
+
+  .aw-sessao .acoes-linha {
+    justify-content: flex-start;
+  }
+
+  .aw-qr {
+    width: 100%;
+  }
+
+  .aw-codigo {
+    font-size: 1.6rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .aw-sessao .acoes-linha .btn,
+  .aw-par .btn {
+    min-height: 44px;
+  }
+}

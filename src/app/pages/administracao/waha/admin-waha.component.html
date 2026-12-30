@@ -1,0 +1,292 @@
+<!-- Aviso de risco (R20): sempre no topo -->
+<div class="alert alert-warning aw-aviso" role="note">
+    A WAHA usa o WhatsApp Web, não a API oficial da Meta. O WhatsApp pode bloquear o número se detetar envios em massa
+    ou mensagens não pedidas. Use um número dedicado, só para testes e mensagens a quem aceitou recebê-las.
+</div>
+
+<!-- Servidor WAHA -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Servidor WAHA</h5>
+            <div class="seccao-acoes">
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregarEstado" (click)="carregarEstado()">Atualizar</button>
+            </div>
+        </div>
+
+        <div *ngIf="!estado && !erroEstado" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroEstado" class="alert alert-danger" role="alert">
+            {{ erroEstado }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarEstado()">Tentar de novo</a>
+        </div>
+
+        <div *ngIf="estado" class="aw-estado" [class.aw-ligado]="estado.servidor === 'LIGADA'">
+            <div class="aw-estado-texto" role="status" aria-live="polite">
+                <span class="badge-estado" [ngClass]="servidorClasse()">{{ servidorTexto[estado.servidor] || estado.servidor }}</span>
+                <span *ngIf="estado.erro" class="sub-linha mt-1 aw-erro">{{ estado.erro }}</span>
+                <span *ngIf="estado.servidor === 'LIGADA'" class="sub-linha mt-1">{{ versaoTexto }}</span>
+                <span *ngIf="estado.servidor === 'NAO_CONFIGURADA'" class="sub-linha mt-1">
+                    Falta configurar o endereço e a chave da WAHA no servidor. Até lá, as ações ficam desativadas.
+                </span>
+                <span *ngIf="!estado.confirmacaoRececao" class="sub-linha">Sem confirmação de receção nesta instalação.</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sessões -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Sessões</h5>
+        </div>
+        <p class="text-muted small mb-3">
+            Cada sessão liga um telemóvel do clube à WAHA. O número da sessão é o que envia as mensagens.
+        </p>
+
+        <p *ngIf="estado && sessoes.length === 0" class="text-muted">
+            Ainda não há sessões. Adicione o número do telemóvel que vai enviar as mensagens.
+        </p>
+
+        <ul *ngIf="sessoes.length > 0" class="aw-sessoes">
+            <li *ngFor="let s of sessoes; trackBy: trackSessao" class="aw-sessao">
+                <div class="aw-sessao-texto">
+                    <span class="nome-linha aw-numero-sessao">{{ formataNumero(s.numero) }}</span>
+                    <span *ngIf="s.nomeLigado" class="sub-linha">{{ s.nomeLigado }}</span>
+                    <span class="d-block mt-1">
+                        <span *ngIf="s.estado" class="badge-estado" [ngClass]="estadoSessaoClasse(s.estado)">{{ estadoSessaoTexto(s.estado) }}</span>
+                        <span *ngIf="!s.estado" class="sub-linha">{{ ultimoConhecido(s) }}</span>
+                    </span>
+                    <span *ngIf="s.estado && s.dataEstado" class="sub-linha">Última alteração: {{ dataTexto(s.dataEstado) }}</span>
+                    <span class="sub-linha">Criada<ng-container *ngIf="s.criadoPor"> por {{ s.criadoPor }}</ng-container><ng-container *ngIf="s.dataCriacao"> em {{ dataTexto(s.dataCriacao) }}</ng-container></span>
+                    <div *ngIf="s.avisoNumero" class="aw-nota-aviso" role="note">
+                        O telemóvel ligado ({{ mascara(s.numero) }}) não é o número indicado ({{ mascara(s.numeroIndicado) }}).
+                    </div>
+                </div>
+                <div class="acoes-linha" [attr.aria-label]="'Ações da sessão ' + formataNumero(s.numero)" role="group">
+                    <span *ngIf="aAgir.has(s.id)" class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">A executar</span>
+                    </span>
+                    <button *ngIf="pode(s, 'EMPARELHAR')" type="button" class="btn btn-primary btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id) || par?.sessao?.id === s.id" (click)="abrirPar(s, 'QR')">Emparelhar</button>
+                    <button *ngIf="pode(s, 'INICIAR')" type="button" class="btn btn-outline-primary btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id)" (click)="executar(s, 'INICIAR')">Iniciar</button>
+                    <button *ngIf="pode(s, 'REINICIAR')" type="button" class="btn btn-outline-secondary btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id)" (click)="executar(s, 'REINICIAR')">Reiniciar</button>
+                    <button *ngIf="pode(s, 'PARAR')" type="button" class="btn btn-outline-secondary btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id)" (click)="executar(s, 'PARAR')">Parar</button>
+                    <button *ngIf="pode(s, 'RECRIAR')" type="button" class="btn btn-outline-primary btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id)" (click)="executar(s, 'RECRIAR')">Recriar</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                        [disabled]="desativado || aAgir.has(s.id)" (click)="executar(s, 'REMOVER')">Remover</button>
+                </div>
+            </li>
+        </ul>
+
+        <form class="aw-teste aw-nova" (ngSubmit)="adicionar()">
+            <div class="aw-teste-campo">
+                <label class="form-label" for="aw-waha-nova">Número do telemóvel a ligar</label>
+                <input id="aw-waha-nova" name="numeroNova" type="text" class="form-control" inputmode="tel" autocomplete="off"
+                    maxlength="20" placeholder="912 345 678" [(ngModel)]="numeroNova" #nova="ngModel"
+                    [class.is-invalid]="numeroNova.trim() && !numeroNovaValido && nova.touched"
+                    [attr.aria-invalid]="numeroNova.trim() && !numeroNovaValido && nova.touched ? 'true' : null"
+                    aria-describedby="aw-waha-nova-ajuda aw-waha-nova-erro">
+                <small id="aw-waha-nova-ajuda" class="form-text"
+                    [class.text-danger]="numeroNova.trim() && !numeroNovaValido && nova.touched">
+                    Telemóvel português de 9 dígitos começado por 9.
+                </small>
+            </div>
+            <div class="aw-teste-campo aw-metodo">
+                <label class="form-label" for="aw-waha-metodo">Como ligar</label>
+                <select id="aw-waha-metodo" name="metodoNova" class="form-select" [(ngModel)]="metodoNova">
+                    <option value="QR">Ler um QR code</option>
+                    <option value="CODIGO">Escrever um código no telemóvel</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" [disabled]="!numeroNovaValido || aAdicionar || desativado">
+                <span *ngIf="aAdicionar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                {{ aAdicionar ? 'A criar…' : 'Adicionar sessão' }}
+            </button>
+        </form>
+        <div id="aw-waha-nova-erro" class="small text-danger mt-2" role="status" aria-live="polite">{{ erroNova }}</div>
+    </div>
+</div>
+
+<!-- Passo de emparelhamento (um de cada vez) -->
+<div *ngIf="par as p" class="card aw-par">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5 id="aw-par-titulo" tabindex="-1">Ligar o telemóvel {{ formataNumero(p.sessao.numeroIndicado || p.sessao.numero) }}</h5>
+            <div class="seccao-acoes">
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fecharPar()">Fechar</button>
+            </div>
+        </div>
+
+        <div role="status" aria-live="polite">
+            <div *ngIf="p.aviso" class="alert alert-warning aw-aviso">{{ p.aviso }}</div>
+
+            <ng-container *ngIf="p.fase === 'A_CONSULTAR'">
+                <div *ngIf="p.estado !== 'SCAN_QR_CODE'" class="aw-par-espera">
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>A preparar a sessão no servidor WAHA…
+                </div>
+
+                <div *ngIf="p.estado === 'SCAN_QR_CODE' && p.metodo === 'QR'" class="aw-par-corpo">
+                    <div class="aw-qr">
+                        <img *ngIf="p.qr" [src]="p.qr" alt="QR code para ligar o WhatsApp">
+                        <span *ngIf="!p.qr" class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar o QR code</span></span>
+                    </div>
+                    <div class="aw-par-instrucao">
+                        <p class="mb-2">No telemóvel: WhatsApp → Dispositivos ligados → Ligar um dispositivo, e aponte para este código.</p>
+                        <p class="sub-linha mb-2">O QR code muda sozinho. A espera termina ao fim de 3 minutos.</p>
+                        <button type="button" class="btn btn-link btn-sm p-0" (click)="usarCodigo()">Prefiro escrever um código no telemóvel</button>
+                    </div>
+                </div>
+
+                <div *ngIf="p.estado === 'SCAN_QR_CODE' && p.metodo === 'CODIGO'" class="aw-par-corpo">
+                    <div class="aw-codigo" [attr.aria-label]="p.codigo ? 'Código ' + p.codigo : null">
+                        <ng-container *ngIf="p.codigo">{{ p.codigo }}</ng-container>
+                        <span *ngIf="!p.codigo" class="spinner-border text-danger" role="status"><span class="visually-hidden">A pedir o código</span></span>
+                    </div>
+                    <div class="aw-par-instrucao">
+                        <p class="mb-2">No telemóvel: WhatsApp → Dispositivos ligados → Ligar com número de telefone, e escreva este código.</p>
+                        <div class="aw-par-botoes">
+                            <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="p.aPedirCodigo" (click)="pedirCodigo()">Pedir novo código</button>
+                            <button type="button" class="btn btn-link btn-sm" (click)="usarQr()">Usar o QR code</button>
+                        </div>
+                    </div>
+                </div>
+            </ng-container>
+
+            <div *ngIf="p.fase !== 'A_CONSULTAR'" class="aw-par-fim">
+                <p class="mb-2" [class.fw-semibold]="p.fase === 'TEMPO'">{{ p.mensagem }}</p>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="aAgir.has(p.sessao.id) || desativado" (click)="tentarDeNovo()">Tentar de novo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mensagem de teste -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Mensagem de teste</h5>
+        </div>
+        <p class="text-muted small mb-3">
+            Envia o texto tal como o escrever, a partir de uma sessão ligada. Fica no registo dos testes.
+        </p>
+
+        <p *ngIf="estado && sessoesLigadas.length === 0" class="text-muted">
+            Nenhuma sessão está ligada. Ligue um telemóvel em Sessões para enviar um teste.
+        </p>
+
+        <form *ngIf="sessoesLigadas.length > 0" class="aw-envio" (ngSubmit)="enviarTeste()">
+            <div class="aw-teste">
+                <div class="aw-teste-campo">
+                    <label class="form-label" for="aw-waha-sessao">Enviar a partir de</label>
+                    <select id="aw-waha-sessao" name="idSessaoTeste" class="form-select" [(ngModel)]="idSessaoTeste">
+                        <option *ngIf="sessoesLigadas.length > 1" [ngValue]="null" disabled>Escolha a sessão</option>
+                        <option *ngFor="let s of sessoesLigadas" [ngValue]="s.id">{{ formataNumero(s.numero) }}<ng-container *ngIf="s.nomeLigado"> ({{ s.nomeLigado }})</ng-container></option>
+                    </select>
+                </div>
+                <div class="aw-teste-campo">
+                    <label class="form-label" for="aw-waha-numero">Enviar para</label>
+                    <input id="aw-waha-numero" name="numeroTeste" type="text" class="form-control" inputmode="tel" autocomplete="off"
+                        maxlength="20" placeholder="912 345 678" [(ngModel)]="numeroTeste" #numero="ngModel"
+                        [class.is-invalid]="numeroTeste.trim() && !numeroTesteValido && numero.touched"
+                        [attr.aria-invalid]="numeroTeste.trim() && !numeroTesteValido && numero.touched ? 'true' : null"
+                        aria-describedby="aw-waha-numero-ajuda">
+                    <small id="aw-waha-numero-ajuda" class="form-text"
+                        [class.text-danger]="numeroTeste.trim() && !numeroTesteValido && numero.touched">
+                        Telemóvel português de 9 dígitos começado por 9 (pode ter +351).
+                    </small>
+                </div>
+            </div>
+            <div class="aw-texto">
+                <label class="form-label" for="aw-waha-texto">Texto</label>
+                <textarea id="aw-waha-texto" name="textoTeste" class="form-control" rows="4" [(ngModel)]="textoTeste"
+                    [class.is-invalid]="tamanhoTexto > maxTexto" [attr.aria-invalid]="tamanhoTexto > maxTexto ? 'true' : null"
+                    aria-describedby="aw-waha-contador"></textarea>
+                <small id="aw-waha-contador" class="form-text aw-contador" [class.text-danger]="tamanhoTexto > maxTexto">
+                    {{ tamanhoTexto }} / {{ maxTexto }}<ng-container *ngIf="tamanhoTexto > maxTexto">: o texto tem mais de {{ maxTexto }} caracteres.</ng-container>
+                </small>
+            </div>
+            <button type="submit" class="btn btn-primary" [disabled]="!podeEnviar">
+                <span *ngIf="aEnviar" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                {{ aEnviar ? 'A enviar…' : 'Enviar teste' }}
+            </button>
+        </form>
+
+        <div role="status" aria-live="polite">
+            <div *ngIf="erroTeste" class="alert alert-danger mt-3 mb-0">{{ erroTeste }}</div>
+            <div *ngIf="ultimoTeste as t" class="aw-resultado mt-3">
+                <span>Teste para {{ t.numeroMascarado }}:</span>
+                <span class="badge-estado" [ngClass]="estadoTesteClasse(t.estado)">{{ estadoTesteTexto(t.estado) }}</span>
+                <span *ngIf="t.erro" class="sub-linha aw-erro">{{ t.erro }}</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregarTestes" (click)="carregarTestes()">Atualizar</button>
+            </div>
+        </div>
+        <p class="sub-linha mt-3 mb-0">Se a pessoa desligou as confirmações de leitura, o estado fica em «Entregue».</p>
+    </div>
+</div>
+
+<!-- Últimos testes -->
+<div class="card">
+    <div class="card-body">
+        <div class="seccao-topo">
+            <h5>Últimos testes</h5>
+            <div class="seccao-acoes">
+                <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="aCarregarTestes" (click)="carregarTestes()">Atualizar</button>
+            </div>
+        </div>
+        <p class="text-muted small mb-3">Os 50 testes mais recentes do clube.</p>
+
+        <div *ngIf="aCarregarTestes && testes.length === 0" class="carregar">
+            <div class="spinner-border text-danger" role="status"><span class="visually-hidden">A carregar</span></div>
+        </div>
+        <div *ngIf="erroTestes" class="alert alert-danger" role="alert">
+            {{ erroTestes }}
+            <a href="javascript:void(0)" class="ms-2" (click)="carregarTestes()">Tentar de novo</a>
+        </div>
+        <p *ngIf="!aCarregarTestes && !erroTestes && testes.length === 0" class="text-muted">
+            Ainda não houve testes. Envie um a partir de uma sessão ligada.
+        </p>
+
+        <div *ngIf="testes.length > 0" class="table-responsive">
+            <table class="table table-sm aw-testes">
+                <caption class="visually-hidden">Últimos testes pela WAHA</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Data</th>
+                        <th scope="col">De / para</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Texto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let t of testes; trackBy: trackTeste">
+                        <td class="aw-data">
+                            {{ dataTexto(t.dataEnvio) }}
+                            <span *ngIf="t.utilizador" class="sub-linha">por {{ t.utilizador }}</span>
+                        </td>
+                        <td>
+                            <span class="nome-linha">{{ t.numeroMascarado }}</span>
+                            <span class="sub-linha">de {{ formataNumero(t.sessao) || '—' }}</span>
+                        </td>
+                        <td>
+                            <span class="badge-estado" [ngClass]="estadoTesteClasse(t.estado)">{{ estadoTesteTexto(t.estado) }}</span>
+                            <span *ngIf="t.dataEntregue" class="sub-linha">Entregue às {{ hora(t.dataEntregue) }}</span>
+                            <span *ngIf="t.dataLido" class="sub-linha">Lido às {{ hora(t.dataLido) }}</span>
+                            <span *ngIf="t.erro" class="sub-linha aw-erro">{{ t.erro }}</span>
+                        </td>
+                        <td class="aw-inicio">
+                            {{ t.inicioTexto || '—' }}<ng-container *ngIf="t.inicioTexto && t.tamanhoTexto > 30">…</ng-container>
+                            <span class="sub-linha">{{ t.tamanhoTexto }} caracteres</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -11,6 +11,7 @@ import { AdminBalneariosComponent } from './balnearios/admin-balnearios.componen
 import { AdminImportarComponent } from './importar/admin-importar.component';
 import { AdminPerfisComponent } from './perfis/admin-perfis.component';
 import { AdminWhatsappComponent } from './whatsapp/admin-whatsapp.component';
+import { AdminWahaComponent } from './waha/admin-waha.component';
 
 // Contentor da Administração: cada separador é um componente independente, carregado só quando aberto.
 // No futuro cada secção pode ser ligada/desligada por tenant com um *ngIf aqui.
@@ -18,7 +19,7 @@ import { AdminWhatsappComponent } from './whatsapp/admin-whatsapp.component';
   selector: 'app-administracao',
   standalone: true,
   imports: [CommonModule, AdminUtilizadoresComponent, AdminAtletasComponent, AdminStaffComponent, AdminEpocaComponent, AdminFuncionalidadesComponent,
-    AdminBalneariosComponent, AdminImportarComponent, AdminPerfisComponent, AdminWhatsappComponent],
+    AdminBalneariosComponent, AdminImportarComponent, AdminPerfisComponent, AdminWhatsappComponent, AdminWahaComponent],
   templateUrl: './administracao.component.html',
   styleUrls: ['./administracao.component.css']
 })
@@ -31,7 +32,8 @@ export class AdministracaoComponent implements OnInit {
     { id: 'funcionalidades', texto: 'Funcionalidades' },
     { id: 'perfis', texto: 'Perfis e permissões' },
     { id: 'importar', texto: 'Importar' },
-    { id: 'whatsapp', texto: 'WhatsApp' }
+    { id: 'whatsapp', texto: 'WhatsApp (Meta)' },
+    { id: 'waha', texto: 'WhatsApp (WAHA)' }
   ];
   private readonly comBalnearios = [...this.base, { id: 'balnearios' as const, texto: 'Balneários' }];
 
@@ -44,8 +46,8 @@ export class AdministracaoComponent implements OnInit {
   // P1: o separador "Balneários" só existe com MICRO_CICLO ligado
   get seccoes(): { id: EstadoAdministracao['seccao']; texto: string }[] {
     const lista = this.funcionalidadeService.ativa(MICRO_CICLO) ? this.comBalnearios : this.base;
-    // "Importar" e "WhatsApp" só para super-utilizadores (o backend também recusa)
-    return this.loginService.isSuperUtilizador() ? lista : lista.filter(s => s.id !== 'importar' && s.id !== 'whatsapp');
+    // "Importar" e os dois "WhatsApp" só para super-utilizadores (o backend também recusa)
+    return this.loginService.isSuperUtilizador() ? lista : lista.filter(s => s.id !== 'importar' && s.id !== 'whatsapp' && s.id !== 'waha');
   }
 
   get seccao(): EstadoAdministracao['seccao'] {
