@@ -10,10 +10,15 @@
     "lint": "ng lint",
     "install:clean": "rm -rf node_modules/ && rm -rf package-lock.json && npm install && npm start",
     "build:hcmaia": "ng build --configuration=hcmaia",
+    "postbuild:hcmaia": "node scripts/og-meta.js hcmaia",
     "build:advalongo": "ng build --configuration=advalongo",
+    "postbuild:advalongo": "node scripts/og-meta.js advalongo",
     "build:cis": "ng build --configuration=cis",
+    "postbuild:cis": "node scripts/og-meta.js cis",
     "build:superpatins": "ng build --configuration=superpatins",
-    "build:aaespinho": "ng build --configuration=aaespinho"
+    "postbuild:superpatins": "node scripts/og-meta.js superpatins",
+    "build:aaespinho": "ng build --configuration=aaespinho",
+    "postbuild:aaespinho": "node scripts/og-meta.js aaespinho"
   },
   "private": true,
   "dependencies": {
