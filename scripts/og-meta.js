@@ -15,7 +15,7 @@ const imagem = url + 'og-' + clube + '.png';
 fs.copyFileSync(path.join(__dirname, '..', 'src', 'assets', 'img', 'og', 'og-' + clube + '.png'),
   path.join(dist, 'og-' + clube + '.png'));
 const titulo = NOMES[clube] + ' · SM Sports Management';
-const descricao = 'Treinos, convocatórias e presenças da equipa.';
+const descricao = 'SM Sports Management';
 const tags = [
   ['property', 'og:type', 'website'], ['property', 'og:site_name', 'SM Sports Management'],
   ['property', 'og:title', titulo], ['property', 'og:description', descricao], ['property', 'og:url', url],
