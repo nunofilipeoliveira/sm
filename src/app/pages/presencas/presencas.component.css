@@ -465,6 +465,101 @@ thead .col-dia a:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* presencas-outros-escaloes: seletor ao lado do período */
+.barra-grupos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  max-width: 100%;
+}
+
+/* Colunas de treinos de outro escalão: fundo listrado e marca em texto (não depende só da cor) */
+.presencas-table .col-outro {
+  background: repeating-linear-gradient(135deg, var(--sm-surface) 0 6px, var(--sm-surface-2) 6px 12px);
+}
+
+thead .col-outro {
+  border-top: 3px dashed var(--sm-ink-3);
+  vertical-align: top;
+}
+
+.col-outro-data {
+  display: block;
+  color: var(--sm-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.col-outro-escalao {
+  display: block;
+  max-width: 72px;
+  margin: 2px auto 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--sm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-outro-marca {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px dashed var(--sm-ink-3);
+  border-radius: var(--sm-r-ctrl);
+  font-size: 0.65rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sm-ink-2);
+  white-space: nowrap;
+}
+
+/* Resumo: escalões do atleta por baixo do nome */
+.escaloes-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 2px 0 0 36px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--sm-ink-2);
+  white-space: normal;
+}
+
+.escaloes-botao {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.linha-escaloes > td {
+  background: var(--sm-surface-2) !important;
+  padding: 6px 8px 10px 44px;
+}
+
+.tabela-escaloes {
+  max-width: 560px;
+  font-size: 0.8rem;
+}
+
+.tabela-escaloes th,
+.tabela-escaloes td {
+  position: static;
+  background: transparent !important;
+  box-shadow: none;
+  padding: 3px 8px;
+}
+
+.tabela-escaloes .col-num {
+  min-width: 44px;
+}
+
+.nota-escaloes {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--sm-ink-2);
+}
+
 @media (max-width: 575.98px) {
   .barra-periodo,
   .barra-direita {
@@ -486,5 +581,13 @@ thead .col-dia a:hover {
 
   .datas-grelha > div {
     width: 100%;
+  }
+
+  .escaloes-linha {
+    margin-left: 0;
+  }
+
+  .linha-escaloes > td {
+    padding-left: 8px;
   }
 }

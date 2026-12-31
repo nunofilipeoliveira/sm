@@ -21,6 +21,7 @@ export class PresencaService {
   URLisPresencabyEquipaDataHora = environment.apiUrl + "/sm/isPresencabyEquipaDataHora/";
   URLDeletePresenca = environment.apiUrl + "/sm/eliminarPresenca/";
   URLResumoDashboard = environment.apiUrl + "/sm/dashboard/resumoTreinos/";
+  URLPresencasOutros = environment.apiUrl + "/sm/getPresencasOutrosEscaloes/";
 
 
   parmJson: string = ""
@@ -228,6 +229,12 @@ export class PresencaService {
   getResumoDashboard(idEquipa: number, periodo: PeriodoDashboard): Observable<DashboardTreinosData> {
     const headers = { 'Content-Type': 'application/json' };
     return this.http.put<DashboardTreinosData>(this.URLResumoDashboard + environment.tenant_id + '/' + idEquipa + '/' + periodo, {}, { headers });
+  }
+
+  // presencas-outros-escaloes: treinos noutras equipas da mesma época dos atletas do plantel (datas YYYYMMDD ou 1/1 = todos)
+  getPresencasOutrosEscaloes(parmDataInicio: string, parmDataFim: string, parmIdEquipa: number): Observable<PresencaData[]> {
+    const headers = { 'Content-Type': 'application/json' };
+    return this.http.put<PresencaData[]>(this.URLPresencasOutros + environment.tenant_id + '/' + parmIdEquipa + '/' + parmDataInicio + '/' + parmDataFim, {}, { headers });
   }
 
 }

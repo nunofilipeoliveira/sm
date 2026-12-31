@@ -32,7 +32,24 @@ export interface LinhaQuadro {
   count_falta_justificada: number;
   count_falta_lesao: number;
   count_falta_fisico?: number; // presenca-fisico
+  escaloes?: EscalaoLinha[]; // presencas-outros-escaloes: decomposição por equipa
+  aberta?: boolean;          // presencas-outros-escaloes: "Por escalão" aberto
 
+}
+
+/** presencas-outros-escaloes: opção do seletor "Escalões" */
+export type OpcaoEscaloes = 'neste' | 'ambos' | 'outros';
+
+/** presencas-outros-escaloes: contagens de um atleta numa equipa */
+export interface EscalaoLinha {
+  idEquipa: number;
+  nome: string;
+  propria: boolean; // equipa ativa
+  p: number;
+  fj: number;
+  fi: number;
+  fl: number;
+  registos: number;
 }
 
 export interface TreinosDados {
@@ -95,6 +112,16 @@ export class PresencasComponent implements OnInit {
 
   modoResumo: boolean = true;
 
+  // presencas-outros-escaloes: estado só do componente (não é guardado)
+  escaloes: OpcaoEscaloes = 'neste';
+  /** Treinos da equipa ativa; this.presencas passa a ser as colunas mostradas */
+  presencasEquipa: PresencaData[] = [];
+  /** Treinos noutras equipas do período carregado (null = ainda não pedidos) */
+  presencasOutros: PresencaData[] | null = null;
+  periodoIni: string = '';
+  periodoFim: string = '';
+  erroOutros: boolean = false;
+
   /** Descrição do período efetivamente carregado do backend (usada no PDF) */
   periodoDescricao: string = 'Todos os períodos';
 
@@ -129,13 +156,19 @@ export class PresencasComponent implements OnInit {
         }
       }
 
-      console.log("carregar Quadro:", i, this.presencas[i]);
-      if (this.presencas[i].staffPresenca != undefined) {
-        for (let z = 0; z < this.presencas[i].staffPresenca.length; z++) {
+    }
 
-          const jogadortmp = this.linhasQuadroStaff.filter(staffQuadro => staffQuadro.nomeJogador == this.presencas[i].staffPresenca[z].nome_staff);
+    // presencas-outros-escaloes: o staff conta só os treinos da equipa ativa; em "Só noutros" as colunas
+    // mostradas não têm staff, por isso usa-se presencasEquipa (no detalhe o staff fica oculto nessa opção)
+    const colunasStaff = this.escaloes === 'outros' ? this.presencasEquipa : this.presencas;
+    for (let i = 0; i < colunasStaff.length; i++) {
+      console.log("carregar Quadro:", i, colunasStaff[i]);
+      if (colunasStaff[i].staffPresenca != undefined) {
+        for (let z = 0; z < colunasStaff[i].staffPresenca.length; z++) {
+
+          const jogadortmp = this.linhasQuadroStaff.filter(staffQuadro => staffQuadro.nomeJogador == colunasStaff[i].staffPresenca[z].nome_staff);
           if (jogadortmp.length == 0) {
-            const linhaAlteta: LinhaQuadro = { nomeJogador: this.presencas[i].staffPresenca[z].nome_staff, idJogador: this.presencas[i].staffPresenca[z].id_staff, presenca_treino: [], count_treinos: 0, count_presenca: 0, count_falta_injustificada: 0, count_falta_justificada: 0, count_falta_lesao: 0 }
+            const linhaAlteta: LinhaQuadro = { nomeJogador: colunasStaff[i].staffPresenca[z].nome_staff, idJogador: colunasStaff[i].staffPresenca[z].id_staff, presenca_treino: [], count_treinos: 0, count_presenca: 0, count_falta_injustificada: 0, count_falta_justificada: 0, count_falta_lesao: 0 }
             this.linhasQuadroStaff.push(linhaAlteta);
           }
         }
@@ -189,6 +222,9 @@ export class PresencasComponent implements OnInit {
               break;
           }
           this.linhasQuadro[i].presenca_treino[z].presenca = jogadortmp[0].estado;
+          if (this.escaloes !== 'neste') {
+            this.acumulaEscalao(this.linhasQuadro[i], this.presencas[z], jogadortmp[0].estado);
+          }
           // presenca-fisico: faltas ao físico (não mudam as contagens da pista)
           const celula = this.linhasQuadro[i].presenca_treino[z];
           celula.fisico = textoFisicos(jogadortmp[0]) ? " | " + textoFisicos(jogadortmp[0]) : "";
@@ -202,18 +238,23 @@ export class PresencasComponent implements OnInit {
 
     }
 
+    // presencas-outros-escaloes: equipa ativa primeiro, depois por nº de registos
+    for (const linha of this.linhasQuadro) {
+      linha.escaloes?.sort((a, b) => Number(b.propria) - Number(a.propria) || b.registos - a.registos);
+    }
+
     console.log("LinhasQuadro: Final", this.linhasQuadro);
 
     console.log("Inicio Quadro Staff", this.linhasQuadroStaff);
 
     //linhas quadro Staf
     for (let i = 0; i < this.linhasQuadroStaff.length; i++) {
-      for (let z = 0; z < this.presencas.length; z++) {
+      for (let z = 0; z < colunasStaff.length; z++) {
         const tmpTreino: TreinosDados = { dia: "", presenca: "", motivo: "", estilo_presenca: "", presenca_1letra: "" };
         this.linhasQuadroStaff[i].presenca_treino.push(tmpTreino);
-        this.linhasQuadroStaff[i].presenca_treino[z].dia = this.presencas[z].data.toString();
-        if (this.presencas[z].staffPresenca != undefined) {
-          const jogadortmp = this.presencas[z].staffPresenca.filter(atletaTreino => atletaTreino.id_staff == this.linhasQuadroStaff[i].idJogador);
+        this.linhasQuadroStaff[i].presenca_treino[z].dia = colunasStaff[z].data.toString();
+        if (colunasStaff[z].staffPresenca != undefined) {
+          const jogadortmp = colunasStaff[z].staffPresenca.filter(atletaTreino => atletaTreino.id_staff == this.linhasQuadroStaff[i].idJogador);
           console.log("Staff 2");
           if (jogadortmp.length == 0) {
             this.linhasQuadroStaff[i].presenca_treino[z].motivo = ""
@@ -518,6 +559,72 @@ export class PresencasComponent implements OnInit {
     }
 
 
+    // presencas-outros-escaloes: novo período, os treinos noutros escalões voltam a ser pedidos se precisos
+    this.periodoIni = parmDataInicio;
+    this.periodoFim = parmDataFim;
+    this.presencasOutros = null;
+    this.erroOutros = false;
+
+    this.presencaService.getPresencasByDatas(parmDataInicio, parmDataFim, this.equipaService.getEquipa().id).subscribe(
+      {
+        next: data => {
+          // resposta de um período anterior (o utilizador mudou entretanto): ignora
+          if (this.periodoIni !== parmDataInicio || this.periodoFim !== parmDataFim) { return; }
+          // sem registos o backend devolve [null]
+          this.presencasEquipa = ((data ?? []) as PresencaData[]).filter(p => p != null);
+          this.aplicarEscaloes();
+          console.log("LoginComponent | carregou presencas, LinhasQuadro", this.linhasQuadro);
+        },
+        error: error => {
+          if (this.periodoIni !== parmDataInicio || this.periodoFim !== parmDataFim) { return; }
+          console.log("LoginComponent | Serviço Login Erro!!");
+          this.spinner = false;
+          this.erroCarregar = true;
+        }
+      });
+
+  }
+
+  // ---- presencas-outros-escaloes ----
+
+  onEscaloesChange() {
+    this.erroOutros = false;
+    this.aplicarEscaloes();
+  }
+
+  tentarOutrosDeNovo() {
+    this.escaloes = 'ambos';
+    this.onEscaloesChange();
+  }
+
+  /** Pede os treinos noutros escalões só uma vez por período; depois monta o quadro */
+  aplicarEscaloes() {
+    if (this.escaloes === 'neste' || this.presencasOutros !== null) {
+      this.montarQuadro();
+      return;
+    }
+    this.spinner = true;
+    const ini = this.periodoIni;
+    const fim = this.periodoFim;
+    this.presencaService.getPresencasOutrosEscaloes(ini, fim, this.equipaService.getEquipa().id).subscribe({
+      next: data => {
+        if (ini !== this.periodoIni || fim !== this.periodoFim) { return; } // resposta de um período anterior
+        this.presencasOutros = (data ?? []).filter(p => p != null);
+        this.montarQuadro();
+      },
+      error: () => {
+        if (ini !== this.periodoIni || fim !== this.periodoFim) { return; }
+        console.log("PresencasComponent | Erro ao carregar treinos noutros escalões");
+        // nunca mostrar números de uma opção sem os dados dessa opção
+        this.erroOutros = true;
+        this.escaloes = 'neste';
+        this.montarQuadro();
+      }
+    });
+  }
+
+  /** Escolhe as colunas conforme a opção e recalcula o quadro (com 'neste' é igual ao de sempre) */
+  montarQuadro() {
     //limpar quadro
     while (this.linhasQuadro.length) {
       this.linhasQuadro.pop();
@@ -531,40 +638,71 @@ export class PresencasComponent implements OnInit {
       this.count_presenca_por_treino.pop();
     }
 
+    const outros = this.presencasOutros ?? [];
+    if (this.escaloes === 'ambos') {
+      this.presencas = [...this.presencasEquipa, ...outros]
+        .sort((a, b) => a.data - b.data || (a.hora ?? '').localeCompare(b.hora ?? '') || a.id - b.id);
+    } else if (this.escaloes === 'outros') {
+      this.presencas = [...outros];
+    } else {
+      this.presencas = [...this.presencasEquipa];
+    }
 
-    this.presencaService.getPresencasByDatas(parmDataInicio, parmDataFim, this.equipaService.getEquipa().id).subscribe(
-      {
-        next: data => {
-          this.presencas = data;
-          if (data != null) {
-            if (this.presencas[0] != null) {
-              this.loadQuadro();
-              this.filtrarTabela(); // mantém a pesquisa ao mudar de período
-              this.spinner = false;
-              this.semRegistos = false;
-            } else {
-              this.spinner = false;
-              this.semRegistos = true;
-              console.log("LoginComponent | sem registos!");
-            }
-          } else {
-            this.spinner = false;
-            this.semRegistos = true;
-            console.log("LoginComponent | sem registos");
-          }
+    this.semRegistos = this.presencas.length === 0;
+    if (!this.semRegistos) {
+      this.loadQuadro();
+    }
+    this.filtrarTabela(); // mantém a pesquisa ao mudar de período
+    this.spinner = false;
+  }
 
-          console.log("LoginComponent | carregou presencas, LinhasQuadro", this.linhasQuadro);
+  private acumulaEscalao(linha: LinhaQuadro, presenca: PresencaData, estado: string) {
+    linha.escaloes ??= [];
+    let escalao = linha.escaloes.find(e => e.idEquipa == presenca.id_escalao);
+    if (!escalao) {
+      escalao = { idEquipa: presenca.id_escalao, nome: presenca.escalao_descricao, propria: !this.outroEscalao(presenca), p: 0, fj: 0, fi: 0, fl: 0, registos: 0 };
+      linha.escaloes.push(escalao);
+    }
+    switch (estado) {
+      case "Presente": escalao.p++; break;
+      case "Ausente (Avisou)": escalao.fj++; break;
+      case "Ausente (Não Avisou)": escalao.fi++; break;
+      case "Lesão": escalao.fl++; break;
+    }
+    escalao.registos = escalao.p + escalao.fj + escalao.fi + escalao.fl;
+  }
 
+  outroEscalao(presenca: PresencaData): boolean {
+    return Number(presenca.id_escalao) !== Number(this.equipaService.getEquipa().id);
+  }
 
+  /** Há colunas de outros escalões no quadro */
+  get temColunasOutro(): boolean {
+    return this.escaloes !== 'neste' && this.presencas.some(p => this.outroEscalao(p));
+  }
 
-        },
-        error: error => {
-          console.log("LoginComponent | Serviço Login Erro!!");
-          this.spinner = false;
-          this.erroCarregar = true;
-        }
-      });
+  /** Escalões com registos do atleta, só com os que contam */
+  escaloesComRegistos(linha: LinhaQuadro): EscalaoLinha[] {
+    return (linha.escaloes ?? []).filter(e => e.registos > 0);
+  }
 
+  /** "Sub-15 · Sub-17 (3)": a equipa ativa sem número, as outras com o nº de registos */
+  textoEscaloes(linha: LinhaQuadro): string {
+    return this.escaloesComRegistos(linha).map(e => e.propria ? e.nome : `${e.nome} (${e.registos})`).join(' · ');
+  }
+
+  /** Mesma regra de taxa(): presenças sobre treinos convocados, sem lesões */
+  taxaEscalao(e: EscalaoLinha): number | null {
+    const total = e.p + e.fj + e.fi;
+    return total > 0 ? e.p / total * 100 : null;
+  }
+
+  /** Faixa "Treinos": só a equipa ativa, presentes contados como sempre */
+  presentesFaixa(i: number): number {
+    if (this.escaloes === 'neste') {
+      return this.count_presenca_por_treino[i] || 0;
+    }
+    return (this.presencasEquipa[i]?.jogadoresPresenca ?? []).filter(j => j.estado === 'Presente').length;
   }
 
   /**
@@ -597,7 +735,8 @@ export class PresencasComponent implements OnInit {
     const treinos: AttendanceTreinoPdf[] = (this.presencas || []).map((presenca) => ({
       id: presenca.id,
       data: this.formatarDataCurta(presenca.data),
-      hora: presenca.hora
+      hora: presenca.hora,
+      escalao: this.escaloes !== 'neste' && this.outroEscalao(presenca) ? presenca.escalao_descricao : undefined
     }));
 
     const paraLinha = (linha: LinhaQuadro, staff: boolean): AttendanceRowPdf => ({
@@ -611,6 +750,7 @@ export class PresencasComponent implements OnInit {
       faltaInjustificada: linha.count_falta_injustificada,
       faltaLesao: linha.count_falta_lesao,
       faltasFisico: linha.count_falta_fisico ?? 0,
+      escaloes: !staff && this.escaloes !== 'neste' ? this.textoEscaloes(linha) : undefined,
       celulas: (linha.presenca_treino || []).map((treino) => ({
         letra: treino.presenca_1letra || '',
         estado: treino.presenca || '',
@@ -631,8 +771,10 @@ export class PresencasComponent implements OnInit {
       treinos: treinos,
       contagensPorTreino: [...(this.count_presenca_por_treino || [])],
       atletas: (this.presencasFiltradas || []).map((linha) => paraLinha(linha, false)),
-      staff: (this.presencasStaffFiltradas || []).map((linha) => paraLinha(linha, true)),
-      comFisico: this.comFisico
+      // presencas-outros-escaloes: como no ecrã, sem staff no detalhe com "Só noutros"
+      staff: !this.modoResumo && this.escaloes === 'outros' ? [] : (this.presencasStaffFiltradas || []).map((linha) => paraLinha(linha, true)),
+      comFisico: this.comFisico,
+      escaloesOpcao: this.escaloes === 'ambos' ? 'neste e noutros' : this.escaloes === 'outros' ? 'só noutros' : undefined
     };
   }
 

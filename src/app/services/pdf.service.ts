@@ -72,6 +72,7 @@ export interface AttendanceTreinoPdf {
   id: number;
   data: string; // dd/mm
   hora: string;
+  escalao?: string; // presencas-outros-escaloes: só nas colunas de outro escalão
 }
 
 /** Linha (atleta ou staff) apresentada no PDF */
@@ -86,6 +87,7 @@ export interface AttendanceRowPdf {
   faltaInjustificada: number;
   faltaLesao: number;
   faltasFisico?: number; // presenca-fisico
+  escaloes?: string;     // presencas-outros-escaloes: "Sub-15 · Sub-17 (3)"
   celulas: AttendanceCellPdf[];
 }
 
@@ -104,6 +106,7 @@ export interface AttendanceExportData {
   atletas: AttendanceRowPdf[];
   staff: AttendanceRowPdf[];
   comFisico?: boolean; // presenca-fisico: há estados de físico no período
+  escaloesOpcao?: string; // presencas-outros-escaloes: "neste e noutros" / "só noutros"; sem valor = só neste
   /** Mantido por compatibilidade, mas já não é apresentado no PDF */
   filtrosAtletas?: string[];
 }
@@ -580,6 +583,9 @@ export class PdfService {
     const chips: string[] = [];
     chips.push(chip('Período: ' + d.periodo, '#eef2ff', '#4338ca', '#c7d2fe'));
     chips.push(chip(d.modoResumo ? 'Modo resumo' : 'Modo detalhe', '#ecfdf5', '#047857', '#a7f3d0'));
+    if (d.escaloesOpcao) {
+      chips.push(chip('Escalões: ' + d.escaloesOpcao, '#fff7ed', '#9a3412', '#fed7aa'));
+    }
 
     const taxas = d.atletas.map((a) => this.taxaPresenca(a)).filter((t): t is number => t !== null);
     const taxaMedia = taxas.length > 0 ? taxas.reduce((s, t) => s + t, 0) / taxas.length : null;
@@ -641,7 +647,9 @@ export class PdfService {
     const colunas = d.treinos.map((t) => `
       <th style="padding:7px 2px;text-align:center;font-size:10px;font-weight:800;border-left:1px solid #374151;line-height:1.25;white-space:nowrap;">
         <div>${this.escapeHtml(t.data)}</div>
-        <div style="font-weight:500;font-size:8.5px;opacity:0.75;">${this.escapeHtml(t.hora)}</div>
+        <div style="font-weight:500;font-size:8.5px;opacity:0.75;">${this.escapeHtml(t.hora)}</div>${t.escalao ? `
+        <div style="font-weight:700;font-size:8px;white-space:normal;overflow:hidden;">${this.escapeHtml(t.escalao)}</div>
+        <div style="font-weight:500;font-size:7.5px;opacity:0.75;">outro esc.</div>` : ''}
       </th>`).join('');
 
     return `
@@ -724,7 +732,8 @@ export class PdfService {
         <div style="display:flex;align-items:center;gap:8px;">
           <img src="${row.foto}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid ${isStaff ? '#cbd5e1' : '#e2e8f0'};box-sizing:border-box;flex:0 0 auto;" />
           <span style="font-size:12px;font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeHtml(row.nome)}</span>${row.faltasFisico ? `<span style="font-size:10px;color:#b91c1c;font-weight:700;white-space:nowrap;">${row.faltasFisico} F✗</span>` : ''}
-        </div>
+        </div>${row.escaloes ? `
+        <div style="font-size:9px;color:#64748b;margin:2px 0 0 34px;">${this.escapeHtml(row.escaloes)}</div>` : ''}
       </td>`;
 
     const celulas = d.modoResumo ? this.resumoCells(row, bg) : this.detalheCells(d, row, bg);

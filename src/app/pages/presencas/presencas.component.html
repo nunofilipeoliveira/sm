@@ -7,7 +7,7 @@
         <div>
           <h5 id="titulo-presencas">Presenças</h5>
           <span class="sub-linha">
-            {{ periodoDescricao }}<ng-container *ngIf="!spinner && !erroCarregar && !semRegistos">, {{ presencas.length }} {{ presencas.length === 1 ? 'treino' : 'treinos' }}</ng-container>
+            {{ periodoDescricao }}<ng-container *ngIf="!spinner && !erroCarregar && !semRegistos">, {{ presencasEquipa.length }} {{ presencasEquipa.length === 1 ? 'treino' : 'treinos' }}</ng-container>
           </span>
         </div>
         <div class="seccao-acoes">
@@ -19,13 +19,23 @@
 
       <!-- Período e modo de visualização -->
       <div class="barra-periodo">
-        <mat-button-toggle-group name="filtroData" aria-label="Período" class="periodo-grupo"
-          (change)="onValChange()" [(ngModel)]="filtro">
-          <mat-button-toggle value="todos">Todos</mat-button-toggle>
-          <mat-button-toggle value="mes_atual">Mês atual</mat-button-toggle>
-          <mat-button-toggle value="semana_atual">Semana atual</mat-button-toggle>
-          <mat-button-toggle value="datas">Datas</mat-button-toggle>
-        </mat-button-toggle-group>
+        <div class="barra-grupos">
+          <mat-button-toggle-group name="filtroData" aria-label="Período" class="periodo-grupo"
+            (change)="onValChange()" [(ngModel)]="filtro">
+            <mat-button-toggle value="todos">Todos</mat-button-toggle>
+            <mat-button-toggle value="mes_atual">Mês atual</mat-button-toggle>
+            <mat-button-toggle value="semana_atual">Semana atual</mat-button-toggle>
+            <mat-button-toggle value="datas">Datas</mat-button-toggle>
+          </mat-button-toggle-group>
+
+          <!-- presencas-outros-escaloes: treinos dos atletas noutras equipas da época -->
+          <mat-button-toggle-group name="filtroEscaloes" aria-label="Escalões" class="periodo-grupo"
+            [(ngModel)]="escaloes" (change)="onEscaloesChange()" [disabled]="spinner">
+            <mat-button-toggle value="neste">Só neste escalão</mat-button-toggle>
+            <mat-button-toggle value="ambos">Neste e noutros escalões</mat-button-toggle>
+            <mat-button-toggle value="outros">Só noutros escalões</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
 
         <div class="barra-direita">
           <button *ngIf="filtro === 'datas' && !filtro_datas" type="button" class="btn btn-link btn-sm p-0"
@@ -74,31 +84,43 @@
         <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" (click)="loadFromBDPresencas(filtro)">Tentar de novo</button>
       </div>
 
+      <div *ngIf="!spinner && !erroCarregar && erroOutros" class="alert alert-warning" role="alert">
+        Não foi possível carregar os treinos noutros escalões.
+        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" (click)="tentarOutrosDeNovo()">Tentar de novo</button>
+      </div>
+
       <div *ngIf="!spinner && !erroCarregar && semRegistos" class="vazio">
         <i class="fa-solid fa-clipboard-list vazio-icone" aria-hidden="true"></i>
-        <p class="mb-2">Não há treinos registados neste período.</p>
-        <a routerLink="/mpresenca" class="btn btn-primary btn-sm">
-          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Marcar presença
-        </a>
+        <ng-container *ngIf="escaloes === 'outros'; else vazioEquipa">
+          <p class="mb-0">Nenhum atleta da equipa treinou noutros escalões neste período.</p>
+        </ng-container>
+        <ng-template #vazioEquipa>
+          <p class="mb-2">Não há treinos registados neste período.</p>
+          <a routerLink="/mpresenca" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Marcar presença
+          </a>
+        </ng-template>
       </div>
 
       <ng-container *ngIf="!spinner && !erroCarregar && !semRegistos">
 
         <!-- Treinos do período: cada um abre o detalhe -->
+        <ng-container *ngIf="presencasEquipa.length > 0">
         <h6 id="titulo-treinos" class="bloco-titulo">Treinos</h6>
         <ul class="faixa-treinos" aria-labelledby="titulo-treinos">
-          <li *ngFor="let presenca of presencas; index as i">
+          <li *ngFor="let presenca of presencasEquipa; index as i">
             <a class="treino" [routerLink]="['/presenca', presenca.id]"
-              [attr.aria-label]="'Treino de ' + formatarDataCurta(presenca.data) + ' às ' + presenca.hora + ', ' + (count_presenca_por_treino[i] || 0) + ' atletas presentes. Ver detalhe'">
+              [attr.aria-label]="'Treino de ' + formatarDataCurta(presenca.data) + ' às ' + presenca.hora + ', ' + presentesFaixa(i) + ' atletas presentes. Ver detalhe'">
               <span class="treino-dia">{{ diaSemana(presenca.data) }}</span>
               <span class="treino-data">{{ formatarDataCurta(presenca.data) }}</span>
               <span class="treino-hora">{{ presenca.hora }}</span>
               <span class="treino-presentes">
-                <i class="fa-solid fa-user-check" aria-hidden="true"></i>{{ count_presenca_por_treino[i] || 0 }}
+                <i class="fa-solid fa-user-check" aria-hidden="true"></i>{{ presentesFaixa(i) }}
               </span>
             </a>
           </li>
         </ul>
+        </ng-container>
 
         <!-- Pesquisa por nome (um ou vários) -->
         <div class="filtros pesquisa-nomes" role="search">
@@ -142,12 +164,24 @@
                   </button>
                 </th>
                 <ng-container *ngIf="!modoResumo">
-                  <th scope="col" *ngFor="let presenca of presencas" class="col-dia">
-                    <a [routerLink]="['/presenca', presenca.id]" [attr.aria-label]="'Ver treino de ' + formatarDataCurta(presenca.data)">
-                      {{ formatarDataCurta(presenca.data) }}
-                    </a>
-                    <span class="col-hora">{{ presenca.hora }}</span>
-                  </th>
+                  <ng-container *ngFor="let presenca of presencas">
+                    <th scope="col" *ngIf="!(escaloes !== 'neste' && outroEscalao(presenca)); else colOutro" class="col-dia">
+                      <a [routerLink]="['/presenca', presenca.id]" [attr.aria-label]="'Ver treino de ' + formatarDataCurta(presenca.data)">
+                        {{ formatarDataCurta(presenca.data) }}
+                      </a>
+                      <span class="col-hora">{{ presenca.hora }}</span>
+                    </th>
+                    <!-- presencas-outros-escaloes: treino de outra equipa, sem ligação ao detalhe -->
+                    <ng-template #colOutro>
+                      <th scope="col" class="col-dia col-outro"
+                        [attr.aria-label]="'Treino do ' + presenca.escalao_descricao + ', outro escalão, ' + formatarDataCurta(presenca.data) + ' ' + presenca.hora">
+                        <span class="col-outro-data">{{ formatarDataCurta(presenca.data) }}</span>
+                        <span class="col-hora">{{ presenca.hora }}</span>
+                        <span class="col-outro-escalao">{{ presenca.escalao_descricao }}</span>
+                        <span class="col-outro-marca">outro escalão</span>
+                      </th>
+                    </ng-template>
+                  </ng-container>
                   <th scope="col" class="col-num" [attr.aria-sort]="sortColumn === 'total' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
                     <button type="button" class="ordenar" (click)="sortTable('total')">
                       Total <i [class]="getSortIcon('total')" aria-hidden="true"></i>
@@ -196,7 +230,7 @@
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
-                <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
+                <td *ngFor="let treinos of linha.presenca_treino; index as z" class="col-dia" [class.col-outro]="temColunasOutro && outroEscalao(presencas[z])">
                   <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
                     tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}{{treinos.fisico}}"
                     [attr.aria-label]="treinos.presenca + treinos.motivo + (treinos.fisico ?? '')">{{ treinos.presenca_1letra }}</span><span *ngIf="treinos.faltaFisico" class="text-danger small fw-bold" aria-hidden="true">F✗</span>
@@ -205,11 +239,11 @@
               </tr>
               <tr class="linha-total">
                 <th scope="row" class="col-nome">Presentes</th>
-                <td *ngFor="let countJogadorTreino of count_presenca_por_treino" class="col-dia">{{ countJogadorTreino }}</td>
+                <td *ngFor="let countJogadorTreino of count_presenca_por_treino; index as z" class="col-dia" [class.col-outro]="temColunasOutro && outroEscalao(presencas[z])">{{ countJogadorTreino }}</td>
                 <td class="col-num"></td>
               </tr>
             </tbody>
-            <tbody *ngIf="!modoResumo && presencasStaffFiltradas.length > 0" class="grupo-staff">
+            <tbody *ngIf="!modoResumo && presencasStaffFiltradas.length > 0 && escaloes !== 'outros'" class="grupo-staff">
               <tr class="linha-grupo">
                 <th scope="colgroup" [attr.colspan]="presencas.length + 2">Staff</th>
               </tr>
@@ -223,7 +257,7 @@
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
-                <td *ngFor="let treinos of linha.presenca_treino" class="col-dia">
+                <td *ngFor="let treinos of linha.presenca_treino; index as z" class="col-dia" [class.col-outro]="temColunasOutro && outroEscalao(presencas[z])">
                   <span *ngIf="treinos.presenca_1letra" class="estado" [ngClass]="'estado-' + treinos.presenca_1letra.toLowerCase()"
                     tabindex="0" placement="top" container="body" ngbTooltip="{{treinos.presenca}}{{treinos.motivo}}{{treinos.fisico}}"
                     [attr.aria-label]="treinos.presenca + treinos.motivo + (treinos.fisico ?? '')">{{ treinos.presenca_1letra }}</span><span *ngIf="treinos.faltaFisico" class="text-danger small fw-bold" aria-hidden="true">F✗</span>
@@ -234,7 +268,8 @@
 
             <!-- Modo resumo: contagens por pessoa -->
             <tbody *ngIf="modoResumo">
-              <tr *ngFor="let linha of presencasFiltradas">
+              <ng-container *ngFor="let linha of presencasFiltradas">
+              <tr>
                 <th scope="row" class="col-nome">
                   <span class="pessoa">
                     <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
@@ -242,6 +277,14 @@
                       alt="" class="avatar" loading="lazy" />
                     <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
+                  </span>
+                  <!-- presencas-outros-escaloes: escalões onde treinou e decomposição -->
+                  <span *ngIf="escaloes !== 'neste' && escaloesComRegistos(linha).length > 0" class="escaloes-linha">
+                    <span class="escaloes-texto">{{ textoEscaloes(linha) }}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 escaloes-botao" (click)="linha.aberta = !linha.aberta"
+                      [attr.aria-expanded]="!!linha.aberta" [attr.aria-controls]="'escaloes-' + linha.idJogador">
+                      Por escalão <i class="fa-solid" [ngClass]="linha.aberta ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+                    </button>
                   </span>
                 </th>
                 <td class="col-num"><span class="contagem contagem-p">{{ linha.count_presenca }}</span></td>
@@ -257,6 +300,39 @@
                   </ng-container>
                 </td>
               </tr>
+              <tr *ngIf="linha.aberta && escaloes !== 'neste'" class="linha-escaloes" [attr.id]="'escaloes-' + linha.idJogador">
+                <td colspan="6">
+                  <div class="table-responsive">
+                    <table class="table table-sm mb-0 tabela-escaloes" [attr.aria-label]="'Presenças de ' + linha.nomeJogador + ' por escalão'">
+                      <thead>
+                        <tr>
+                          <th scope="col">Escalão</th>
+                          <th scope="col" class="col-num"><abbr title="Presenças">P</abbr></th>
+                          <th scope="col" class="col-num"><abbr title="Faltas avisadas">FJ</abbr></th>
+                          <th scope="col" class="col-num"><abbr title="Faltas não avisadas">FI</abbr></th>
+                          <th scope="col" class="col-num"><abbr title="Lesão">FL</abbr></th>
+                          <th scope="col" class="col-num">Taxa</th>
+                          <th scope="col" class="col-num">Registos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let e of escaloesComRegistos(linha)">
+                          <th scope="row">{{ e.nome }}<span *ngIf="!e.propria" class="col-outro-marca ms-1">outro escalão</span></th>
+                          <td class="col-num">{{ e.p }}</td>
+                          <td class="col-num">{{ e.fj }}</td>
+                          <td class="col-num">{{ e.fi }}</td>
+                          <td class="col-num">{{ e.fl }}</td>
+                          <td class="col-num">
+                            <ng-container *ngIf="taxaEscalao(e) !== null; else semTaxa">{{ taxaEscalao(e) | number:'1.0-0' }}%</ng-container>
+                          </td>
+                          <td class="col-num">{{ e.registos }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+              </ng-container>
             </tbody>
             <tbody *ngIf="modoResumo && presencasStaffFiltradas.length > 0" class="grupo-staff">
               <tr class="linha-grupo">
@@ -288,6 +364,10 @@
             </tbody>
           </table>
         </div>
+        <ng-container *ngIf="!modoResumo">
+          <p *ngIf="temColunasOutro" class="nota-escaloes">Nas colunas de outros escalões, «Presentes» conta só os atletas deste quadro.</p>
+          <p *ngIf="escaloes === 'outros' && linhasQuadroStaff.length > 0" class="nota-escaloes">A secção Staff só mostra treinos deste escalão (escolha «Só neste escalão» ou o modo Resumo).</p>
+        </ng-container>
         <ng-template #semTaxa><span class="text-muted" aria-label="Sem treinos convocados">-</span></ng-template>
       </ng-container>
     </div>
