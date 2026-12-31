@@ -10,7 +10,10 @@ if (!NOMES[clube]) { console.error('og-meta: clube desconhecido: ' + clube); pro
 const dist = path.join(__dirname, '..', 'dist');
 const indexPath = path.join(dist, 'index.html');
 const url = 'https://sm.com.pt/' + clube + '/';
-const imagem = url + 'assets/img/og/og-' + clube + '.png';
+// fora de assets/: o deploy por FTP exclui **/assets/**, por isso a imagem vai para a raiz do dist
+const imagem = url + 'og-' + clube + '.png';
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'assets', 'img', 'og', 'og-' + clube + '.png'),
+  path.join(dist, 'og-' + clube + '.png'));
 const titulo = NOMES[clube] + ' · SM Sports Management';
 const descricao = 'Treinos, convocatórias e presenças da equipa.';
 const tags = [
