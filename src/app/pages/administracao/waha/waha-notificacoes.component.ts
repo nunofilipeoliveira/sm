@@ -208,7 +208,10 @@ export class WahaNotificacoesComponent implements OnInit {
     const ex = e.tipo.exemplos ?? {};
     return (e.modelo ?? '').replace(/\{([A-Za-z_]+)\}/g, (m, v: string) => {
       if (!conhecidas.has(v)) { return m; }
-      return ex[v] ?? (v === 'clube' ? this.dados?.clube ?? '' : v === 'link' ? this.dados?.link ?? '' : '');
+      // clube e link sempre do clube em que se está (o teste leva o cartão com o logo deste clube)
+      if (v === 'clube' && this.dados?.clube) { return this.dados.clube; }
+      if (v === 'link' && this.dados?.link) { return this.dados.link; }
+      return ex[v] ?? '';
     });
   }
 
