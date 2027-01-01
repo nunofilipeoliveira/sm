@@ -7,7 +7,7 @@ import { ConfirmacaoService } from '../../../services/confirmacao.service';
 import { mensagemErroGravar, mensagemErroLista } from '../convite-link';
 import {
   CANAL_TEXTO, CONTACTO_TEXTO, CanalWaha, ESTADO_ENVIO_TEXTO, ESTADO_TESTE_TEXTO, EstadoEnvioWaha, PedidoWahaTipo, WahaConfig,
-  WahaEnvio, WahaNotificacoes, WahaSessao, WahaTeste, WahaTipo, estadoSessaoTexto
+  WahaEnvio, WahaEscalao, WahaNotificacoes, WahaSessao, WahaTeste, WahaTipo, estadoSessaoTexto
 } from './wahaData';
 
 /** Tipo em edição (um de cada vez). Só em memória; o texto do teste nunca fica guardado. */
@@ -18,6 +18,8 @@ interface EdicaoTipo {
   idSessao: number | null;
   staffTreinadores: boolean;
   staffAdmins: boolean;
+  /** Escalões escolhidos para os treinadores; vazio = todas as equipas. */
+  escaloes: Set<number>;
   aGravar: boolean;
   erro: string;
   numeroTeste: string;
@@ -106,6 +108,7 @@ export class WahaNotificacoesComponent implements OnInit {
   get tipos(): WahaTipo[] { return this.dados?.tipos ?? []; }
   get tiposAtletas(): WahaTipo[] { return this.tipos.filter(t => t.publico !== 'STAFF'); }
   get tiposStaff(): WahaTipo[] { return this.tipos.filter(t => t.publico === 'STAFF'); }
+  get escaloes(): WahaEscalao[] { return this.dados?.escaloes ?? []; }
   get publicacao(): WahaTipo | undefined { return this.tipos.find(t => t.tipo === PUBLICACAO); }
 
   get sessoesLigadas(): WahaSessao[] { return this.sessoes.filter(s => s.estado === 'WORKING'); }
@@ -135,9 +138,11 @@ export class WahaNotificacoesComponent implements OnInit {
   }
 
   /** "Treinadores e ADMIN", "Só treinadores"… (tipos de staff). */
-  gruposTexto(t: { staffTreinadores?: boolean; staffAdmins?: boolean }): string {
+  gruposTexto(t: { staffTreinadores?: boolean; staffAdmins?: boolean; escaloesTreinadores?: number[] | null }): string {
     const tr = t.staffTreinadores !== false, ad = t.staffAdmins !== false;
-    return tr && ad ? 'Treinadores e ADMIN' : tr ? 'Só treinadores' : ad ? 'Só ADMIN' : 'Ninguém';
+    const n = t.escaloesTreinadores?.length ?? 0;
+    const eq = n ? ` (${n} ${n === 1 ? 'equipa' : 'equipas'})` : '';
+    return tr && ad ? `Treinadores${eq} e ADMIN` : tr ? `Só treinadores${eq}` : ad ? 'Só ADMIN' : 'Ninguém';
   }
 
   // ===== Edição de um tipo (T2) =====
@@ -151,6 +156,7 @@ export class WahaNotificacoesComponent implements OnInit {
     this.edicao = {
       tipo: t, canal: t.canal, modelo: t.modelo ?? t.modeloSugerido ?? '', idSessao: ligada,
       staffTreinadores: t.staffTreinadores !== false, staffAdmins: t.staffAdmins !== false,
+      escaloes: new Set(t.escaloesTreinadores ?? []),
       aGravar: false, erro: '', numeroTeste: '', aTestar: false, teste: null
     };
     setTimeout(() => document.getElementById(this.idTipo(t) + '-titulo')?.focus());
@@ -161,6 +167,10 @@ export class WahaNotificacoesComponent implements OnInit {
     if (!e || e.aGravar) { return; }
     this.edicao = null;
     setTimeout(() => document.getElementById(this.idTipo(e.tipo) + '-botao')?.focus());
+  }
+
+  alternaEscalao(e: EdicaoTipo, id: number): void {
+    if (!e.escaloes.delete(id)) { e.escaloes.add(id); }
   }
 
   canais(t: WahaTipo): CanalWaha[] { return t.permiteMeta ? ['WAHA', 'META', 'NENHUM'] : ['WAHA', 'NENHUM']; }
@@ -222,6 +232,8 @@ export class WahaNotificacoesComponent implements OnInit {
     if (e.tipo.publico === 'STAFF') {
       pedido.staffTreinadores = e.staffTreinadores;
       pedido.staffAdmins = e.staffAdmins;
+      // sempre, mesmo com os treinadores desligados (a escolha mantém-se); sem a lista (backend antigo) não se envia
+      if (this.dados?.escaloes) { pedido.escaloesTreinadores = [...e.escaloes]; }
     }
     e.aGravar = true;
     e.erro = '';

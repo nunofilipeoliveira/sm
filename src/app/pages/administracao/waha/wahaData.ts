@@ -114,6 +114,7 @@ export interface WahaTipo {
   exemplos: Record<string, string>;
   staffTreinadores?: boolean;      // só com publico STAFF
   staffAdmins?: boolean;          // ADMIN do clube (todas as contas ADMIN ativas)
+  escaloesTreinadores?: number[] | null; // só STAFF: escalões cujos avisos vão aos treinadores; [] = todas
   idSessao: number | null;
   sessaoNumero: string | null;
   sessaoEstado: string | null;
@@ -130,6 +131,14 @@ export interface WahaNotificacoes {
   adminsSemNumero: number;         // contas ADMIN ativas do clube sem número válido
   clube: string | null;
   link: string | null;
+  escaloes?: WahaEscalao[];        // ausente com o backend antigo
+}
+
+/** Escalão com equipa na época ativa (ativo) ou escolhido antes e sem equipa nesta época (ativo = false). */
+export interface WahaEscalao {
+  idEscalao: number;
+  nome: string;
+  ativo: boolean;
 }
 
 /** staffTreinadores/staffAdmins só nos tipos de staff; ausentes = mantêm-se. */
@@ -140,6 +149,7 @@ export interface PedidoWahaTipo {
   idSessao: number | null;
   staffTreinadores?: boolean;
   staffAdmins?: boolean;
+  escaloesTreinadores?: number[];  // ausente = mantém; [] = todas
 }
 
 export interface WahaEnvio {

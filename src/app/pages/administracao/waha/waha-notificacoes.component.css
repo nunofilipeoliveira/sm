@@ -192,6 +192,37 @@
   outline-offset: 2px;
 }
 
+/* Equipas dos treinadores: por baixo da caixa "Treinadores da equipa", recuadas */
+.wn-equipas {
+  margin: 0 0 8px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--sm-line, #e1e5ec);
+}
+
+.wn-equipas-nota {
+  margin: 0 0 6px;
+}
+
+.wn-equipas-lista {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.wn-equipas-lista .wn-opcao > span {
+  overflow-wrap: anywhere;
+}
+
+.wn-sem-equipa {
+  color: #6c757d;
+}
+
+.wn-equipas-resumo {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #343a40;
+}
+
 .wn-campos {
   display: flex;
   flex-wrap: wrap;

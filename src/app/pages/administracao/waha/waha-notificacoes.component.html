@@ -136,6 +136,20 @@
                             <input type="checkbox" class="form-check-input wn-radio" [name]="idTipo(t) + '-tr'" [(ngModel)]="e.staffTreinadores" [disabled]="e.aGravar">
                             <span>Treinadores da equipa</span>
                         </label>
+                        <fieldset *ngIf="e.staffTreinadores && escaloes.length" class="wn-equipas" [attr.aria-describedby]="idTipo(t) + '-eq-resumo'">
+                            <legend class="wn-legenda">Equipas dos treinadores</legend>
+                            <span class="aw-nota wn-equipas-nota">Sem nenhuma marcada: todas as equipas.</span>
+                            <div class="wn-equipas-lista">
+                                <label *ngFor="let x of escaloes" class="wn-opcao" [class.wn-opcao--sel]="e.escaloes.has(x.idEscalao)">
+                                    <input type="checkbox" class="form-check-input wn-radio" [name]="idTipo(t) + '-eq-' + x.idEscalao"
+                                        [checked]="e.escaloes.has(x.idEscalao)" (change)="alternaEscalao(e, x.idEscalao)" [disabled]="e.aGravar">
+                                    <span>{{ x.nome }}<span *ngIf="x.ativo === false" class="wn-sem-equipa"> (sem equipa nesta época)</span></span>
+                                </label>
+                            </div>
+                            <span [id]="idTipo(t) + '-eq-resumo'" class="wn-equipas-resumo" role="status" aria-live="polite">
+                                {{ e.escaloes.size === 0 ? 'Todas as equipas' : e.escaloes.size === 1 ? '1 equipa escolhida' : e.escaloes.size + ' equipas escolhidas' }}
+                            </span>
+                        </fieldset>
                         <label class="wn-opcao" [class.wn-opcao--sel]="e.staffAdmins">
                             <input type="checkbox" class="form-check-input wn-radio" [name]="idTipo(t) + '-ad'" [(ngModel)]="e.staffAdmins" [disabled]="e.aGravar">
                             <span>ADMIN do clube</span>
