@@ -138,7 +138,7 @@ export class EquipaService {
       + '"email" :\"' + parmStaffData.email + '\",'
       + '"telemovel" :\"' + parmStaffData.telemovel + '\",'
       + '"morada" :\"' + parmStaffData.morada + '\",'
-      + '"licenca" :\"' + parmStaffData.licenca + '\",'
+      + '"licenca" :\"' + (parmStaffData.licenca ?? '') + '\",'
       + '"codigo_postal" :\"' + parmStaffData.codigo_postal + '\"}'
 
 
