@@ -85,7 +85,7 @@
                 <li *ngFor="let a of indisponiveis">
                     <app-avatar-atleta class="td-indisp-ic" [idJogador]="a.idJogador" [nome]="a.nome" icone="fa-user-slash"></app-avatar-atleta>
                     <div>
-                        <span class="fw-semibold">{{ a.nome }}</span>
+                        <span class="fw-semibold">{{ a.nome | nomeGR: a.gr }}</span>
                         <span *ngIf="datasIndisponivel(a) as d" class="td-sub">Indisponível <span class="sm-hora">{{ d }}</span></span>
                         <span class="td-sub">{{ textoCategoria(a.categoria) }}<ng-container *ngIf="a.motivo">: {{ a.motivo }}</ng-container></span>
                     </div>
@@ -99,7 +99,7 @@
                 <li *ngFor="let a of ausenciasManuais">
                     <app-avatar-atleta class="text-warning" [idJogador]="a.idJogador" [nome]="a.nome" icone="fa-circle-minus"></app-avatar-atleta>
                     <div>
-                        <span class="fw-semibold">{{ a.nome }}</span>
+                        <span class="fw-semibold">{{ a.nome | nomeGR: a.gr }}</span>
                         <span class="td-sub">{{ textoCategoria(a.categoria) }}<ng-container *ngIf="a.motivo">: {{ a.motivo }}</ng-container></span>
                         <span class="td-sub">Avisou em {{ formataTimestamp(a.dataIndicacao, true) }}</span>
                         <span *ngIf="a.pendenteConfirmacao" class="td-sub td-sub--aviso">Indicada antes da alteração do treino</span>
@@ -135,7 +135,7 @@
                 <li *ngFor="let c of convocatoriaVisivel" [class.td-fora]="!c.convocado && !adicionar.has(c.idJogador)">
                     <app-avatar-atleta [idJogador]="c.idJogador" [nome]="c.nome"></app-avatar-atleta>
                     <div class="flex-grow-1">
-                        <span class="fw-semibold">{{ c.nome }}</span>
+                        <span class="fw-semibold">{{ c.nome | nomeGR: c.gr }}</span>
                         <span *ngIf="c.equipaOrigem" class="td-sub">{{ c.equipaOrigem }}</span>
                         <span class="td-sub">{{ estadoConvocado(c) }}</span>
                         <span *ngIf="c.convocado && respostaDe(c) as e" class="td-resp-est td-resp-est--{{ e | lowercase }}">
@@ -159,7 +159,7 @@
                 <li *ngFor="let n of novosAcrescentar; trackBy: trackNovo">
                     <app-avatar-atleta [idJogador]="n.id" [nome]="n.nome"></app-avatar-atleta>
                     <div class="flex-grow-1">
-                        <span class="fw-semibold">{{ n.nome }}</span>
+                        <span class="fw-semibold">{{ n.nome | nomeGR: adicionarGR.has(n.id) }}</span>
                         <span class="td-sub">A acrescentar</span>
                     </div>
                     <span *ngIf="fisicosV7.length && ficaConvocado(n.id)" class="td-fis-caixas">

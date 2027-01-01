@@ -12,11 +12,12 @@ import { PerformanceConfigData, PerformanceService } from '../../services/perfor
 import { PerformanceConfigService } from '../../services/performance-config.service';
 import { PermissaoService, VER_FICHAS, VER_PERFORMANCE } from '../../services/permissao.service';
 import { Subscription } from 'rxjs';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 @Component({
   selector: 'gestao-equipa-cmp',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, NomeGrPipe],
   templateUrl: './gestao-equipa.component.html',
   styleUrls: ['./gestao-equipa.component.css']
 })

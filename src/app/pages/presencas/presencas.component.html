@@ -226,7 +226,7 @@
                     <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
-                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span class="pessoa-nome">{{ linha.nomeJogador | nomeGR: linha.gr }}</span>
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
@@ -253,7 +253,7 @@
                     <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
-                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span class="pessoa-nome">{{ linha.nomeJogador | nomeGR: linha.gr }}</span>
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>
@@ -275,7 +275,7 @@
                     <img src="assets/img/jogadores/{{linha.idJogador}}_avatar.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
-                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span class="pessoa-nome">{{ linha.nomeJogador | nomeGR: linha.gr }}</span>
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                   <!-- presencas-outros-escaloes: escalões onde treinou e decomposição -->
@@ -344,7 +344,7 @@
                     <img src="assets/img/jogadores/{{linha.idJogador}}_avatar_staff.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                       alt="" class="avatar" loading="lazy" />
-                    <span class="pessoa-nome">{{ linha.nomeJogador }}</span>
+                    <span class="pessoa-nome">{{ linha.nomeJogador | nomeGR: linha.gr }}</span>
                     <span *ngIf="linha.count_falta_fisico" class="text-danger small fw-bold ms-1" [attr.title]="linha.count_falta_fisico + ' faltas ao físico'">{{ linha.count_falta_fisico }} F✗</span>
                   </span>
                 </th>

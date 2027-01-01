@@ -29,6 +29,7 @@ export interface JogadorJogo {
     id_jogador: number;
     nome: string;
     capitao: boolean;
+    guarda_redes?: boolean | null; // GR na ficha (só leitura)
     numero: number;
     amarelo: number;
     azul: number;

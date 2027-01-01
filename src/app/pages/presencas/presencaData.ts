@@ -22,6 +22,7 @@ interface jogadorPresencaData {
   apagar: boolean;
   // Classificação de desempenho no treino (1 a 5 estrelas). Null/undefined se ainda não avaliado.
   classificacao?: number | null;
+  gr?: boolean | null; // guarda-redes na ficha (só leitura)
   fisicos?: jogadorFisicoData[]; // presenca-fisico: estado em cada físico ligado (ausente = não mexer)
 }
 

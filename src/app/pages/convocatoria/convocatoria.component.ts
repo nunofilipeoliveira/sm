@@ -13,6 +13,7 @@ import { JogoData } from '../lista-jogos/jogoData';
 import { EquipaData } from '../equipa/equipaData';
 import { ConvocatoriaData, ConvocatoriaDataWS, JogadorConvocado } from './convocatoriaData';
 import { ConfirmacaoService } from '../../services/confirmacao.service';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 
 
@@ -20,7 +21,7 @@ import { ConfirmacaoService } from '../../services/confirmacao.service';
 @Component({
   selector: 'app-convocatoria',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgbAlertModule, NgbCollapseModule],
+  imports: [CommonModule, FormsModule, NgbAlertModule, NgbCollapseModule, NomeGrPipe],
   templateUrl: './convocatoria.component.html',
   styleUrls: ['./convocatoria.component.css']
 })
@@ -69,6 +70,10 @@ export class ConvocatoriaComponent implements OnInit {
   obsIndisponivel: string = '';
   /** Indisponibilidades (R25, R26): os atletas com uma indisponibilidade que cobre o jogo (yyyymmdd). Sobrevive à edição. */
   indisponibilidades = new Map<number, { de: number; ate: number }>();
+  /** GR de algum convocado gravado difere do GR da ficha (alterado no jogo). */
+  grAlterado: boolean = false;
+  /** GR da ficha dos atletas da convocatória gravada (para o modo de edição, D-F). */
+  private grFicha = new Map<number, boolean>();
 
   constructor(private toastr: ToastrService, 
     private route: ActivatedRoute,
@@ -149,6 +154,8 @@ export class ConvocatoriaComponent implements OnInit {
       next: (data: ConvocatoriaDataWS) => {
         console.log('Convocatória | Convocatória carregada:', data);
         this.lerIndisponibilidades(data);
+        this.grAlterado = (data?.jogadoresConvocatoria ?? []).some(a => a.estado === 'CONVOCADO' && !!a.gr !== !!a.guarda_redes);
+        this.grFicha = new Map((data?.jogadoresConvocatoria ?? []).map(a => [a.id_jogador, !!a.guarda_redes]));
         if (data && data.jogadoresConvocatoria && data.jogadoresConvocatoria.length > 0) {
           for (let atleta of data.jogadoresConvocatoria) {
 
@@ -159,7 +166,8 @@ export class ConvocatoriaComponent implements OnInit {
                   nome_jogador: atleta.nome,
                   selecionado: true,
                   obs: atleta.obs || '',
-                  licenca:atleta.licenca
+                  licenca:atleta.licenca,
+                  gr: !!atleta.gr
                 });
             } else {
                 this.atletasIndisponiveis.push({
@@ -167,7 +175,8 @@ export class ConvocatoriaComponent implements OnInit {
                   nome_jogador: atleta.nome,
                   selecionado: false,
                   obs: atleta.obs || '',
-                  licenca:atleta.licenca
+                  licenca:atleta.licenca,
+                  gr: !!atleta.guarda_redes
                 });
             }
 
@@ -232,7 +241,8 @@ export class ConvocatoriaComponent implements OnInit {
     // Adiciona os que estavam no localStorage mas não vieram da API (incluindo jogadores de outros escalões)
     // Cria um Set com os IDs da lista que veio da API
     const idsAPI = new Set(this.atletasDisponiveis.map(a => a.id_jogador));
-    let extras: ConvocatoriaData[] = atletasDisponiveis_antes.filter(a => !idsAPI.has(a.id_jogador));
+    let extras: ConvocatoriaData[] = atletasDisponiveis_antes.filter(a => !idsAPI.has(a.id_jogador))
+      .map(a => ({ ...a, gr: this.grFicha.get(a.id_jogador) ?? a.gr }));
     this.atletasDisponiveis.push(...extras);
 
 
@@ -485,7 +495,8 @@ export class ConvocatoriaComponent implements OnInit {
           nome_jogador: jogador.nome,
           selecionado: false,
           obs: '', // Observações sobre o jogador na convocatória
-          licenca: jogador.licenca.toString()
+          licenca: jogador.licenca.toString(),
+          gr: !!jogador.guarda_redes
         }));
       this.loading = false;
     } else {
@@ -509,7 +520,27 @@ export class ConvocatoriaComponent implements OnInit {
     return this.atletasDisponiveis.length;
   }
 
-  salvarConvocatoria(): void {
+  /** D-G: o jogo já tem registo (GR alterado, golos, capitão, 5 inicial ou estatísticas), que a gravação repõe/apaga. */
+  get jogoComRegisto(): boolean {
+    const soma = (j: any) => ['golos_p', 'golos_ld', 'golos_pp', 'golos_up', 'golos_normal', 'golos_s_p', 'golos_s_ld',
+      'golos_s_up', 'golos_s_pp', 'golos_s_normal', 'amarelo', 'azul', 'vermelho', 'assistencias', 'recuperacoes_bola',
+      'perdas_bola', 'remates', 'faltas', 'penalty_defesa', 'ld_defesa', 'penalty_falhado', 'ld_falhado']
+      .reduce((t, c) => t + (Number(j[c]) || 0), 0);
+    return this.grAlterado || ((this.jogo?.golos_equipa || 0) + (this.jogo?.golos_equipa_adv || 0) > 0) ||
+      !!this.jogo?.jogadores?.some(j => j.estado === 'CONVOCADO' && (j.capitao || j.titular || soma(j) > 0));
+  }
+
+  /** Q7: aviso não bloqueante. */
+  get semGRConvocado(): boolean {
+    return this.selecionadosCount > 0 && !this.getConvocados().some(a => a.gr);
+  }
+
+  async salvarConvocatoria(): Promise<void> {
+    if (this.jogoComRegisto && !(await this.confirmacao.confirmar({
+      titulo: 'Confirmar a convocatória?',
+      texto: 'Este jogo já tem registo. Ao gravar, o guarda-redes de cada convocado volta ao da ficha e o capitão, o 5 inicial e as estatísticas do jogo são apagados.',
+      botaoConfirmar: 'Confirmar convocatória'
+    }))) { return; }
     this.loading = true;
     this.sbmSuccess = false;
     this.sbmError = false;
@@ -614,7 +645,8 @@ export class ConvocatoriaComponent implements OnInit {
                   nome_jogador: jogador.nome_jogador,
                   selecionado: true,
                   obs: '',
-                  licenca: jogador.licenca ? jogador.licenca.toString() : ''
+                  licenca: jogador.licenca ? jogador.licenca.toString() : '',
+                  gr: !!jogador.gr
                 });
               }
             }

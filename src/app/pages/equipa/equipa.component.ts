@@ -8,6 +8,7 @@ import { EpocaData } from '../administracao/EpocaData';
 import { EquipaData } from './equipaData';
 import { environment } from '../../../environments/environment';
 import { PermissaoService, VER_FICHAS } from '../../services/permissao.service';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 
 
@@ -19,7 +20,7 @@ import { PermissaoService, VER_FICHAS } from '../../services/permissao.service';
   templateUrl: './equipa.component.html',
   styleUrl: './equipa.component.css',
   standalone: true,
-  imports: [IdadePipe, CommonModule]
+  imports: [IdadePipe, CommonModule, NomeGrPipe]
 
 })
 

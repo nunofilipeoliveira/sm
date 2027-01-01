@@ -3,15 +3,16 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EquipaService } from '../../services/equipa.service';
 import { JogoService } from '../../services/jogo.service';
-import { EstatisticaJogador } from './EstatisticasData';
+import { EstatisticaGR, EstatisticaJogador } from './EstatisticasData';
 import { JogoData, JogadorJogo } from '../lista-jogos/jogoData';
 import { EquipaData } from '../equipa/equipaData';
 import { normalizar } from '../administracao/convite-link';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 @Component({
   selector: 'estatisticas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NomeGrPipe],
   templateUrl: './estatisticas.component.html',
   styleUrls: ['../administracao/admin-seccao.css', './estatisticas.component.css']
 })
@@ -30,6 +31,25 @@ export class EstatisticasComponent implements OnInit {
   endDate: string = '';
   showAdvanced: boolean = false;
   pesquisa: string = '';
+  estatisticasGR: EstatisticaGR[] = [];
+  sortFieldGR: string = 'jogos'; // R25: por omissão, jogos como GR (desc)
+  sortDirectionGR: 'asc' | 'desc' = 'desc';
+
+  // Colunas da tabela Guarda-redes (as de golos sofridos por tipo só na vista detalhada; P e LD já têm coluna própria)
+  readonly colunasGR: { campo: keyof EstatisticaGR; rotulo: string; titulo: string; detalhe?: boolean }[] = [
+    { campo: 'jogos', rotulo: 'Jogos', titulo: 'Jogos como GR' },
+    { campo: 'golos_sofridos', rotulo: 'Sofridos', titulo: 'Golos sofridos' },
+    { campo: 'media', rotulo: 'Média', titulo: 'Golos sofridos por jogo' },
+    { campo: 'golos_s_normal', rotulo: 'Sof. Normal', titulo: 'Golos sofridos normais', detalhe: true },
+    { campo: 'golos_s_pp', rotulo: 'Sof. PP', titulo: 'Golos sofridos em Power Play', detalhe: true },
+    { campo: 'golos_s_up', rotulo: 'Sof. UP', titulo: 'Golos sofridos em Under Play', detalhe: true },
+    { campo: 'penalty_defesa', rotulo: 'Pen. Def.', titulo: 'Penalties defendidos' },
+    { campo: 'golos_s_p', rotulo: 'Pen. Sof.', titulo: 'Penalties sofridos' },
+    { campo: 'pctPenalty', rotulo: '% Pen.', titulo: 'Percentagem de penalties defendidos' },
+    { campo: 'ld_defesa', rotulo: 'LD Def.', titulo: 'Livres diretos defendidos' },
+    { campo: 'golos_s_ld', rotulo: 'LD Sof.', titulo: 'Livres diretos sofridos' },
+    { campo: 'pctLD', rotulo: '% LD', titulo: 'Percentagem de livres diretos defendidos' }
+  ];
 
   // Colunas da vista detalhada (mesma ordem de antes)
   readonly colunasAvancadas: { campo: keyof EstatisticaJogador; rotulo: string; titulo: string }[] = [
@@ -82,6 +102,7 @@ export class EstatisticasComponent implements OnInit {
                   this.jogoService.getJogoById(jogo.id).subscribe({
                     next: (jogoCompleto: JogoData) => {
                       jogo.jogadores = jogoCompleto.jogadores;
+                      jogo.config = jogoCompleto.config; // modo de registo, para os minutos de GR
                       completedRequests++;
                       if (completedRequests === jogosLoaded.filter(j => j.estado === 'CONCLUIDO').length) {
                         this.applyFilters();
@@ -113,6 +134,7 @@ export class EstatisticasComponent implements OnInit {
 
   calculateEstatisticas(jogosParm: JogoData[]): void {
     const statsMap = new Map<number, EstatisticaJogador>();
+    const grMap = new Map<number, EstatisticaGR>();
 
     jogosParm.forEach(jogo => {
       if (jogo.estado === 'CONCLUIDO') {
@@ -122,6 +144,7 @@ export class EstatisticasComponent implements OnInit {
             statsMap.set(jogador.id_jogador, {
               id_jogador: jogador.id_jogador,
               nome: jogador.nome,
+              gr: !!jogador.guarda_redes,
               jogos: 0,
               golos: 0,
               cartao_amarelo: 0,
@@ -184,6 +207,11 @@ export class EstatisticasComponent implements OnInit {
           stat.ld_defesa += jogador.ld_defesa || 0;
           stat.penalty_falhado += jogador.penalty_falhado || 0;
           stat.ld_falhado += jogador.ld_falhado || 0;
+
+          // Tabela Guarda-redes: só os jogos em que foi GR do jogo, convocado (R23)
+          if (jogador.estado === 'CONVOCADO' && jogador.gr) {
+            this.acumulaGR(grMap, jogo, jogador);
+          }
         });
       }
     });
@@ -194,6 +222,94 @@ export class EstatisticasComponent implements OnInit {
     } else {
       this.estatisticas.sort((a, b) => a.nome.localeCompare(b.nome));
     }
+
+    const pct = (def: number, sof: number) => def + sof > 0 ? def / (def + sof) * 100 : null;
+    this.estatisticasGR = Array.from(grMap.values()).map(g => ({
+      ...g,
+      media: g.golos_sofridos / g.jogos,
+      pctPenalty: pct(g.penalty_defesa, g.golos_s_p),
+      pctLD: pct(g.ld_defesa, g.golos_s_ld)
+    }));
+    this.sortEstatisticasGR();
+  }
+
+  private acumulaGR(grMap: Map<number, EstatisticaGR>, jogo: JogoData, jogador: JogadorJogo): void {
+    let g = grMap.get(jogador.id_jogador);
+    if (!g) {
+      g = {
+        id_jogador: jogador.id_jogador, nome: jogador.nome, gr: !!jogador.guarda_redes, jogos: 0, golos_sofridos: 0,
+        golos_s_normal: 0, golos_s_p: 0, golos_s_ld: 0, golos_s_pp: 0, golos_s_up: 0, penalty_defesa: 0, ld_defesa: 0,
+        cartao_amarelo: 0, cartao_azul: 0, cartao_vermelho: 0, segundos: 0, jogosCronometro: 0,
+        media: 0, pctPenalty: null, pctLD: null
+      };
+      grMap.set(jogador.id_jogador, g);
+    }
+    g.jogos += 1;
+    g.golos_s_normal += jogador.golos_s_normal || 0;
+    g.golos_s_p += jogador.golos_s_p || 0;
+    g.golos_s_ld += jogador.golos_s_ld || 0;
+    g.golos_s_pp += jogador.golos_s_pp || 0;
+    g.golos_s_up += jogador.golos_s_up || 0;
+    g.golos_sofridos += (jogador.golos_s_normal || 0) + (jogador.golos_s_p || 0) + (jogador.golos_s_ld || 0) +
+      (jogador.golos_s_pp || 0) + (jogador.golos_s_up || 0);
+    g.penalty_defesa += jogador.penalty_defesa || 0;
+    g.ld_defesa += jogador.ld_defesa || 0;
+    g.cartao_amarelo += jogador.amarelo || 0;
+    g.cartao_azul += jogador.azul || 0;
+    g.cartao_vermelho += jogador.vermelho || 0;
+    if (jogo.config?.modo_registo?.toUpperCase() === 'CRONOMETRO') {
+      g.segundos += jogador.tempoJogoSegundos || 0;
+      g.jogosCronometro += 1;
+    }
+  }
+
+  get colunasGRVisiveis() {
+    return this.colunasGR.filter(c => !c.detalhe || this.showAdvanced);
+  }
+
+  get visiveisGR(): EstatisticaGR[] {
+    const termo = normalizar(this.pesquisa.trim());
+    return termo ? this.estatisticasGR.filter(e => normalizar(e.nome).includes(termo)) : this.estatisticasGR;
+  }
+
+  /** Valor mostrado numa coluna da tabela Guarda-redes. */
+  valorGR(g: EstatisticaGR, campo: keyof EstatisticaGR): string | number {
+    if (campo === 'media') { return g.media.toFixed(1).replace('.', ','); }
+    if (campo === 'pctPenalty' || campo === 'pctLD') { const v = g[campo]; return v === null ? '-' : Math.round(v) + '%'; }
+    return g[campo] as number;
+  }
+
+  minutosGR(g: EstatisticaGR): string {
+    return g.jogosCronometro === 0 ? '-' : Math.round(g.segundos / 60) + ' (em ' + g.jogosCronometro + ' de ' + g.jogos + ' jogos)';
+  }
+
+  ariaSortGR(campo: string): string | null {
+    if (this.sortFieldGR !== campo) { return 'none'; }
+    return this.sortDirectionGR === 'asc' ? 'ascending' : 'descending';
+  }
+
+  sortByGR(field: string): void {
+    if (this.sortFieldGR === field) {
+      this.sortDirectionGR = this.sortDirectionGR === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortFieldGR = field;
+      this.sortDirectionGR = field === 'nome' ? 'asc' : 'desc';
+    }
+    this.sortEstatisticasGR();
+  }
+
+  // Minutos ordenam pelos segundos; "-" (null) fica sempre no fim
+  private sortEstatisticasGR(): void {
+    const campo = (this.sortFieldGR === 'minutos' ? 'segundos' : this.sortFieldGR) as keyof EstatisticaGR;
+    const dir = this.sortDirectionGR === 'asc' ? 1 : -1;
+    const valor = (g: EstatisticaGR) => campo === 'segundos' && g.jogosCronometro === 0 ? null : g[campo];
+    this.estatisticasGR.sort((a, b) => {
+      const av = valor(a), bv = valor(b);
+      if (av === null || av === undefined) { return bv === null || bv === undefined ? 0 : 1; }
+      if (bv === null || bv === undefined) { return -1; }
+      if (typeof av === 'string') { return av.localeCompare(String(bv), 'pt') * dir; }
+      return ((av as number) - (bv as number)) * dir;
+    });
   }
 
 

@@ -34,7 +34,7 @@
                 <div class="numero-badge" *ngIf="jogador.numero && jogador.numero !== '0'">{{jogador.numero}}</div>
               </div>
               <div class="jogador-info">
-                <h6 class="jogador-nome">{{jogador.nome}}</h6>
+                <h6 class="jogador-nome">{{ jogador.nome | nomeGR: jogador.guarda_redes }}</h6>
                 <div class="jogador-details">
                   <span class="idade-badge">
                     {{jogador.data_nascimento | idade : epocaAtual.anoInicio : idadeEscalao}}

@@ -46,6 +46,7 @@ export const CAMPOS_JOGADOR: CampoImportacao[] = [
   { codigo: 'cc', rotulo: 'CC', sinonimos: ['cc', 'cartao cidadao', 'cartao de cidadao', 'bi'] },
   LICENCA,
   { codigo: 'numero', rotulo: 'Número', sinonimos: ['numero', 'n camisola', 'camisola'] },
+  { codigo: 'guarda_redes', rotulo: 'Guarda-redes', sinonimos: ['gr', 'guarda redes', 'guarda-redes', 'posicao'] },
   EMAIL, TELEMOVEL, MORADA,
   { codigo: 'cidade', rotulo: 'Cidade', sinonimos: ['cidade', 'localidade'] },
   CODIGO_POSTAL,

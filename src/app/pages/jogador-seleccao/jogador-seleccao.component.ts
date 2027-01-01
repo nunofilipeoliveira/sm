@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { FiltroJogadorPipe } from './filtroJogador.pipe';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { mensagemErroLista } from '../administracao/convite-link';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 
 
@@ -16,7 +17,7 @@ import { mensagemErroLista } from '../administracao/convite-link';
 @Component({
   selector: 'jogador-seleccao',
   standalone: true,
-  imports: [CommonModule, FormsModule, FiltroJogadorPipe],
+  imports: [CommonModule, FormsModule, FiltroJogadorPipe, NomeGrPipe],
   templateUrl: './jogador-seleccao.component.html',
   styleUrl: './jogador-seleccao.component.css'
 })
@@ -181,7 +182,8 @@ export class JogadorSeleccaoComponent implements OnInit {
             cc: '',
             nif: 0,
             licenca: 0,
-            tenant_id:0
+            tenant_id:0,
+            guarda_redes: !!this.jogadores[posicao].gr
           });
         }
       }
@@ -200,7 +202,8 @@ export class JogadorSeleccaoComponent implements OnInit {
             estado: "Presente",
             motivo: "",
             estilo_estado: "background-color: lightgreen;",
-            apagar: true
+            apagar: true,
+            gr: !!this.jogadores[posicao].gr
           });
         }
       }

@@ -117,6 +117,7 @@
             <h6 id="ai-t3" class="ai-titulo">Para onde vai cada coluna</h6>
             <p class="ai-ajuda">Sugerimos um campo pelo nome da coluna. Confirme ou mude; as colunas em "Ignorar" não são
                 enviadas. Cada campo só pode vir de uma coluna.</p>
+            <p *ngIf="tipo === 'JOGADOR'" class="ai-ajuda">Guarda-redes: Sim ou Não (também S/N, 1/0, X ou GR).</p>
 
             <ul class="ai-colunas">
                 <li *ngFor="let cab of leitura.cabecalhos; let i = index" class="ai-coluna" [class.ai-ignorada]="!mapa[i]">

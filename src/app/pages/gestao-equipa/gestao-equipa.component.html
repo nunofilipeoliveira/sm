@@ -33,7 +33,7 @@
 
                   <td><img src="assets/img/jogadores/{{jogador.id}}_avatar.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt=""
-                      class="avatar-sm rounded-circle me-2" />{{jogador.nome}}</td>
+                      class="avatar-sm rounded-circle me-2" />{{ jogador.nome | nomeGR: jogador.guarda_redes }}</td>
                   <td class="td-total">
                     <button (click)="apagarJogador(jogador.id)" class="btn btn-danger btn-sm me-2">
                       <span class="d-none d-md-inline"> Apagar Jogador</span>

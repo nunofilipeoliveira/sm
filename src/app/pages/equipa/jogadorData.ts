@@ -23,5 +23,6 @@ interface jogadorData {
   estado?: string;
   idUnificadoEm?: number | null;
   nomeUnificadoEm?: string | null;
+  guarda_redes?: boolean | null; // guarda-redes habitual (ficha)
 
 }

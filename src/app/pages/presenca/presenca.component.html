@@ -96,7 +96,7 @@
                         <img src="assets/img/jogadores/{{jogador.id_jogador}}_avatar.jpg"
                           onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt="Avatar"
                           class="avatar-sm rounded-circle me-2" />
-                        <span class="fw-medium">{{jogador.nome_jogador}}</span>
+                        <span class="fw-medium">{{ jogador.nome_jogador | nomeGR: jogador.gr }}</span>
                       </div>
                       <div *ngFor="let f of fisicosDe(jogador)" class="small mt-1">
                         <i class="fa-solid fa-dumbbell text-muted" aria-hidden="true"></i>
@@ -223,7 +223,7 @@
                           <img src="assets/img/jogadores/{{jogador.id_jogador}}_avatar.jpg"
                             onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt="Avatar"
                             class="avatar-sm rounded-circle me-2" />
-                          <span class="fw-medium">{{jogador.nome_jogador}}</span>
+                          <span class="fw-medium">{{ jogador.nome_jogador | nomeGR: jogador.gr }}</span>
                         </div>
                         <div *ngFor="let f of fisicosDe(jogador)" class="d-flex align-items-center flex-wrap gap-1 mt-1 small">
                           <i class="fa-solid fa-dumbbell text-muted" aria-hidden="true"></i>

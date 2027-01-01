@@ -236,13 +236,11 @@ export class JogoComponent implements OnInit {
 
         //marcar o GR
         this.jogo.jogadores.forEach(j => {
-          if (j.gr) {
-            j.isGR = true;
-          }
+          j.isGR = !!j.gr;
         })
 
         // Initialize licencasSlide with jogadores immediately
-        this.licencasSlide = this.jogo.jogadores.map(j => ({ ...j, tipo: 'jogador' }));
+        this.licencasSlide = this.jogo.jogadores.map(j => ({ ...j, tipo: 'jogador', grCartao: !!j.gr }));
 
         // Carregar staff for licenças - try different approaches
         const equip = this.equipaService.getEquipa();
@@ -379,7 +377,7 @@ export class JogoComponent implements OnInit {
     }));
     // Combine jogadores and staff
     this.licencasSlide = [
-      ...this.jogo.jogadores.map(j => ({ ...j, tipo: 'jogador' })),
+      ...this.jogo.jogadores.map(j => ({ ...j, tipo: 'jogador', grCartao: !!j.gr })),
       ...this.staffLicencas.map(s => ({ ...s, tipo: 'staff' }))
     ];
     console.log('Staff loaded:', this.staffLicencas);
@@ -703,7 +701,7 @@ export class JogoComponent implements OnInit {
         // Retira de novo os jogadores indisponíveis da lista visível
         this.jogo.jogadores = this.jogo.jogadores.filter(j => j.estado === 'CONVOCADO');
         // Marca o GR
-        this.jogo.jogadores.forEach(j => { if (j.gr) j.isGR = true; });
+        this.jogo.jogadores.forEach(j => { j.isGR = !!j.gr; });
         if (onSuccess) onSuccess();
       },
       error: (error) => {
@@ -996,9 +994,7 @@ export class JogoComponent implements OnInit {
             };
             this.jogo.jogadores = this.jogo.jogadores.filter(j => j.estado === 'CONVOCADO');
             this.jogo.jogadores.forEach(j => {
-              if(j.gr) {
-                j.isGR = true;
-              }
+              j.isGR = !!j.gr;
             });
           }
         });
@@ -1019,6 +1015,13 @@ export class JogoComponent implements OnInit {
       const jogador = this.jogo.jogadores.find(j => j.id_jogador === licenca.id_jogador && licenca.tipo=='jogador');
       if (jogador) {
         jogador.numero = licenca.numero;
+        // GR mudado nos cartões de licenças passa a ir para o jogo; sem mudança no cartão
+        // mantém-se o do painel (os cartões são uma cópia do carregamento e não o acompanham)
+        if (!!licenca.gr !== !!licenca.grCartao) {
+          jogador.gr = !!licenca.gr;
+          jogador.isGR = !!licenca.gr;
+          licenca.grCartao = !!licenca.gr;
+        }
         if (jogador.licenca != licenca.licenca) {
           this.equipaService.loadJogadorbyId(jogador.id_jogador).subscribe(
             {
@@ -1075,9 +1078,7 @@ export class JogoComponent implements OnInit {
         };
         this.jogo.jogadores = this.jogo.jogadores.filter(j => j.estado === 'CONVOCADO');
         this.jogo.jogadores.forEach(j => {
-          if(j.gr) {
-            j.isGR = true;
-          }
+          j.isGR = !!j.gr;
         });
         this.alteracoesFeitasLicencas = false;
         this.modoEdicaoLicencas = false;

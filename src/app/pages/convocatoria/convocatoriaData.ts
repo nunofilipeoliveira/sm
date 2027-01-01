@@ -3,6 +3,7 @@ export interface ConvocatoriaData {
   nome_jogador: string;
   selecionado: boolean;
   obs: string;
+  gr?: boolean; // GR mostrado no ecrã (jogo ou ficha)
   licenca: string;// Observações sobre o jogador na convocatória
   // Adicione outros campos relevantes para o jogador na convocatória, se necessário
 }
@@ -23,4 +24,6 @@ export interface JogadorConvocado {
   indisponivelDe?: number | null;  // yyyymmdd
   indisponivelAte?: number | null;
   automatica?: boolean | null;
+  gr?: boolean | null;           // GR neste jogo (jogo_jogador.gr)
+  guarda_redes?: boolean | null; // GR na ficha
 }

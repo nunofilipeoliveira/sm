@@ -1,3 +1,4 @@
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { FicheirosService } from './../../services/ficheiros.service';
 import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
@@ -22,7 +23,7 @@ import { EDITAR_FICHAS, PermissaoService, VER_PERFORMANCE } from '../../services
   templateUrl: './fichaJogador.component.html',
   styleUrl: './fichaJogador.component.css',
   standalone: true,
-  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, DataPipe, NgbCollapseModule, NgbDatepickerModule, RouterLink]
+  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, DataPipe, NgbCollapseModule, NgbDatepickerModule, RouterLink, MatSlideToggleModule]
 })
 
 export class FichaJogadorComponent implements OnInit {
@@ -830,18 +831,30 @@ export class FichaJogadorComponent implements OnInit {
     }, 0);
   }
 
-  isJogadorGR(): boolean {
-    const idJogador = this.jogadorData.id;
-    // Verificar em todos os jogos se o jogador é GR
-    for (const item of this.jogosPorEscalao) {
-      for (const jogo of item.jogos) {
-        const jogador = jogo.jogadores?.find(j => j.id_jogador === idJogador);
-        if (jogador && (jogador.isGR || jogador.gr)) {
-          return true;
-        }
-      }
-    }
-    return false;
+  // Linha do atleta num jogo (undefined se não esteve no jogo)
+  private jogadorNoJogo(jogo: JogoData) {
+    return jogo.jogadores?.find(j => j.id_jogador === this.jogadorData.id);
+  }
+
+  // GR neste jogo: o gr de cada jogo decide (não a ficha)
+  private foiGRNoJogo(jogo: JogoData): boolean {
+    const jogador = this.jogadorNoJogo(jogo);
+    return !!(jogador && (jogador.isGR || jogador.gr));
+  }
+
+  // Algum jogo da lista em que jogou de campo
+  foiCampo(jogos: JogoData[] | null | undefined): boolean {
+    return (jogos || []).some(jogo => !!this.jogadorNoJogo(jogo) && !this.foiGRNoJogo(jogo));
+  }
+
+  // Algum jogo da lista em que foi guarda-redes
+  foiGR(jogos: JogoData[] | null | undefined): boolean {
+    return (jogos || []).some(jogo => this.foiGRNoJogo(jogo));
+  }
+
+  // Jogos de todas as competições de um escalão (histórico)
+  jogosEscalao(escalaoGroup: any): JogoData[] {
+    return (escalaoGroup?.competicaoGroups || []).flatMap((group: any) => group.jogos || []);
   }
 
   onDateChange(date: NgbDateStruct | null) {
@@ -931,9 +944,8 @@ export class FichaJogadorComponent implements OnInit {
   }
 
   calcularGolosJogo(jogo: JogoData): number {
-    const idJogador = this.jogadorData.id;
-    const jogador = jogo.jogadores?.find(j => j.id_jogador === idJogador);
-    if (!jogador) return 0;
+    const jogador = this.jogadorNoJogo(jogo);
+    if (!jogador || this.foiGRNoJogo(jogo)) return 0;
     return (jogador.golos_p || 0) +
            (jogador.golos_ld || 0) +
            (jogador.golos_pp || 0) +
@@ -942,9 +954,8 @@ export class FichaJogadorComponent implements OnInit {
   }
 
   calcularGolosSofridosJogo(jogo: JogoData): number {
-    const idJogador = this.jogadorData.id;
-    const jogador = jogo.jogadores?.find(j => j.id_jogador === idJogador);
-    if (!jogador) return 0;
+    const jogador = this.jogadorNoJogo(jogo);
+    if (!jogador || !this.foiGRNoJogo(jogo)) return 0;
     return (jogador.golos_s_p || 0) +
            (jogador.golos_s_ld || 0) +
            (jogador.golos_s_up || 0) +
@@ -1262,23 +1273,19 @@ export class FichaJogadorComponent implements OnInit {
   }
 
   getTotalGolosEscalao(escalaoGroup: any): number {
-    let total = 0;
-    const isGR = this.isJogadorGR();
-    escalaoGroup.competicaoGroups.forEach((group: any) => {
-      group.jogos.forEach((jogo: any) => {
-        total += isGR ? this.calcularGolosSofridosJogo(jogo) : this.calcularGolosJogo(jogo);
-      });
-    });
-    return total;
+    return this.jogosEscalao(escalaoGroup).reduce((total, jogo) => total + this.calcularGolosJogo(jogo), 0);
+  }
+
+  getTotalGolosSofridosEscalao(escalaoGroup: any): number {
+    return this.jogosEscalao(escalaoGroup).reduce((total, jogo) => total + this.calcularGolosSofridosJogo(jogo), 0);
   }
 
   getTotalGolosCompeticao(competicaoGroup: any): number {
-    let total = 0;
-    const isGR = this.isJogadorGR();
-    competicaoGroup.jogos.forEach((jogo: any) => {
-      total += isGR ? this.calcularGolosSofridosJogo(jogo) : this.calcularGolosJogo(jogo);
-    });
-    return total;
+    return (competicaoGroup?.jogos || []).reduce((total: number, jogo: JogoData) => total + this.calcularGolosJogo(jogo), 0);
+  }
+
+  getTotalGolosSofridosCompeticao(competicaoGroup: any): number {
+    return (competicaoGroup?.jogos || []).reduce((total: number, jogo: JogoData) => total + this.calcularGolosSofridosJogo(jogo), 0);
   }
 
   getJogosPorEscalaoCompeticao(jogos: any[], epoca: any): any[] {

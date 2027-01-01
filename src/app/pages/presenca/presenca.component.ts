@@ -16,11 +16,12 @@ import { environment } from '../../../environments/environment';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
 import { PerformanceService } from '../../services/performance.service';
 import { ESTADOS_FISICO, estadoNoFisico, faltouFisico, rotuloFisico } from '../presencas/presenca-fisico';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 @Component({
   selector: 'presenca',
   standalone: true,
-  imports: [CommonModule, DataPipe, NgbDropdownModule, JogadorSeleccaoComponent, StarRatingComponent],
+  imports: [CommonModule, DataPipe, NgbDropdownModule, JogadorSeleccaoComponent, StarRatingComponent, NomeGrPipe],
   templateUrl: './presenca.component.html',
   styleUrl: './presenca.component.css'
 })

@@ -103,7 +103,7 @@
                 <img src="assets/img/jogadores/{{jogador.id_jogador}}_avatar.jpg"
                   onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt="Avatar"
                   class="avatar-sm rounded-circle me-2 flex-shrink-0" />
-                <span class="text-truncate">{{ jogador.nome_jogador }}</span>
+                <span class="text-truncate">{{ jogador.nome_jogador | nomeGR: jogador.gr }}</span>
               </span>
               <span class="perf-item-dados">
                 <span class="d-none d-md-inline text-muted small">

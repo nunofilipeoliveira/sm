@@ -56,6 +56,15 @@
                 </div>
               </div>
             </div>
+            <div class="col-md-7">
+              <div class="form-group">
+                <label id="guarda_redes_label">Guarda-redes</label>
+                <div class="pt-2">
+                  <mat-slide-toggle name="guarda_redes" [(ngModel)]="jogadorData.guarda_redes"
+                    aria-labelledby="guarda_redes_label">{{ jogadorData.guarda_redes ? 'Sim' : 'Não' }}</mat-slide-toggle>
+                </div>
+              </div>
+            </div>
           </div>
           <div #collapse="ngbCollapse" [(ngbCollapse)]="isCollapsed">
             <div class="row">

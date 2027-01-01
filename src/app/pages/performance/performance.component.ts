@@ -7,6 +7,7 @@ import { EquipaService } from '../../services/equipa.service';
 import { PerformanceResumoEquipaData, PerformanceResumoJogadorData, PerformanceService } from '../../services/performance.service';
 import { PerformanceConfigService } from '../../services/performance-config.service';
 import { StarRatingComponent } from '../../shared/star-rating/star-rating.component';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 Chart.register(...registerables);
 
@@ -25,7 +26,7 @@ type FiltroModo = 'epoca' | 'semana' | 'mes' | 'custom';
 @Component({
   selector: 'performance',
   standalone: true,
-  imports: [CommonModule, FormsModule, StarRatingComponent],
+  imports: [CommonModule, FormsModule, StarRatingComponent, NomeGrPipe],
   templateUrl: './performance.component.html',
   styleUrl: './performance.component.css'
 })

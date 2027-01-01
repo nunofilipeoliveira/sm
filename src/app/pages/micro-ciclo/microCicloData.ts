@@ -202,6 +202,7 @@ export interface TreinoConvocadoData {
   caducada?: boolean;
   dataResposta?: string | number | null;
   semConta?: boolean;
+  gr?: boolean | null; // guarda-redes na ficha
 }
 
 export interface TreinoAusenciaData {
@@ -216,6 +217,7 @@ export interface TreinoAusenciaData {
   idIndisponibilidade?: number | null;
   indisponivelDe?: number | null;
   indisponivelAte?: number | null;
+  gr?: boolean | null; // guarda-redes na ficha
 }
 
 // --- Indisponibilidades (desenho §5.1) ---------------------------------------------------------------------

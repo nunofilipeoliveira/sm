@@ -51,6 +51,7 @@ export interface PerformanceUltimaClassificacaoData {
 export interface PerformanceResumoJogadorData {
   id_jogador: number;
   nome_jogador: string;
+  gr?: boolean | null; // guarda-redes na ficha
   // Número de treinos com registo de presença do atleta no período.
   total_treinos: number;
   total_presencas: number;

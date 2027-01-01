@@ -17,6 +17,7 @@ import {
 } from '../microCicloData';
 import { deYyyymmdd, formataDiaMes, formataTimestamp, inicioPassou, intervalo, nomeDia, paraYyyymmdd, segundaDe } from '../micro-ciclo-datas';
 import { mensagemErro, mensagemErroGravar } from '../../administracao/convite-link';
+import { NomeGrPipe } from '../../../shared/nome-gr';
 
 /** Resultado do modal para o contentor (micro-ciclo.component). */
 export type ResultadoDetalhe =
@@ -28,7 +29,7 @@ export type ResultadoDetalhe =
 @Component({
   selector: 'app-treino-detalhe',
   standalone: true,
-  imports: [CommonModule, FormsModule, AvatarAtletaComponent],
+  imports: [CommonModule, FormsModule, AvatarAtletaComponent, NomeGrPipe],
   templateUrl: './treino-detalhe.component.html',
   styleUrls: ['./treino-detalhe.component.scss']
 })
@@ -48,6 +49,8 @@ export class TreinoDetalheComponent implements OnInit {
   // Ajustes locais da convocatória até "Gravar convocatória"
   retirar = new Set<number>();
   adicionar = new Map<number, string>();
+  /** Acrescentados que são GR na ficha (só para mostrar "(GR)"). */
+  adicionarGR = new Set<number>();
   repor = false;
 
   // Rejeitar e cancelar pedem motivo
@@ -234,10 +237,10 @@ export class TreinoDetalheComponent implements OnInit {
       idEscalao: this.t.idEquipa, origem_gestao_equipa: false, excluirIds: [...convocados, ...this.adicionar.keys()],
       mensagemSemSelecao: 'inline'
     });
-    ref.result.then((r: { action?: string; data?: { id_jogador: number; nome_jogador: string }[] }) => {
+    ref.result.then((r: { action?: string; data?: { id_jogador: number; nome_jogador: string; gr?: boolean }[] }) => {
       if (r?.action !== 'presenca_multiple' || !r.data) { return; }
       this.repor = false;
-      r.data.forEach(j => this.adicionar.set(j.id_jogador, j.nome_jogador));
+      r.data.forEach(j => { this.adicionar.set(j.id_jogador, j.nome_jogador); if (j.gr) { this.adicionarGR.add(j.id_jogador); } });
     }, () => { });
   }
 

@@ -51,6 +51,20 @@
   margin: 16px 0 4px;
 }
 
+/* Tabela Guarda-redes, por baixo da de jogadores */
+.estat-gr {
+  margin-top: 24px;
+}
+
+.estat-gr-titulo {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.col-minutos {
+  white-space: nowrap;
+}
+
 /* Tabela */
 .estat-tabela-wrap {
   border: 1px solid var(--sm-line);

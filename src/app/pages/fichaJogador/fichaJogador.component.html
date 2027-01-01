@@ -82,7 +82,7 @@
         <div *ngIf="jogadorData.estado === '0'" class="mb-2">
           <span class="badge bg-secondary">{{ jogadorData.idUnificadoEm ? 'Unificado em ' + jogadorData.nomeUnificadoEm + ' (' + jogadorData.idUnificadoEm + ')' : 'Inativo' }}</span>
         </div>
-        <p class="text-muted">Nº Camisola</p>
+        <p class="text-muted">Nº Camisola<span *ngIf="jogadorData.guarda_redes" class="badge text-bg-primary ms-1" title="Guarda-redes">GR<span class="visually-hidden"> (guarda-redes)</span></span></p>
         <input type="text" class="form-control number-input" [(ngModel)]="jogadorData.numero" readonly="true">
       </div>
     </div>
@@ -135,6 +135,19 @@
                   <label>Nº Camisola</label>
                   <input type="text" class="form-control" name="numero" [(ngModel)]="jogadorData.numero"
                     [readonly]="!isEditing || isAtleta" [class.readonly]="!isEditing || isAtleta">
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="form-group">
+                  <label id="guarda_redes_label">Guarda-redes</label>
+                  <div *ngIf="isEditing && !isAtleta; else grLeitura" class="pt-2">
+                    <mat-slide-toggle name="guarda_redes" [(ngModel)]="jogadorData.guarda_redes"
+                      aria-labelledby="guarda_redes_label">{{ jogadorData.guarda_redes ? 'Sim' : 'Não' }}</mat-slide-toggle>
+                  </div>
+                  <ng-template #grLeitura>
+                    <input type="text" class="form-control readonly" aria-labelledby="guarda_redes_label" readonly
+                      [value]="jogadorData.guarda_redes ? 'Sim' : 'Não'">
+                  </ng-template>
                 </div>
               </div>
               <div class="col-md-5">
@@ -695,8 +708,8 @@
                     <div class="d-flex align-items-center gap-2">
                       <div class="summary-badges">
                         <span class="summary-badge games-summary">{{ item.jogos.length }} jogos</span>
-                        <span *ngIf="!isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosEscalaoJogos(item.jogos) }} golos</span>
-                        <span *ngIf="isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosSofridosEscalaoJogos(item.jogos) }} golos sofridos</span>
+                        <span *ngIf="foiCampo(item.jogos)" class="summary-badge goals-summary">{{ getTotalGolosEscalaoJogos(item.jogos) }} golos</span>
+                        <span *ngIf="foiGR(item.jogos)" class="summary-badge goals-summary">{{ getTotalGolosSofridosEscalaoJogos(item.jogos) }} golos sofridos</span>
                       </div>
                       <div class="expand-icon">
                         <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"
@@ -718,9 +731,9 @@
                       <div class="d-flex align-items-center gap-2">
                         <div class="summary-badges">
                           <span class="summary-badge games-summary">{{ competicaoGroup.jogos.length }} jogos</span>
-                          <span *ngIf="!isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosCompeticaoJogos(competicaoGroup) }}
+                          <span *ngIf="foiCampo(competicaoGroup.jogos)" class="summary-badge goals-summary">{{ getTotalGolosCompeticaoJogos(competicaoGroup) }}
                             golos</span>
-                          <span *ngIf="isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosSofridosCompeticaoJogos(competicaoGroup) }}
+                          <span *ngIf="foiGR(competicaoGroup.jogos)" class="summary-badge goals-summary">{{ getTotalGolosSofridosCompeticaoJogos(competicaoGroup) }}
                             golos sofridos</span>
                         </div>
                         <div class="expand-icon">
@@ -852,8 +865,8 @@
                     <div class="d-flex align-items-center gap-2">
                       <div class="summary-badges">
                         <span class="summary-badge games-summary">{{ getTotalJogosEscalao(escalaoGroup) }} jogos</span>
-                        <span *ngIf="!isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosEscalao(escalaoGroup) }} golos</span>
-                        <span *ngIf="isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosEscalao(escalaoGroup) }} golos sofridos</span>
+                        <span *ngIf="foiCampo(jogosEscalao(escalaoGroup))" class="summary-badge goals-summary">{{ getTotalGolosEscalao(escalaoGroup) }} golos</span>
+                        <span *ngIf="foiGR(jogosEscalao(escalaoGroup))" class="summary-badge goals-summary">{{ getTotalGolosSofridosEscalao(escalaoGroup) }} golos sofridos</span>
                       </div>
                       <div class="expand-icon">
                         <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" [class.rotated]="expandedEscalaoHistorico === (epoca.id + '_' + escalaoGroup.nomeEscalao)">
@@ -869,8 +882,8 @@
                         <div class="d-flex align-items-center gap-2">
                           <div class="summary-badges">
                             <span class="summary-badge games-summary">{{ competicaoGroup.jogos.length }} jogos</span>
-                            <span *ngIf="!isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosCompeticao(competicaoGroup) }} golos</span>
-                            <span *ngIf="isJogadorGR()" class="summary-badge goals-summary">{{ getTotalGolosCompeticao(competicaoGroup) }} golos sofridos</span>
+                            <span *ngIf="foiCampo(competicaoGroup.jogos)" class="summary-badge goals-summary">{{ getTotalGolosCompeticao(competicaoGroup) }} golos</span>
+                            <span *ngIf="foiGR(competicaoGroup.jogos)" class="summary-badge goals-summary">{{ getTotalGolosSofridosCompeticao(competicaoGroup) }} golos sofridos</span>
                           </div>
                           <div class="expand-icon">
                             <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" [class.rotated]="expandedCompeticaoHistorico === (epoca.id + '_' + escalaoGroup.nomeEscalao + '_' + competicaoGroup.nomeCompeticao)">

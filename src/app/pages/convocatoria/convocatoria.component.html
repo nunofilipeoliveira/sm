@@ -126,6 +126,15 @@
                 </div>
 
 
+                <!-- Avisos do modo de edição (não bloqueiam a gravação) -->
+                <div *ngIf="!isModoVisualizacao && jogoComRegisto" class="alert alert-warning" role="status">
+                    Este jogo já tem registo. Ao gravar, o guarda-redes de cada convocado volta ao da ficha e o capitão,
+                    o 5 inicial e as estatísticas do jogo são apagados.
+                </div>
+                <div *ngIf="!isModoVisualizacao && semGRConvocado" class="alert alert-warning" role="status">
+                    Nenhum guarda-redes convocado.
+                </div>
+
                 <!-- Card de Seleção de Atletas -->
                 <div class="card shadow-lg mb-4">
                     <div *ngIf="!isModoVisualizacao" class="card-header bg-success text-white">
@@ -162,7 +171,7 @@
                                                     onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                                                     alt="{{ atleta.nome_jogador }}"
                                                     class="avatar-md rounded-circle me-3" />
-                                                <span class="atleta-nome">{{ atleta.nome_jogador }}</span>
+                                                <span class="atleta-nome">{{ atleta.nome_jogador | nomeGR: atleta.gr }}</span>
                                             </div>
                                             <!-- Indisponibilidades (R26): convocado, mas o atleta indicou que está indisponível -->
                                             <div *ngIf="atleta.selecionado && indisponivelTexto(atleta) as t" class="conv-indisp">
@@ -214,7 +223,7 @@
                                                     onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'"
                                                     alt="{{ atleta.nome_jogador }}"
                                                     class="avatar-md rounded-circle me-3" />
-                                                <span class="atleta-nome">{{ atleta.nome_jogador }}</span>
+                                                <span class="atleta-nome">{{ atleta.nome_jogador | nomeGR: atleta.gr }}</span>
                                             </div>
                                         </td>
                                         <td>
@@ -298,7 +307,7 @@
                             [(ngModel)]="jogadorSelecionadoIndisponivel" name="jogadorIndisponivel" required>
                             <option [ngValue]="null" disabled selected>Escolha um jogador disponível</option>
                             <option *ngFor="let atleta of atletasDisponiveis" [ngValue]="atleta">
-                                {{ atleta.nome_jogador }}
+                                {{ atleta.nome_jogador | nomeGR: atleta.gr }}
                             </option>
                         </select>
                     </div>
@@ -389,7 +398,7 @@
         <img [src]="'assets/img/jogadores/' + atleta.id_jogador + '_avatar.jpg'"
             onerror="this.src='assets/img/jogadores/default_avatar.jpg'" alt="{{ atleta.nome_jogador }}"
             style="width: 55px; height: 55px; border-radius: 50%; margin-right: 18px; object-fit: cover; border: 2px solid var(--sm-primary);" />
-        <span style="font-size: 20px; color: #343a40;">{{ atleta.nome_jogador }}</span>
+        <span style="font-size: 20px; color: #343a40;">{{ atleta.nome_jogador | nomeGR: atleta.gr }}</span>
     </div>
 
     <!-- Elemento para a licença, com a nova estilização -->

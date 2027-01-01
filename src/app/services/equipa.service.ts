@@ -114,7 +114,10 @@ export class EquipaService {
       + '"numero" :\"' + parmJogadorData.numero + '\",'
       + '"licenca" :' + parmJogadorData.licenca + ','
       + '"nif" :' + parmJogadorData.nif + ','
-      + '"cc" :\"' + parmJogadorData.cc + '\"}'
+      + '"cc" :\"' + parmJogadorData.cc + '\"'
+      // guarda-redes só quando é conhecido: sem o campo o servidor mantém o valor gravado
+      + (typeof parmJogadorData.guarda_redes === 'boolean' ? ',"guarda_redes" :' + parmJogadorData.guarda_redes : '')
+      + '}'
 
 
 

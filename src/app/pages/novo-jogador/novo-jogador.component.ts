@@ -1,3 +1,4 @@
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { FicheirosService } from './../../services/ficheiros.service';
 import { AfterViewInit, Component, OnInit, ViewChild, ElementRef } from '@angular/core';
@@ -21,7 +22,7 @@ const MAX_INT = 2147483647;
   templateUrl: './novo-jogador.component.html',
   styleUrl: './novo-jogador.component.css',
   standalone: true,
-  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule]
+  imports: [NgbProgressbarModule, CommonModule, FormsModule, NgbAlertModule, NgbCollapseModule, NgbDatepickerModule, MatSlideToggleModule]
 })
 
 export class NovoJogadorComponent implements OnInit {
@@ -86,6 +87,7 @@ export class NovoJogadorComponent implements OnInit {
       nif: 0,
       licenca: 0,
       tenant_id: 0,
+      guarda_redes: false,
     };
   }
 

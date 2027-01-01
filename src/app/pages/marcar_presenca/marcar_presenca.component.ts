@@ -25,6 +25,7 @@ import { deYyyymmdd, formataDiaMes, intervalo, minutos, nomeDia } from '../micro
 import { TreinosPlaneadosComponent } from './treinos-planeados/treinos-planeados.component';
 import { mensagemErroGravar } from '../administracao/convite-link';
 import { ESTADOS_FISICO, estadoDaPista, estadoNoFisico, fisicosParaEnviar, horaFisico, rotuloFisico } from '../presencas/presenca-fisico';
+import { NomeGrPipe } from '../../shared/nome-gr';
 
 
 
@@ -34,7 +35,7 @@ export class NgbdDropdownBasic { }
 @Component({
   selector: 'icons-cmp',
   standalone: true,
-  imports: [NgbDatepickerModule, NgbAlertModule, FormsModule, CommonModule, NgbDropdownModule, NgbAccordionModule, NgbTimepickerModule, StarRatingComponent, TreinosPlaneadosComponent],
+  imports: [NgbDatepickerModule, NgbAlertModule, FormsModule, CommonModule, NgbDropdownModule, NgbAccordionModule, NgbTimepickerModule, StarRatingComponent, TreinosPlaneadosComponent, NomeGrPipe],
   templateUrl: './marcar_presenca.component.html',
   styleUrl: './marcar_presenca.component.css'
 })
@@ -466,6 +467,7 @@ export class Marcar_presencaComponent implements OnInit {
         const tmpPresencaJogador = {} as jogadorPresencaData;
         tmpPresencaJogador.id_jogador = this.equipaData.jogadores[i].id;
         tmpPresencaJogador.nome_jogador = this.equipaData.jogadores[i].nome;
+        tmpPresencaJogador.gr = this.equipaData.jogadores[i].guarda_redes;
         tmpPresencaJogador.motivo = "";
         tmpPresencaJogador.estado = "";
         tmpPresencaJogador.estilo_estado = "";
@@ -598,6 +600,7 @@ export class Marcar_presencaComponent implements OnInit {
                 const tmpPresencaJogador = {} as jogadorPresencaData;
                 tmpPresencaJogador.id_jogador = this.presenca.jogadoresPresenca[i].id_jogador;
                 tmpPresencaJogador.nome_jogador = this.presenca.jogadoresPresenca[i].nome_jogador;
+                tmpPresencaJogador.gr = this.presenca.jogadoresPresenca[i].gr;
                 tmpPresencaJogador.motivo = this.presenca.jogadoresPresenca[i].motivo;
                 tmpPresencaJogador.estado = this.presenca.jogadoresPresenca[i].estado;
                 tmpPresencaJogador.estilo_estado = this.presenca.jogadoresPresenca[i].estilo_estado;

@@ -524,6 +524,7 @@ export class AdminImportarComponent implements OnInit {
 
   /** As datas vêm do servidor em AAAAMMDD (texto); mostram-se dd/mm/aaaa. */
   valorTexto(campo: string, v: string): string {
+    if (campo === 'guarda_redes') { return v === '1' ? 'Sim' : v === '0' ? 'Não' : v; }
     return campo === 'data_nascimento' ? this.dataTexto(v) : v;
   }
 

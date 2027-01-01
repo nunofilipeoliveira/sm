@@ -101,7 +101,7 @@
                     <img src="assets/img/jogadores/{{stat.id_jogador}}_avatar.jpg"
                       onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt=""
                       class="avatar" loading="lazy" />
-                    <span class="nome-linha">{{ stat.nome }}</span>
+                    <span class="nome-linha">{{ stat.nome | nomeGR: stat.gr }}</span>
                   </span>
                 </th>
                 <td class="num" [class.col-ativa]="sortField === 'jogos'">{{ stat.jogos }}</td>
@@ -120,16 +120,64 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Guarda-redes: só os jogos em que o atleta foi GR do jogo, com os mesmos filtros -->
+        <section *ngIf="estatisticas.length > 0" class="estat-gr" aria-labelledby="titulo-gr">
+          <h6 id="titulo-gr" class="estat-gr-titulo">Guarda-redes</h6>
+          <p *ngIf="visiveisGR.length === 0" class="text-muted vazio" role="status">
+            {{ estatisticasGR.length === 0 ? 'Nenhum guarda-redes nos jogos filtrados.' : 'Nenhum guarda-redes corresponde a "' + pesquisa + '".' }}
+          </p>
+          <div *ngIf="visiveisGR.length > 0" class="table-responsive estat-tabela-wrap">
+            <table class="table estat-tabela" aria-labelledby="titulo-gr">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-jogador" [attr.aria-sort]="ariaSortGR('nome')" [class.col-ativa]="sortFieldGR === 'nome'">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: 'nome', rotulo: 'Guarda-redes', titulo: 'Guarda-redes', gr: true }"></ng-container>
+                  </th>
+                  <th scope="col" *ngFor="let c of colunasGRVisiveis" [attr.aria-sort]="ariaSortGR(c.campo)" [class.col-ativa]="sortFieldGR === c.campo">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: c.campo, rotulo: c.rotulo, titulo: c.titulo, gr: true }"></ng-container>
+                  </th>
+                  <th scope="col" class="col-cartoes">Cartões</th>
+                  <th scope="col" [attr.aria-sort]="ariaSortGR('minutos')" [class.col-ativa]="sortFieldGR === 'minutos'">
+                    <ng-container *ngTemplateOutlet="ordenar; context: { campo: 'minutos', rotulo: 'Minutos', titulo: 'Minutos (só jogos em cronómetro)', gr: true }"></ng-container>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let g of visiveisGR">
+                  <th scope="row" class="col-jogador" [class.col-ativa]="sortFieldGR === 'nome'">
+                    <span class="jogador">
+                      <img src="assets/img/jogadores/{{g.id_jogador}}_avatar.jpg"
+                        onerror="this.onerror=null; this.src='assets/img/jogadores/default_avatar.jpg'" alt=""
+                        class="avatar" loading="lazy" />
+                      <span class="nome-linha">{{ g.nome | nomeGR: g.gr }}</span>
+                    </span>
+                  </th>
+                  <td *ngFor="let c of colunasGRVisiveis" class="num" [class.col-ativa]="sortFieldGR === c.campo">{{ valorGR(g, c.campo) }}</td>
+                  <td class="col-cartoes">
+                    <span class="cartoes">
+                      <span class="cartao amarelo" [attr.title]="'Amarelos'"><span class="visually-hidden">Amarelos: </span>{{ g.cartao_amarelo }}</span>
+                      <span class="cartao azul" [attr.title]="'Azuis'"><span class="visually-hidden">Azuis: </span>{{ g.cartao_azul }}</span>
+                      <span class="cartao vermelho" [attr.title]="'Vermelhos'"><span class="visually-hidden">Vermelhos: </span>{{ g.cartao_vermelho }}</span>
+                    </span>
+                  </td>
+                  <td class="num col-minutos" [class.col-ativa]="sortFieldGR === 'minutos'">{{ minutosGR(g) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </ng-container>
     </div>
   </div>
 </div>
 
 <!-- Cabeçalho ordenável: botão para teclado, seta indica o sentido -->
-<ng-template #ordenar let-campo="campo" let-rotulo="rotulo" let-titulo="titulo">
-  <button type="button" class="th-btn" (click)="sortBy(campo)" [attr.title]="'Ordenar por ' + titulo">
+<!-- gr: true na tabela Guarda-redes (ordenação própria) -->
+<ng-template #ordenar let-campo="campo" let-rotulo="rotulo" let-titulo="titulo" let-gr="gr">
+  <button type="button" class="th-btn" (click)="gr ? sortByGR(campo) : sortBy(campo)" [attr.title]="'Ordenar por ' + titulo">
     <span>{{ rotulo }}</span>
     <i class="fa-solid" aria-hidden="true"
-      [ngClass]="sortField !== campo ? 'fa-sort' : (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down')"></i>
+      [ngClass]="(gr ? sortFieldGR : sortField) !== campo ? 'fa-sort' : ((gr ? sortDirectionGR : sortDirection) === 'asc' ? 'fa-sort-up' : 'fa-sort-down')"></i>
   </button>
 </ng-template>

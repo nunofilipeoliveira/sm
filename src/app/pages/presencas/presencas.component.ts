@@ -12,6 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import moment, { Moment } from 'moment'
 import { normalizar } from '../administracao/convite-link';
+import { NomeGrPipe, nomeComGR } from '../../shared/nome-gr';
 
 
 export interface AtletasDados {
@@ -24,6 +25,7 @@ export interface AtletasDados {
 
 export interface LinhaQuadro {
   nomeJogador: string;
+  gr?: boolean | null; // guarda-redes na ficha (só atletas; o nome fica sem sufixo)
   idJogador: number;
   presenca_treino: TreinosDados[];
   count_treinos: number;
@@ -67,7 +69,7 @@ export interface TreinosDados {
 @Component({
   selector: 'presencas',
   standalone: true,
-  imports: [FormsModule, CommonModule, NgbTooltipModule, MatButtonToggleModule, NgbDatepickerModule, MatSlideToggleModule, RouterLink],
+  imports: [FormsModule, CommonModule, NgbTooltipModule, MatButtonToggleModule, NgbDatepickerModule, MatSlideToggleModule, RouterLink, NomeGrPipe],
   templateUrl: './presencas.component.html',
   styleUrls: ['../administracao/admin-seccao.css', './presencas.component.css']
 })
@@ -150,7 +152,7 @@ export class PresencasComponent implements OnInit {
 
           const jogadortmp = this.linhasQuadro.filter(altetaQuadro => altetaQuadro.nomeJogador == this.presencas[i].jogadoresPresenca[z].nome_jogador);
           if (jogadortmp.length == 0) {
-            const linhaAlteta: LinhaQuadro = { nomeJogador: this.presencas[i].jogadoresPresenca[z].nome_jogador, idJogador: this.presencas[i].jogadoresPresenca[z].id_jogador, presenca_treino: [], count_treinos: 0, count_presenca: 0, count_falta_injustificada: 0, count_falta_justificada: 0, count_falta_lesao: 0 }
+            const linhaAlteta: LinhaQuadro = { nomeJogador: this.presencas[i].jogadoresPresenca[z].nome_jogador, gr: this.presencas[i].jogadoresPresenca[z].gr, idJogador: this.presencas[i].jogadoresPresenca[z].id_jogador, presenca_treino: [], count_treinos: 0, count_presenca: 0, count_falta_injustificada: 0, count_falta_justificada: 0, count_falta_lesao: 0 }
             this.linhasQuadro.push(linhaAlteta);
           }
         }
@@ -741,7 +743,7 @@ export class PresencasComponent implements OnInit {
 
     const paraLinha = (linha: LinhaQuadro, staff: boolean): AttendanceRowPdf => ({
       id: linha.idJogador,
-      nome: linha.nomeJogador,
+      nome: nomeComGR(linha.nomeJogador, !staff && linha.gr),
       foto: `assets/img/jogadores/${linha.idJogador}${staff ? '_avatar_staff' : '_avatar'}.jpg`,
       fotoFallback: 'assets/img/jogadores/default_avatar.jpg',
       total: linha.count_treinos,
